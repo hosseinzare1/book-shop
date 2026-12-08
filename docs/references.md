@@ -1,0 +1,53 @@
+# References
+
+All external sources, tools, data and AI assistance used in BookShop. Updated in every phase that introduces something new. Final check in Phase 13.
+
+## Assignment
+
+- *Scalable Systems*, MSc Computer Science: Practical Assignment "Design, Develop, and Deploy a Microservice-based Application" (course brief).
+
+## Standards and specifications
+
+- RFC 9457, *Problem Details for HTTP APIs*: <https://www.rfc-editor.org/rfc/rfc9457>
+- RFC 9562, *Universally Unique IDentifiers (UUIDs)* (UUIDv7): <https://www.rfc-editor.org/rfc/rfc9562>
+- ISO 8601 date/time format; ISO 4217 currency codes
+- Conventional Commits 1.0.0: <https://www.conventionalcommits.org/en/v1.0.0/>
+- CloudEvents specification (event envelope): <https://cloudevents.io/>
+- OpenAPI Specification 3.1: <https://spec.openapis.org/oas/v3.1.0>
+- M. Nygard, "Documenting Architecture Decisions" (2011): <https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions>
+
+## Tools and infrastructure (Phase 0)
+
+| Tool | Use | Link |
+|---|---|---|
+| PostgreSQL (official Docker image) | relational databases | <https://hub.docker.com/_/postgres> |
+| MongoDB (official Docker image) | document databases | <https://hub.docker.com/_/mongo> |
+| Redis (official Docker image) | cache | <https://hub.docker.com/_/redis> |
+| RabbitMQ (official Docker image) | message broker | <https://www.rabbitmq.com/> |
+| Mailpit | local fake SMTP inbox | <https://mailpit.axllent.org/> |
+| Docker & Docker Compose | containers, local orchestration | <https://docs.docker.com/> |
+| pnpm | package manager / workspaces | <https://pnpm.io/> |
+| commitlint, husky | commit message linting, git hooks | <https://commitlint.js.org/>, <https://typicode.github.io/husky/> |
+| markdownlint-cli2, yamllint | docs/config linting | <https://github.com/DavidAnson/markdownlint-cli2>, <https://yamllint.readthedocs.io/> |
+| gitleaks | secret scanning | <https://github.com/gitleaks/gitleaks> |
+| GitHub Actions, Dependabot | CI, dependency updates | <https://docs.github.com/actions> |
+
+Frameworks and libraries added in later phases (NestJS, Go libraries, Kong, Kubernetes tooling, Prometheus/Grafana, k6, …) are listed here when they are introduced. Versions: [ADR-0002](adr/0002-tech-stack.md).
+
+## Data sources
+
+- Open Library (book metadata and covers, Phase 3): <https://openlibrary.org/developers/api>. Fetched once, committed as seed data, used under their terms.
+
+## AI-usage disclosure
+
+The university allows AI-assisted development for this assignment. We disclose it as follows.
+
+- **Tool:** Claude Code (Anthropic), an AI coding assistant running in the lead's development environment.
+- **How it was used:** planning each phase from `ROADMAP.md`; writing code, tests, configuration (Docker, Kubernetes, CI) and documentation drafts; running commands to verify results; explaining concepts for the team-learning notes.
+- **Human responsibility:** the team designed the architecture and agreed on every decision (ROADMAP §12 Decision Log, ADRs). The lead directed every session, reviewed and ran all output, and owns every commit. Teammates reviewed pull requests and reproduced the system from the documentation. Every result in our reports was produced by running the system, not by asking the AI for it.
+- **Traceability:** the prompts used to start each phase are in `ROADMAP.md` (§8, §9). `CLAUDE.md` is the context file given to the assistant. Commits made with AI assistance carry a `Co-Authored-By` trailer.
+- **Limits we applied:** no secrets or personal data were shared with the AI service beyond the repository contents. AI-generated text in reports was rewritten and checked by the team.
+
+| Phase | AI-assisted work |
+|---|---|
+| 0 | Repository skeleton, Docker Compose infrastructure and DB isolation checks, tooling config, CI, ADR drafts, README/runbook/CLAUDE.md drafts, version research |
