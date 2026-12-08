@@ -1,8 +1,2 @@
-# Code owners are requested for review automatically on every PR.
-# TODO(phase 0): when the private GitHub repo exists, replace LEAD_GITHUB_USERNAME
-# with the lead's GitHub username and uncomment the rules below.
-# Teammates review by phase (ROADMAP §7.1 / §13) — request them manually on the PR.
-#
-# *                    @LEAD_GITHUB_USERNAME
-# /deploy/             @LEAD_GITHUB_USERNAME
-# /.github/            @LEAD_GITHUB_USERNAME
+# The lead owns everything; teammates are requested manually per phase (ROADMAP §13).
+* @hosseinzare1
