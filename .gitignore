@@ -14,3 +14,13 @@ deploy/k8s/overlays/*/secrets/*.env
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Dependencies & build output
+node_modules/
+dist/
+build/
+coverage/
+.next/
+*.tsbuildinfo
+.pnpm-store/
+*.log
