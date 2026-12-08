@@ -284,6 +284,7 @@ Ports: HTTP `40xx`, gRPC `50xx`. All services expose `GET /health/live`, `GET /h
 | GET / PUT | `/admin/simulation` | admin | runtime failure config |
 
 **Error simulation (runtime + env configurable):**
+
 - Magic test card numbers → `success`, `card_declined`, `insufficient_funds`, `processing_error`, `timeout` (only last4 stored, never full numbers).
 - Global `failureRate` (0–1), `latencyMs` + jitter, `mode` (`normal | always_fail | timeout | flaky | down`) → drives the circuit-breaker demo.
 - **Business failures** (declined → `FAILED_PRECONDITION`, don't retry) vs **technical failures** (`UNAVAILABLE` / `DEADLINE_EXCEEDED` → retry).
@@ -347,7 +348,7 @@ Breaker state is exported as a Prometheus gauge (`circuit_breaker_state{service,
 
 ## 6. Repository Layout
 
-```
+```text
 book-shop/
 ├── apps/
 │   └── web/                         # Next.js
@@ -412,6 +413,7 @@ A side benefit: **if a teammate can run the system from the README and runbooks 
 ### 7.3 GitHub Actions budget (private repo)
 
 Free plan: ~2,000 Actions minutes/month and 500 MB package storage (GitHub Pro via Student Pack: ~3,000 min / 2 GB — check current limits). Rules:
+
 - Per-service jobs run only when that service's files change (`paths` filters).
 - kind deploy test runs only on PRs targeting `main` that touch `services/`, `apps/`, `deploy/` or `proto/`.
 - Dependency + Docker layer caching everywhere; `concurrency` cancels superseded runs.
@@ -478,21 +480,23 @@ Size: **S** short session · **M** one full session · **L** split into a/b sess
 **Goal:** a clean monorepo where any later session can start immediately.
 
 **Tasks**
-- [ ] `git init`; create the **private** GitHub repo, protect `main`, add teammates and instructor.
-- [ ] Directory skeleton from [§6](#6-repository-layout); keep `.gitignore` (`team-learning/` stays ignored), `.editorconfig`, `.gitattributes`.
-- [ ] Toolchain pinning: `packageManager` (pnpm), `.nvmrc`, Go version in `services/payment-service/go.mod`; `docs/runbooks/setup.md` (Docker Desktop, Node LTS, pnpm, Go, buf, kubectl, minikube, helm, k6) for macOS/Windows/Linux.
-- [ ] `pnpm-workspace.yaml` (apps/web + TS services).
-- [ ] Root `Makefile` stubs: `help`, `up`, `down`, `logs`, `seed`, `test`, `lint`, `proto`, `e2e`, `k8s-up`, `k8s-deploy`, `load-test`, `docs-pdf`.
-- [ ] `docker-compose.yml` with **infrastructure only**: one `postgres` (init script creates `user_db`, `order_db`, `payment_db`, each with its own role and no cross-grants), one `mongo` (init script creates `product_db`, `notification_db` with per-DB users), `redis`, `rabbitmq` (management + prometheus plugins), `mailpit`. Healthchecks + named volumes. `.env.example`.
-- [ ] `CLAUDE.md`: project summary, stack, conventions (naming, ports, error format RFC 9457 `application/problem+json`, money in minor units, UUIDs, UTC ISO-8601 timestamps, logging fields, health/metrics endpoints), "how to verify", commit rules, the simplicity rule (§1), and "always update ROADMAP §13 + team-learning note".
-- [ ] Commit tooling: commitlint + husky, PR template (with a "how to test this" section for reviewers), CODEOWNERS.
-- [ ] Minimal CI: `.github/workflows/ci.yml` (markdown/YAML lint, gitleaks), Dependabot config.
-- [ ] ADRs: `0001-record-architecture-decisions`, `0002-tech-stack` (reasons + alternatives from §3), `0003-monorepo`.
-- [ ] `README.md` skeleton; `docs/references.md` with the AI-usage disclosure section.
+
+- [ ] `git init` ✅; create the **private** GitHub repo, protect `main`, add teammates and instructor. *(GitHub repo: pending — lead creates it)*
+- [x] Directory skeleton from [§6](#6-repository-layout); keep `.gitignore` (`team-learning/` stays ignored), `.editorconfig`, `.gitattributes`.
+- [x] Toolchain pinning: `packageManager` (pnpm), `.nvmrc`, Go version in `services/payment-service/go.mod`; `docs/runbooks/setup.md` (Docker Desktop, Node LTS, pnpm, Go, buf, kubectl, minikube, helm, k6) for macOS/Windows/Linux.
+- [x] `pnpm-workspace.yaml` (apps/web + TS services).
+- [x] Root `Makefile` stubs: `help`, `up`, `down`, `logs`, `seed`, `test`, `lint`, `proto`, `e2e`, `k8s-up`, `k8s-deploy`, `load-test`, `docs-pdf`.
+- [x] `docker-compose.yml` with **infrastructure only**: one `postgres` (init script creates `user_db`, `order_db`, `payment_db`, each with its own role and no cross-grants), one `mongo` (init script creates `product_db`, `notification_db` with per-DB users), `redis`, `rabbitmq` (management + prometheus plugins), `mailpit`. Healthchecks + named volumes. `.env.example`.
+- [x] `CLAUDE.md`: project summary, stack, conventions (naming, ports, error format RFC 9457 `application/problem+json`, money in minor units, UUIDs, UTC ISO-8601 timestamps, logging fields, health/metrics endpoints), "how to verify", commit rules, the simplicity rule (§1), and "always update ROADMAP §13 + team-learning note".
+- [x] Commit tooling: commitlint + husky, PR template (with a "how to test this" section for reviewers), CODEOWNERS. *(hook file `.husky/commit-msg` still to be added by the lead; CODEOWNERS owner placeholder until the repo exists)*
+- [x] Minimal CI: `.github/workflows/ci.yml` (markdown/YAML lint, gitleaks), Dependabot config. *(green on the first PR still to be confirmed)*
+- [x] ADRs: `0001-record-architecture-decisions`, `0002-tech-stack` (reasons + alternatives from §3), `0003-monorepo`.
+- [x] `README.md` skeleton; `docs/references.md` with the AI-usage disclosure section.
 
 **DoD:** `docker compose up -d` → all infra healthy, and each service DB user can access only its own DB (verified); `make help` works; CI green on the first PR.
 
 **Kickoff prompt**
+
 ```text
 Read ROADMAP.md fully. Implement Phase 0 (Foundation). Pin current stable/LTS versions
 of all tools and record them in docs/adr/0002-tech-stack.md. Create CLAUDE.md with all
@@ -508,6 +512,7 @@ explaining monorepos, Git/PR workflow, and Docker Compose in plain language.
 **Goal:** every interface is designed *before* implementation. This is the complete Part 1 deliverable.
 
 **Tasks**
+
 - [ ] `docs/architecture/`: C4 Level 1 (context) + Level 2 (containers) in Mermaid; deployment views (Minikube & cloud); sequence diagrams: register/login, browse/search, checkout success, checkout payment failure, circuit breaker open, notification retry/DLQ. PNG/SVG exports via mermaid-cli.
 - [ ] `docs/architecture/services.md`: responsibilities, owned data, published/consumed events, dependencies per service.
 - [ ] `docs/api/openapi/{user,product,order,payment,notification}.yaml` — OpenAPI 3.1 design specs (schemas, examples, `problem+json` errors, bearer JWT, pagination). Lint with Redocly.
@@ -522,6 +527,7 @@ explaining monorepos, Git/PR workflow, and Docker Compose in plain language.
 **DoD:** specs lint clean; Swagger UI shows 5 services; diagrams render on GitHub; every Part 1 bullet maps to a file.
 
 **Kickoff prompt**
+
 ```text
 Implement Phase 1 of ROADMAP.md (design-first). Use §2, §4 and §5 as the source of
 truth; refine details where needed but keep endpoints/events consistent and record any
@@ -538,6 +544,7 @@ APIs, contracts, REST vs gRPC vs messaging, and SQL vs NoSQL with bookshop examp
 Also establishes the **NestJS service blueprint** reused by Product, Order and Notification.
 
 **Tasks**
+
 - [ ] Scaffold NestJS; config validation, `nestjs-pino` JSON logs with request-id, `@nestjs/terminus` health, Prometheus metrics (HTTP RED metrics), global `problem+json` exception filter, `helmet`, validation pipe, graceful shutdown.
 - [ ] Prisma schema + migrations per §4.1; seed an admin user from env.
 - [ ] Auth: argon2id; RS256 key pair (dev keys generated by `scripts/gen-jwt-keys.sh`, never committed); access token + refresh token (hashed, revocable); logout; login rate limiting (`@nestjs/throttler`); reusable `JwtAuthGuard` + `RolesGuard` verifying with the public key.
@@ -552,6 +559,7 @@ Also establishes the **NestJS service blueprint** reused by Product, Order and N
 **DoD:** register/login/me via curl through compose; coverage ≥ 70%; CI green.
 
 **Kickoff prompt**
+
 ```text
 Implement Phase 2 (User Service) from ROADMAP.md, following the Phase 1 design in
 docs/api/openapi/user.yaml. Build it as the reusable NestJS blueprint (logging, health,
@@ -565,6 +573,7 @@ team-learning/phase-02-user-service.md (auth, JWT, password hashing, what a "ser
 ### Phase 3 — Product Service (NestJS + MongoDB + Redis) · M
 
 **Tasks**
+
 - [ ] Copy the NestJS blueprint; Mongoose models + indexes per §4.2.
 - [ ] REST: CRUD (admin), soft delete, text search + filters + sort + pagination, categories.
 - [ ] Redis cache-aside for `GET /books/:id` and first search pages; invalidation on writes; cockatiel breaker → bypass cache when Redis fails; cache hit/miss metrics.
@@ -576,6 +585,7 @@ team-learning/phase-02-user-service.md (auth, JWT, password hashing, what a "ser
 **DoD:** search/filter works via curl; seeded catalog visible; concurrency test green; CI green.
 
 **Kickoff prompt**
+
 ```text
 Implement Phase 3 (Product Service, NestJS + MongoDB + Redis) from ROADMAP.md using
 the NestJS blueprint from user-service, docs/api/openapi/product.yaml and
@@ -589,6 +599,7 @@ documents, indexes & search, caching, atomic updates).
 ### Phase 4 — Payment Service (Go + PostgreSQL) · M
 
 **Tasks**
+
 - [ ] Go layout: `cmd/server`, `internal/{api,grpcserver,payment,simulation,store,config,observability}`; `slog` JSON logs; env config; graceful shutdown; health + Prometheus metrics (HTTP + gRPC interceptors).
 - [ ] pgx + sqlc + goose migrations per §4.4.
 - [ ] gRPC `ProcessPayment` with **idempotency** (same key → same result, no double charge, safe under concurrent duplicates), `RefundPayment`, `GetPayment`; correct gRPC status codes (business vs technical).
@@ -602,6 +613,7 @@ documents, indexes & search, caching, atomic updates).
 **DoD:** `grpcurl` calls succeed/fail as configured; idempotency proven by tests; coverage ≥ 80% in CI.
 
 **Kickoff prompt**
+
 ```text
 Implement Phase 4 (Payment Service in Go) from ROADMAP.md. Contract: proto/payment/v1
 and docs/api/openapi/payment.yaml. I have some Go experience, so keep the code idiomatic
@@ -616,12 +628,14 @@ matter most here, how a TS service talks to a Go service).
 ### Phase 5 — Order Service + gRPC + Resilience (Part 2 & 3) · L (5a / 5b)
 
 **5a — Core**
+
 - [ ] Copy the NestJS blueprint; Prisma schema per §4.3.
 - [ ] Generated gRPC clients (ts-proto) for Product & Payment.
 - [ ] Saga orchestrator per §2.3 with an explicit state machine (transition table + guard), status history, `Idempotency-Key` handling.
 - [ ] Endpoints: create, list, get (tracking), pay-retry, cancel (release/refund), admin list & status update.
 
 **5b — Resilience & outbox**
+
 - [ ] cockatiel policies per §5.3 (timeout → retry only on transient codes, exp. backoff + jitter → circuit breaker) per downstream client; breaker-state metric + logs on state change.
 - [ ] Transactional outbox: event rows written in the same Prisma transaction; relay worker (`FOR UPDATE SKIP LOCKED`, safe with multiple replicas) publishes with publisher confirms.
 - [ ] Tests: state machine & saga branches (mocked clients); resilience tests (fake gRPC server that fails N times / hangs → assert retries, breaker opening, fallback); integration with Testcontainers Postgres + RabbitMQ.
@@ -630,6 +644,7 @@ matter most here, how a TS service talks to a Go service).
 **DoD:** checkout success and failure paths work in compose (events visible in RabbitMQ UI); stopping `payment-service` opens the breaker and orders fail fast with 503; restarting closes it.
 
 **Kickoff prompt**
+
 ```text
 Implement Phase 5 (Order Service) from ROADMAP.md: saga orchestration over gRPC to the
 product (NestJS) and payment (Go) services, state machine, idempotency, cockatiel
@@ -645,6 +660,7 @@ breakers, the dual-write problem — with everyday analogies).
 ### Phase 6 — Notification Service + RabbitMQ (Part 2 & 3) · M
 
 **Tasks**
+
 - [ ] Copy the NestJS blueprint; Mongoose model per §4.5.
 - [ ] RabbitMQ topology declared in code (exchange, main queue, one retry queue with TTL, DLQ).
 - [ ] Consumer: manual ack, prefetch limit, dedupe by `(eventId, channel)`, attempt counting via headers, DLQ after 5 attempts.
@@ -657,6 +673,7 @@ breakers, the dual-write problem — with everyday analogies).
 **DoD:** placing an order in compose produces a confirmation email in Mailpit (`http://localhost:8025`) and an SMS log entry; a poisoned message ends in the DLQ; a duplicate event sends one email.
 
 **Kickoff prompt**
+
 ```text
 Implement Phase 6 (Notification Service) from ROADMAP.md: RabbitMQ consumer with one
 retry queue + DLQ, idempotent processing, email via SMTP (Mailpit locally), mock SMS.
@@ -670,6 +687,7 @@ idempotency, dead-letter queues).
 ### Phase 7 — API Gateway, Full Compose, E2E & Chaos Demo · M
 
 **Tasks**
+
 - [ ] Kong DB-less `deploy/compose/kong.yml`: routes per §2.2, JWT plugin (RS256 public key), rate limiting, CORS, correlation-id, request-size limiting, Prometheus plugin. Service ports not published except in a `debug` profile.
 - [ ] Final `docker-compose.yml`: all services, migration one-shot containers, seed job, `depends_on` with healthchecks, resource limits, `monitoring` profile placeholder.
 - [ ] `tests/e2e/`: automated API scenario through the gateway — register → login → search → order → poll status → assert Mailpit email → cancel → refund. `make e2e`.
@@ -681,6 +699,7 @@ idempotency, dead-letter queues).
 **DoD:** fresh clone → `make up && make seed && make e2e` passes; chaos scripts demonstrate the breaker; report written; a teammate ran it from the README alone.
 
 **Kickoff prompt**
+
 ```text
 Implement Phase 7 from ROADMAP.md: Kong gateway (DB-less) in compose, the complete
 docker-compose stack, an automated e2e test through the gateway, chaos scripts, the
@@ -696,6 +715,7 @@ team-learning/phase-07-gateway-and-compose.md.
 Not graded directly, but it makes the demo video convincing and the system real.
 
 **Tasks**
+
 - [ ] Next.js App Router, TypeScript, Tailwind + shadcn/ui, TanStack Query; typed API client generated from the exported OpenAPI specs (`openapi-typescript`).
 - [ ] BFF auth: Route Handlers call User Service, store tokens in httpOnly `Secure` `SameSite=Lax` cookies, silent refresh; middleware protects routes.
 - [ ] **8a Storefront:** home, catalog with search/filters/pagination (URL state), book detail with Open Library covers, cart (zustand + localStorage), checkout with address + test-card picker, order confirmation.
@@ -707,6 +727,7 @@ Not graded directly, but it makes the demo video convincing and the system real.
 **DoD:** full purchase journey works in the browser via Kong; admin can switch payment to failure mode and see failed orders.
 
 **Kickoff prompt**
+
 ```text
 Implement Phase 8a (storefront) of ROADMAP.md in apps/web, generating a typed client
 from docs/api/openapi and using the BFF cookie auth pattern. Run it through Kong in
@@ -719,6 +740,7 @@ team-learning/phase-08-frontend.md (how a web app talks to microservices, BFF, c
 ### Phase 9 — Kubernetes: Minikube and Cloud (Part 4 – 20%) · L (9a / 9b)
 
 **9a — Minikube (local)**
+
 - [ ] `scripts/k8s/minikube-up.sh`: `minikube start --cpus=4 --memory=8g --cni=calico` (NetworkPolicy support), `metrics-server` addon; namespaces `bookshop`, `kong`, `monitoring`.
 - [ ] `deploy/k8s/base/<service>/`: Deployment (2 replicas, probes on `/health/*`, requests/limits, non-root + read-only rootfs, rolling updates), Service, ConfigMap, Secret (`secretGenerator` from gitignored env files), HPA (CPU 70% for product/order/web), PDB (`minAvailable: 1`).
 - [ ] Data tier: one Postgres StatefulSet + init Job (3 DBs/roles), one Mongo StatefulSet + init (2 DBs/users), Redis, RabbitMQ (official images), Mailpit (minikube overlay only).
@@ -730,6 +752,7 @@ team-learning/phase-08-frontend.md (how a web app talks to microservices, BFF, c
 - [ ] `docs/runbooks/kubernetes.md`.
 
 **9b — Cloud (primary public deployment)**
+
 - [ ] Choose the provider with a short ADR (`0011-cloud-provider`): compare Oracle Cloud Always Free (OKE + free ARM nodes, $0, card verification, regional capacity limits) vs DigitalOcean DOKS (GitHub Student Pack credit) vs others **at that time**; criteria: $0 for the demo period, enough CPU/RAM for the stack without the monitoring stack, ARM vs x86, setup effort.
 - [ ] Provision the cluster (documented step by step in `docs/runbooks/cloud.md`; IaC optional).
 - [ ] `overlays/cloud`: provider storage class, LoadBalancer for Kong, cert-manager + Let's Encrypt TLS, hostname (free domain or `sslip.io`/`nip.io`), tighter resources, real email provider SMTP secret (free tier, chosen here), no Mailpit.
@@ -740,6 +763,7 @@ team-learning/phase-08-frontend.md (how a web app talks to microservices, BFF, c
 **DoD (9b):** BookShop reachable over HTTPS at a public URL; e2e passes against it; a real confirmation email arrives in an inbox; cost confirmed $0.
 
 **Kickoff prompts**
+
 ```text
 Implement Phase 9a (Kubernetes on Minikube) from ROADMAP.md with Kustomize base and
 minikube/ci overlays, Kong Ingress Controller, StatefulSets for data, NetworkPolicies,
@@ -748,6 +772,7 @@ Explain each manifest briefly as you create it, and write
 team-learning/phase-09-kubernetes.md (pods, deployments, services, ingress, scaling,
 self-healing) with a hands-on exercise list.
 ```
+
 ```text
 Implement Phase 9b (cloud deployment) from ROADMAP.md. First research the current
 free-tier terms of the candidate providers and propose one in an ADR — wait for my
@@ -761,6 +786,7 @@ verify the public deployment with the e2e test.
 ### Phase 10 — CI/CD with GitHub Actions (Part 5) · M
 
 **Tasks**
+
 - [ ] Reusable workflows `_node-service.yml`, `_go-service.yml`: lint → unit → integration (Testcontainers) → build image → Trivy scan; called per service with `paths` filters.
 - [ ] `contracts.yml`: OpenAPI/AsyncAPI lint, `buf lint` + `buf breaking`.
 - [ ] **PR pipeline** (`pr.yml`): affected service jobs + compose e2e + **deploy to a throwaway kind cluster** (`overlays/ci`), wait for rollouts, run e2e + k6 smoke.
@@ -772,6 +798,7 @@ verify the public deployment with the e2e test.
 **DoD:** a PR shows all checks including the kind deploy; merging to `main` deploys to the cloud automatically and the smoke test passes; a deliberately broken deploy is rolled back (screenshots in `docs/reports/assets/cicd/`).
 
 **Kickoff prompt**
+
 ```text
 Implement Phase 10 (CI/CD) from ROADMAP.md: reusable GitHub Actions workflows per
 service, contract checks, PR pipeline with a throwaway kind cluster, and main-branch
@@ -785,6 +812,7 @@ team-learning/phase-10-cicd.md (what CI/CD is, how to read a failing pipeline).
 ### Phase 11 — Monitoring & Alerting (Part 5) · M
 
 **Tasks**
+
 - [ ] **Minikube:** kube-prometheus-stack (Helm values in `deploy/monitoring/values.yaml`), ServiceMonitors for all services, Kong, RabbitMQ; Alertmanager → Mailpit.
 - [ ] **Compose:** same Prometheus/Grafana/Alertmanager under `--profile monitoring`, provisioned from the same files.
 - [ ] **Cloud:** Grafana Alloy (Helm) scraping the same targets → Grafana Cloud free tier via `remote_write`; keep metric cardinality within free-tier limits (drop unused series); import the same dashboards; Grafana Cloud alerting → email.
@@ -796,6 +824,7 @@ team-learning/phase-10-cicd.md (what CI/CD is, how to read a failing pipeline).
 **DoD:** dashboards show live data from all 5 services in Minikube and in Grafana Cloud; stopping payment-service fires `ServiceDown` + `CircuitBreakerOpen` and an alert email arrives; screenshots committed.
 
 **Kickoff prompt**
+
 ```text
 Implement Phase 11 (Monitoring & Alerting) from ROADMAP.md: kube-prometheus-stack in
 minikube, the compose monitoring profile, and Grafana Alloy → Grafana Cloud free tier
@@ -810,6 +839,7 @@ the RED method).
 ### Phase 12 — Testing Consolidation & Load Testing (Part 6) · M
 
 **Tasks**
+
 - [ ] Coverage audit; fill gaps (payment ≥ 80%, order ≥ 75%, others ≥ 65%); summary table in `docs/reports/testing.md`.
 - [ ] Test pyramid doc: unit, integration (Testcontainers), e2e (API + Playwright), resilience (chaos), load.
 - [ ] k6 scripts in `tests/load/`: `smoke.js`, `browse-search.js`, `checkout.js`, `spike.js`; thresholds (`p(95)<500ms`, `http_req_failed<1%`); shared auth helpers.
@@ -820,6 +850,7 @@ the RED method).
 **DoD:** all suites green in CI; load results + analysis committed; at least one measured improvement documented.
 
 **Kickoff prompt**
+
 ```text
 Implement Phase 12 (Testing & Load testing) from ROADMAP.md. Audit and raise coverage,
 write the k6 scenarios, run them on compose and minikube, run the three experiments,
@@ -832,6 +863,7 @@ Write team-learning/phase-12-testing.md including how to read k6 output.
 ### Phase 13 — Documentation, Final Report, Demo Video & Submission · M
 
 **Tasks**
+
 - [ ] README final: overview, architecture image, stack table, **public URL**, quick start (compose), Minikube & cloud guides, URLs & demo credentials, repo map, team, badges.
 - [ ] `docs/reports/final-report.md` (**≤ 2000 words**, `scripts/docs/wordcount.sh`): introduction; architecture & design decisions (incl. alternatives); implementation highlights; communication & fault tolerance; deployment (Minikube + cloud); CI/CD & monitoring; testing & load results; **challenges faced**; **future improvements** (Kafka, Istio/mTLS, DB instance per service / managed DBs, search engine, real payment & SMS providers, tracing, multi-region, secret management); AI-usage statement; references.
 - [ ] API docs PDF: Redocly `build-docs` per spec → HTML → PDF (headless Chrome), merged into `docs/api/api-documentation.pdf`.
@@ -844,6 +876,7 @@ Write team-learning/phase-12-testing.md including how to read k6 output.
 **DoD:** a grader can clone, read the README, run compose, open the public URL, and find every deliverable in under 5 minutes.
 
 **Kickoff prompt**
+
 ```text
 Implement Phase 13 from ROADMAP.md. Write the final report (≤2000 words, verify with
 the word-count script), build all PDFs, write the demo script, finalize README and
@@ -856,6 +889,7 @@ references (including the AI-usage disclosure), and run the full traceability ch
 ### Phase 14 — Optional Bonus · M
 
 Only after `v1.0.0-submission` is safe:
+
 - [ ] OpenTelemetry distributed tracing (Jaeger locally / Grafana Cloud Tempo).
 - [ ] Contract testing (Pact) between Order and Payment/Product.
 - [ ] Istio/Linkerd experiment: mesh-level retries/breakers vs library-level (Minikube only).
@@ -958,7 +992,7 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 
 | Phase | Title | Reviewer | Status | PR / Tag |
 |---|---|---|---|---|
-| 0 | Foundation | A | ⬜ | |
+| 0 | Foundation | A | 🟨 local DoD verified (infra healthy, DB isolation 38/38, `make help`); GitHub repo + first-PR CI pending | branch `chore/phase-0-foundation` |
 | 1 | Design & Contracts | B | ⬜ | `v0.1.0-design` |
 | 2 | User Service | A | ⬜ | |
 | 3 | Product Service | B | ⬜ | |
