@@ -1,0 +1,99 @@
+# BookShop — Microservices Online Book Shop
+
+> MSc *Scalable Systems*, practical assignment: design, develop and deploy a microservice-based application.
+> **Status:** Phase 0 (foundation) complete locally. See the [progress tracker](ROADMAP.md#13-progress-tracker).
+
+Customers browse and search books, register, order, pay (simulated) and get an email confirmation. Admins manage the catalog, update order status and can make the payment simulator fail on purpose for demos.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Browser] --> GW[Kong API Gateway]
+    GW --> WEB[Web · Next.js]
+    GW --> US[User · NestJS]
+    GW --> PS[Product · NestJS]
+    GW --> OS[Order · NestJS]
+    GW --> PAY[Payment · Go]
+    GW --> NS[Notification · NestJS]
+    OS -- gRPC --> PS
+    OS -- gRPC --> PAY
+    OS -- events --> MQ{{RabbitMQ}}
+    US -- events --> MQ
+    MQ --> NS
+    US --- PG[(PostgreSQL<br/>user_db · order_db · payment_db)]
+    OS --- PG
+    PAY --- PG
+    PS --- MG[(MongoDB<br/>product_db · notification_db)]
+    NS --- MG
+    PS --- R[(Redis)]
+```
+
+Full design: [ROADMAP §2–§5](ROADMAP.md#2-system-overview). Decisions: [`docs/adr/`](docs/adr/README.md).
+
+## Tech stack
+
+| Area | Choice |
+|---|---|
+| Services | NestJS (User, Product, Order, Notification), Go (Payment) |
+| Web | Next.js |
+| Data | PostgreSQL 18 (one server, one DB per service), MongoDB 9 (one server, one DB per service), Redis 8 |
+| Communication | REST + OpenAPI (external), gRPC (internal sync), RabbitMQ (async events) |
+| Gateway | Kong |
+| Deployment | Docker Compose, Kubernetes (Minikube + free-tier cloud), Kustomize |
+| CI/CD & ops | GitHub Actions, Prometheus, Grafana, k6 |
+
+Exact versions: [ADR-0002](docs/adr/0002-tech-stack.md).
+
+## Quick start (local, Docker Compose)
+
+Prerequisites: Docker Desktop (≥ 8 GB RAM) and Make. Full setup per OS: [`docs/runbooks/setup.md`](docs/runbooks/setup.md).
+
+```bash
+make up       # creates .env from .env.example and starts the stack
+make verify   # checks every container is healthy and each service's database is isolated
+make help     # all commands
+make down     # stop (keeps data) — `make clean` also deletes the data
+```
+
+Right now (Phase 0) the stack contains only infrastructure:
+
+| What | URL / port | Login |
+|---|---|---|
+| RabbitMQ management UI | <http://localhost:15672> | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` from `.env` |
+| Mailpit (fake email inbox) | <http://localhost:8025> | — |
+| PostgreSQL | `localhost:5432` | one role per service, see `.env` |
+| MongoDB | `localhost:27017` | one user per service, see `.env` |
+| Redis | `localhost:6379` | `REDIS_PASSWORD` |
+
+Port already in use on your machine? Change the matching `*_PORT` in `.env`.
+
+## Repository map
+
+| Path | Contents |
+|---|---|
+| `apps/web/` | Next.js frontend (Phase 8) |
+| `services/` | `user-`, `product-`, `order-`, `notification-service` (NestJS), `payment-service` (Go) |
+| `proto/` | gRPC contracts (Phase 1) |
+| `docs/` | architecture, ADRs, API specs, database design, reports, runbooks, references |
+| `deploy/` | compose configs, Kubernetes manifests, monitoring |
+| `tests/` | end-to-end and load tests |
+| `scripts/` | dev helpers, seeding, chaos demo, PDF build |
+| `ROADMAP.md` | phase plan, requirements traceability, decision log |
+| `CLAUDE.md` | conventions (also used as AI-assistant context) |
+
+## Contributing
+
+Branch from `main`, use [Conventional Commits](https://www.conventionalcommits.org/) (`feat(order): add outbox relay`; checked by commitlint) and open a PR using the template. Fill in **How to test**. CI must be green.
+
+## Team
+
+| Role | Member |
+|---|---|
+| Lead (full-stack, implementation) | *TBD* |
+| Teammate A — learner & reviewer, platform track | *TBD* |
+| Teammate B — learner & reviewer, quality track | *TBD* |
+
+## References & AI usage
+
+External sources and the AI-usage disclosure: [`docs/references.md`](docs/references.md).

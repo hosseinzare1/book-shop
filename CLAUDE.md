@@ -1,0 +1,113 @@
+# CLAUDE.md — BookShop session context
+
+Read this file and [`ROADMAP.md`](ROADMAP.md) (§1–§5, §12, and the phase you are working on) before doing anything.
+
+## Project in one paragraph
+
+BookShop is an online book shop built as microservices for the MSc course *Scalable Systems*. Five services: User, Product, Order, Notification (NestJS/TypeScript) and Payment (Go). There is also a Next.js web app. They talk over REST (external, through the Kong gateway), gRPC (Order → Product/Payment) and RabbitMQ (events → Notification). It runs on Docker Compose, Minikube and a free-tier cloud Kubernetes cluster, with GitHub Actions CI/CD and Prometheus/Grafana monitoring. One lead builds everything with Claude Code. Two teammates learn and review through PRs and the gitignored `team-learning/` notes.
+
+## Stack (details + versions: [ADR-0002](docs/adr/0002-tech-stack.md))
+
+| Service | Stack | Data | HTTP | gRPC |
+|---|---|---|---|---|
+| user-service | NestJS + Prisma | Postgres `user_db` | 4001 | — |
+| product-service | NestJS + Mongoose + Redis | Mongo `product_db` | 4002 | 5002 |
+| order-service | NestJS + Prisma | Postgres `order_db` | 4003 | — |
+| payment-service | Go (chi + Huma, pgx + sqlc + goose) | Postgres `payment_db` | 4004 | 5004 |
+| notification-service | NestJS + Mongoose | Mongo `notification_db` | 4005 | — |
+| web | Next.js App Router | — | 3000 | — |
+
+Local infra ports (bound to `127.0.0.1`): Postgres 5432, Mongo 27017, Redis 6379, RabbitMQ 5672 (AMQP) / 15672 (UI) / 15692 (metrics), Mailpit 1025 (SMTP) / 8025 (UI). Later: Kong 8000/8001, Swagger UI 8081, Grafana 3001, Prometheus 9090.
+
+Layout: see [ROADMAP §6](ROADMAP.md#6-repository-layout). TS packages are pnpm workspaces (`apps/*`, `services/*`). Payment is its own Go module. **Services never import each other's code.** They share contracts only (`proto/`, `docs/api/`).
+
+## Golden rules
+
+1. **Simplicity rule (ROADMAP §1):** build what the brief asks for, done well, and stop. Anything extra must make the demo convincing or produce a measurable result for the report. Everything else goes to "future improvements".
+2. **Respect the Decision Log (ROADMAP §12)** and accepted ADRs. To change a decision, ask the lead and write a new ADR.
+3. **Plan first**, show the plan, then implement.
+4. **Verify by running** (tests, `make up`, `make verify`, curl, k6). If it wasn't run, it isn't done. Report failures honestly.
+5. **Never commit secrets.** Only `.env.example` with placeholder values. Real values go in `.env` (gitignored), K8s `secretGenerator` files (gitignored) or GitHub Environment secrets.
+6. **Never commit `team-learning/`** (gitignored). Write the phase note there, but do not stage it.
+
+## Conventions
+
+### Naming
+
+- Service directories and container names: `kebab-case` + `-service` (`order-service`). Web app: `apps/web`.
+- Databases `<domain>_db`; DB login roles/users `<domain>_svc` (e.g. `order_db` / `order_svc`).
+- Env vars `UPPER_SNAKE_CASE`, prefixed by concern (`ORDER_DB_URL`, `RABBITMQ_URL`, `JWT_PUBLIC_KEY`).
+- REST paths: plural nouns, kebab-case (`/books`, `/admin/orders/:id/status`). JSON fields: `camelCase`. Postgres tables and columns: `snake_case`, plural tables.
+- Events / routing keys: `<aggregate>.<past-tense-event>` (`order.confirmed`, `user.registered`) on the topic exchange `bookshop.events`.
+- Protobuf packages: `<service>.v1` (`payment.v1.PaymentService`).
+- Branches: `feat/…`, `fix/…`, `docs/…`, `ci/…`, `chore/…`.
+
+### Errors — RFC 9457 Problem Details
+
+Every non-2xx REST response uses `Content-Type: application/problem+json`:
+
+```json
+{
+  "type": "https://bookshop.example/problems/out-of-stock",
+  "title": "Out of stock",
+  "status": 409,
+  "detail": "Only 1 copy of 'Dune' is available.",
+  "instance": "/orders",
+  "requestId": "4b1f…",
+  "errors": [{ "field": "items[0].qty", "message": "must be ≤ 1" }]
+}
+```
+
+`errors` appears only for validation problems (400/422). Never leak stack traces or SQL. gRPC errors use proper status codes. **Business** failures (`FAILED_PRECONDITION`, `INVALID_ARGUMENT`, `NOT_FOUND`) are never retried. **Technical** failures (`UNAVAILABLE`, `DEADLINE_EXCEEDED`) may be retried.
+
+### Data
+
+- **Money:** integer **minor units** plus an ISO 4217 currency, e.g. `{ "amountMinor": 2490, "currency": "EUR" }`. Never floats. Postgres `bigint` (`*_minor` columns) + `char(3)` currency.
+- **IDs:** UUIDs (lowercase canonical string) for every entity exposed in APIs or events. Prefer UUIDv7 (time-ordered): Postgres 18 `uuidv7()` default, or generated in the app. Mongo documents store the UUID string as `_id`.
+- **Timestamps:** UTC, ISO-8601 with `Z` in APIs/events (`2026-12-08T14:03:00.123Z`). Postgres `timestamptz`. Never local time.
+- Every DB is owned by exactly one service with its own credentials. No cross-service DB access, ever. Ask the owning service through its API, gRPC or events.
+
+### Logging (structured JSON: pino / slog)
+
+Every log line has: `time` (ISO-8601 UTC), `level`, `service`, `msg`, `requestId`. Add when known: `correlationId` (event chains), `userId`, `orderId`, `method`, `path`, `status`, `durationMs`, `err` (message + type; stack only at debug). Never log passwords, tokens, full card numbers or full emails at info level. Propagate the `X-Request-ID` header (generate one if missing) to downstream HTTP/gRPC calls and event envelopes.
+
+### Health and metrics (every service)
+
+- `GET /health/live`: process is up (no dependency checks).
+- `GET /health/ready`: dependencies (DB, broker, cache where critical) are reachable.
+- `GET /metrics`: Prometheus format. Not routed through the gateway.
+- Graceful shutdown on `SIGTERM`: stop accepting, drain, close DB/broker connections.
+
+### Events
+
+CloudEvents-style envelope `{ id, type, source, time, correlationId, data }`, documented in `docs/api/asyncapi.yaml`. At-least-once delivery, so consumers are idempotent (dedupe by `id`).
+
+## How to verify (current state)
+
+```bash
+make up        # creates .env if missing, starts infra, waits for healthchecks
+make verify    # health + per-service DB isolation + Redis auth + RabbitMQ/Mailpit endpoints
+make help      # all targets (later phases fill in the stubs)
+make clean     # wipe volumes (needed after changing DB init scripts)
+pnpm exec markdownlint-cli2   # docs lint (same as CI)
+```
+
+UIs: RabbitMQ <http://localhost:15672>, Mailpit <http://localhost:8025>. Credentials are in `.env`.
+
+## Commits and PRs
+
+- **Conventional Commits**, enforced by commitlint: `type(scope): subject` in the imperative, lower-case, no trailing period, e.g. `feat(order): add outbox relay`.
+  - Types: `feat fix docs refactor test build ci chore perf style revert`.
+  - Scopes (see `commitlint.config.mjs`): `user product order payment notification web proto api infra compose gateway k8s cloud monitoring repo ci deps deps-dev docs adr roadmap scripts tests load`.
+- Each commit is one meaningful, working step. No "wip" commits on PR branches.
+- One phase ≈ one or a few PRs from a short-lived branch. Fill in the PR template's **How to test** section with copy-pasteable steps for a non-developer reviewer.
+- `main` is protected: PR + green CI.
+
+## End-of-session checklist (every phase)
+
+1. Definition of Done verified by **running** it. Paste the evidence in the PR.
+2. Tick the phase's tasks and update **ROADMAP §13 Progress Tracker**.
+3. Add ADRs for any new decision and update `docs/adr/README.md`.
+4. Update README / runbooks if setup or behaviour changed. Cite new external sources in `docs/references.md`.
+5. Write **`team-learning/phase-XX-<name>.md`** in plain English for non-developers: what was built, why, how to see it working, what to check when reviewing the PR, and how you would prompt an AI to build something similar. It is gitignored, so don't stage it.
+6. Commit with Conventional Commits. Open the PR and ask the reviewer from §13.

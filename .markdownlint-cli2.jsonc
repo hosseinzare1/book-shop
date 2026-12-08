@@ -1,0 +1,15 @@
+{
+  // Markdown style rules for all docs. Long lines and inline HTML (<br/> in
+  // Mermaid labels) are normal in our docs, so those rules are off.
+  "config": {
+    "default": true,
+    "MD013": false,
+    "MD033": false,
+    "MD041": false,
+    "MD024": { "siblings_only": true },
+    "MD060": false,
+    "MD036": false
+  },
+  "globs": ["**/*.md"],
+  "ignores": ["node_modules/**", "**/node_modules/**", "team-learning/**"]
+}

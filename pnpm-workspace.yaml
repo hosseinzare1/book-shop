@@ -1,0 +1,5 @@
+# pnpm workspace: every TypeScript package lives under apps/ or services/.
+# The Go payment-service has no package.json, so pnpm ignores it automatically.
+packages:
+  - "apps/*"
+  - "services/*"
