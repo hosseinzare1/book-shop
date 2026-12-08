@@ -1,0 +1,22 @@
+{
+  "name": "bookshop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "BookShop — microservices assignment monorepo (Scalable Systems, MSc)",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=26.0.0 <27",
+    "pnpm": ">=12.26.0 <13"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "lint:md": "markdownlint-cli2",
+    "commitlint": "commitlint"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "husky": "9.1.7",
+    "markdownlint-cli2": "0.24.2"
+  }
+}
