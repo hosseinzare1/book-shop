@@ -1,0 +1,16 @@
+# Team onboarding / learning notes — shared privately, never committed
+team-learning/
+
+# Secrets & local env (commit only *.example files)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+deploy/k8s/overlays/*/secrets/*.env
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
