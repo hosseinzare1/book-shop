@@ -9,14 +9,16 @@ Everything needed to work on BookShop, for macOS, Windows and Linux. Versions ar
 | Git | any recent | everything | everyone |
 | Docker Desktop (Docker Engine + Compose v2) | Engine ≥ 29, Compose ≥ v5 | `make up` (local stack) | everyone |
 | GNU Make | 3.81+ | `make …` shortcuts | everyone |
-| Node.js | 26 LTS | TypeScript services, web, commit hooks | lead |
-| pnpm | 12.26.0 | installing TS dependencies | lead |
-| Go | 1.27.x | Payment service (Phase 4) | lead |
-| buf | 1.76.0 | gRPC contracts (Phase 1) | lead |
-| kubectl | 1.37.x | Kubernetes (Phase 9) | lead, Teammate A |
-| minikube | 1.39.0 | local Kubernetes (Phase 9a) | lead, Teammate A |
-| Helm | 4.3.x | Kong + monitoring charts (Phases 9, 11) | lead |
-| k6 | 2.4.x | load tests (Phase 12) | lead, Teammate B |
+| Node.js | 26 LTS | TypeScript services, web, commit hooks | Hossein, Parisa, Mahdieh |
+| pnpm | 12.26.0 | installing TS dependencies, commit hooks | Hossein, Parisa, Mahdieh |
+| Go | 1.27.x | Payment service (Phase 4, Track M) | Hossein, Mahdieh |
+| buf | 1.76.0 | gRPC contracts (Phase 1) | Hossein |
+| kubectl | 1.37.x | Kubernetes (Phase 9) | Hossein |
+| minikube | 1.39.0 | local Kubernetes (Phase 9a) | Hossein |
+| Helm | 4.3.x | Kong + monitoring charts (Phases 9, 11) | Hossein |
+| k6 | 2.4.x | load tests (Phase 12) | Hossein |
+| grpcurl | latest | calling gRPC by hand (Track M) | Hossein, Mahdieh |
+| Cursor | latest | AI coding agent for team tracks (reads `AGENTS.md`) | Parisa, Mahdieh |
 
 > **Docker Desktop resources:** give it at least **8 GB RAM** and 4 CPUs (Settings → Resources). Phase 0 infra alone needs ~1 GB.
 
@@ -68,8 +70,8 @@ docker version --format '{{.Server.Version}}' && docker compose version
 make --version | head -1
 node --version        # v26.x
 pnpm --version        # 12.26.0
-go version            # go1.27.x        (lead, from Phase 4)
-buf --version         # 1.76.x          (lead, from Phase 1)
+go version            # go1.27.x        (Hossein, Mahdieh)
+buf --version         # 1.76.x          (Hossein)
 kubectl version --client; minikube version; helm version; k6 version   # later phases
 ```
 
@@ -77,7 +79,7 @@ kubectl version --client; minikube version; helm version; k6 version   # later p
 
 ```bash
 git clone <repo-url> book-shop && cd book-shop
-pnpm install          # dev tooling + git hooks (lead only; teammates can skip)
+pnpm install          # dev tooling + the git hook that checks commit messages (everyone)
 make up               # creates .env from .env.example, starts infra, waits until healthy
 make verify           # health + database isolation checks; expect "0 failed"
 ```
@@ -91,3 +93,10 @@ make verify           # health + database isolation checks; expect "0 failed"
 | Changed a DB init script but nothing happened | Init scripts only run on an empty volume. `make clean && make up` (deletes local data). |
 | `make: command not found` (Windows) | Use WSL 2, or install Make (`winget install GnuWin32.Make`). |
 | `ERR_PNPM_UNSUPPORTED_ENGINE` | Wrong Node/pnpm version. `nvm use` (reads `.nvmrc`) and `npm i -g pnpm@12.26.0`. |
+
+## Verified setups
+
+Each team member adds a row after `make up && make verify` passes on their machine (warm-up tasks M0 / P0). This is our reproducibility evidence.
+
+| Who | OS | Docker | Node | Go | Date |
+|---|---|---|---|---|---|

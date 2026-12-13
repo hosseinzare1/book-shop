@@ -4,7 +4,7 @@ Read this file and [`ROADMAP.md`](ROADMAP.md) (§1–§5, §12, and the phase yo
 
 ## Project in one paragraph
 
-BookShop is an online book shop built as microservices for the MSc course *Scalable Systems*. Five services: User, Product, Order, Notification (NestJS/TypeScript) and Payment (Go). There is also a Next.js web app. They talk over REST (external, through the Kong gateway), gRPC (Order → Product/Payment) and RabbitMQ (events → Notification). It runs on Docker Compose, Minikube and a free-tier cloud Kubernetes cluster, with GitHub Actions CI/CD and Prometheus/Grafana monitoring. One lead builds everything with Claude Code. Two teammates learn and review through PRs and the gitignored `team-learning/` notes.
+BookShop is an online book shop built as microservices for the MSc course *Scalable Systems*. Five services: User, Product, Order, Notification (NestJS/TypeScript) and Payment (Go). There is also a Next.js web app. They talk over REST (external, through the Kong gateway), gRPC (Order → Product/Payment) and RabbitMQ (events → Notification). It runs on Docker Compose, Minikube and a free-tier cloud Kubernetes cluster, with GitHub Actions CI/CD and Prometheus/Grafana monitoring. Hossein (lead) builds most of it with Claude Code. Two teammates use Cursor on bounded tracks inside his code: Mahdieh owns Track M (payment simulation & admin API, Go), Parisa owns Track P (admin Books & Orders UI). They follow `AGENTS.md` and the briefs in `docs/team-tasks/`. Hossein reviews and merges their PRs.
 
 ## Stack (details + versions: [ADR-0002](docs/adr/0002-tech-stack.md))
 
@@ -110,4 +110,10 @@ UIs: RabbitMQ <http://localhost:15672>, Mailpit <http://localhost:8025>. Credent
 3. Add ADRs for any new decision and update `docs/adr/README.md`.
 4. Update README / runbooks if setup or behaviour changed. Cite new external sources in `docs/references.md`.
 5. Write **`team-learning/phase-XX-<name>.md`** in plain English for non-developers: what was built, why, how to see it working, what to check when reviewing the PR, and how you would prompt an AI to build something similar. It is gitignored, so don't stage it.
-6. Commit with Conventional Commits. Open the PR and ask the reviewer from §13.
+6. If the phase prepares a team track (Phase 4 → Track M, Phase 8a → Track P), finalize that brief in `docs/team-tasks/` with exact paths, names and commands, keep the reference example (`GET /payments/:id`, Admin → Users) simple to copy, and mark the brief **Ready**.
+7. Commit with Conventional Commits and open the PR.
+
+## Working with teammates' code
+
+- Parisa and Mahdieh only edit the "allowed files" of their current task. Shared code (protos, core migrations, shared UI components, the API client, auth/BFF, CI, compose, deploy) stays Hossein's. When their task needs a shared change, Hossein makes it in his own PR.
+- When reviewing their PRs, check that the code stays in scope, copies the reference pattern, has tests, and actually ran (evidence in the PR).

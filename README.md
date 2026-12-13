@@ -88,11 +88,13 @@ Branch from `main`, use [Conventional Commits](https://www.conventionalcommits.o
 
 ## Team
 
-| Role | Member |
+| Member | Role |
 |---|---|
-| Lead (full-stack, implementation) | *TBD* |
-| Teammate A — learner & reviewer, platform track | *TBD* |
-| Teammate B — learner & reviewer, quality track | *TBD* |
+| Hossein | Lead, full-stack: architecture, services, web, platform, reports |
+| Mahdieh | Payment simulation & API — [Track M](docs/team-tasks/mahdieh-payment.md) |
+| Parisa | Admin panel: Books & Orders — [Track P](docs/team-tasks/parisa-admin-panel.md) |
+
+How the work is split: [ROADMAP §7](ROADMAP.md#7-team-organization--workflow). Teammates' AI agent rules: [`AGENTS.md`](AGENTS.md).
 
 ## References & AI usage
 
