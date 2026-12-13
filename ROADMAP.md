@@ -381,6 +381,8 @@ book-shop/
 ├── docker-compose.yml
 ├── Makefile
 ├── CLAUDE.md                        # AI session context & conventions (committed)
+├── AGENTS.md                        # rules for teammates' AI agent (Cursor); points to CLAUDE.md
+├── docs/team-tasks/                 # step-by-step task briefs for Parisa and Mahdieh (committed)
 ├── ROADMAP.md                       # this file (committed)
 ├── README.md
 └── team-learning/                   # ⚠️ gitignored — onboarding notes for teammates
@@ -392,19 +394,24 @@ book-shop/
 
 ### 7.1 Roles
 
-| Person | Role | Responsibilities |
-|---|---|---|
-| **Lead (full-stack)** | Builds everything | Drives every Claude Code session, owns all commits and merges |
-| **Teammate A** | Learner & reviewer — platform track | Reviews PRs for Phases 7, 9, 10, 11 with the non-developer review checklist (`team-learning/README.md`); runs the system locally from the runbooks; follows the K8s/CI/monitoring learning notes |
-| **Teammate B** | Learner & reviewer — quality track | Reviews PRs for Phases 1, 12, 13; runs the e2e and load tests from the runbooks; proofreads the report and the demo script |
+| Person | Role | Owns | Tool |
+|---|---|---|---|
+| **Hossein** | Lead, full-stack | All phases except the two team tracks: architecture, every service core, all UIs except two admin sections, gateway, Kubernetes, cloud, CI/CD, monitoring, tests, report. Reviews and merges every PR. | Claude Code |
+| **Mahdieh** | Developer — Payment track | [Track M](#track-m--payment-simulation--api--mahdieh): Payment Service simulation engine, admin simulation API, payment queries, metrics, tests to ≥ 80% coverage, payment chaos scripts (Go) | Cursor |
+| **Parisa** | Developer — Admin UI track | [Track P](#track-p--admin-panel-books--orders--parisa): admin panel **Books & stock** and **Orders** sections in the Next.js app | Cursor |
 
-Teammates have GitHub access only (no Claude Code). Their learning happens through the `team-learning/` notes, reviewing PRs, and running the system themselves. If they want to practise building with AI, free tools are enough for the exercises in the learning notes.
+**Design of the split:**
 
-A side benefit: **if a teammate can run the system from the README and runbooks alone, our reproducibility requirement is proven.**
+- Teammates start only when a working base exists (Milestone **M1** = Phase 5 done, tag `v0.5.0-services`; Parisa additionally needs Phase 8a).
+- Hossein builds every **hard or cross-cutting part** (auth, gRPC core, idempotency, saga, resilience, messaging, UI foundation and design system, deployment). Teammates fill in **well-bounded features** inside a skeleton that already has a working example to copy.
+- Each teammate owns a part that is clearly theirs and graded: Mahdieh the payment error simulation (Part 2 "simulate payment errors", Part 3 chaos demo), Parisa the admin pages used in the demo video.
+- Their work is specified task by task in [`docs/team-tasks/`](docs/team-tasks/README.md): allowed files, steps, acceptance criteria, how to test. Their AI agent reads [`AGENTS.md`](AGENTS.md).
+
+Until their tracks start, Parisa and Mahdieh do the warm-up task (environment setup, first PR) and read the `team-learning/` notes.
 
 ### 7.2 Git workflow
 
-- `main` is protected: PR + passing CI required (review by a teammate encouraged, not blocking).
+- `main` is protected: PR + passing CI required. Hossein reviews and merges teammates' PRs (with Claude Code's `/code-review` as a second pair of eyes); teammates are not required to review Hossein's PRs.
 - Short-lived branches: `feat/order-saga`, `fix/payment-timeout`, `docs/adr-gateway`, `ci/kind-deploy`.
 - **Conventional Commits** (`feat(order): add outbox relay`) enforced by commitlint — the brief requires *each commit to reflect meaningful progress*.
 - One phase ≈ one or a few PRs. Milestone tags: `v0.1.0-design`, `v0.5.0-services`, `v0.8.0-k8s`, `v1.0.0-submission`.
@@ -419,6 +426,15 @@ Free plan: ~2,000 Actions minutes/month and 500 MB package storage (GitHub Pro v
 - Dependency + Docker layer caching everywhere; `concurrency` cancels superseded runs.
 - GHCR retention: keep the last ~5 images per service (cleanup workflow).
 
+### 7.4 How teammates work
+
+1. Pick the next task in your brief (`docs/team-tasks/<name>-*.md`); create a branch `feat/<scope>-<task>` from the latest `main`.
+2. Open the repo in Cursor. The agent reads `AGENTS.md` automatically. Start the chat with the task's **agent prompt** from the brief.
+3. Stay inside the task's **allowed files**. If something outside them must change (a shared component, a proto, a migration), ask Hossein in the PR or chat; don't change it yourself.
+4. Run the task's checks locally (tests, lint, `make up` + manual test) before pushing.
+5. Open a PR with the template, screenshots or command output as evidence, and request Hossein's review. Fix review comments on the same branch.
+6. One task = one PR, ideally under ~400 changed lines.
+
 ---
 
 ## 8. How to Run a Phase with Claude Code
@@ -432,7 +448,8 @@ Free plan: ~2,000 Actions minutes/month and 500 MB package storage (GitHub Pro v
    - tick the phase in [§13](#13-progress-tracker),
    - add ADRs for any new decision,
    - write `team-learning/phase-XX-<name>.md` (gitignored) — plain language: *what was built, why, how to see it working yourself, what to look for when reviewing the PR, and how you would prompt an AI to build something similar*,
-   - commit with Conventional Commits and open a PR, asking the assigned teammate to review.
+   - if the phase prepares a team track (Phases 4, 5, 8a), finalize that brief in `docs/team-tasks/` with exact file paths and function names,
+   - commit with Conventional Commits and open a PR.
 
 **Generic kickoff template:**
 
@@ -456,20 +473,38 @@ flowchart LR
     P0[0 Foundation] --> P1[1 Design & Contracts]
     P1 --> P2[2 User]
     P1 --> P3[3 Product]
-    P1 --> P4[4 Payment - Go]
+    P1 --> P4[4 Payment core - Go]
     P2 & P3 & P4 --> P5[5 Order + gRPC + resilience]
-    P5 --> P6[6 Notification + RabbitMQ]
+    P5 --> M1{{M1 initial version<br/>v0.5.0-services}}
+    M1 --> P8a[8a Web foundation + admin shell]
+    M1 --> TM[Track M - Mahdieh<br/>Payment simulation & API]
+    P8a --> TP[Track P - Parisa<br/>Admin: Books & Orders]
+    M1 --> P6[6 Notification + RabbitMQ]
     P6 --> P7[7 Gateway, Compose E2E, Chaos]
-    P7 --> P8[8 Web Frontend]
+    P7 --> P8b[8b Storefront]
+    P8b --> P8c[8c Account + remaining admin]
+    TM --> P8c
     P7 --> P9[9a Minikube / 9b Cloud]
     P9 --> P10[10 CI/CD]
     P9 --> P11[11 Monitoring & Alerts]
-    P8 & P10 & P11 --> P12[12 Testing & Load]
+    P8c & TP & P10 & P11 --> P12[12 Testing & Load]
     P12 --> P13[13 Docs, Report, Video, Submission]
     P13 -.optional.-> P14[14 Bonus]
 ```
 
-**Parallelism:** after Phase 1, Phases 2, 3, 4 are independent (separate branches/sessions). Phase 8 can run in parallel with 9–11.
+**Execution order (Hossein):** 0 ✅ → 1 → 2 → 3 → 4 (core) → 5 → **M1** → 8a → 6 → 7 → 8b → 8c → 9a → 9b → 10 → 11 → 12 → 13.
+
+**Team tracks:** Mahdieh starts Track M at M1. Parisa starts Track P when 8a is merged. Both run in parallel with Hossein's Phases 6–9. Hossein reviews their PRs between his own sessions.
+
+| Waits for | What | Why |
+|---|---|---|
+| Track M tasks M1–M2 | Hossein's Phase 8c payment simulator panel | the panel calls Mahdieh's admin simulation API |
+| Track M task M4 | Phase 7 chaos scripts that use simulator modes | Phase 7 first demonstrates the breaker by stopping the container; Mahdieh adds the simulator-mode scripts |
+| Track P | Phase 12 (web checks) and Phase 13 (demo video) | the demo shows the admin books and orders pages |
+
+If a track slips, Hossein takes over the remaining tasks after Phase 11; nothing graded is blocked before then.
+
+**Parallelism:** after Phase 1, Phases 2, 3, 4 are independent (separate branches/sessions).
 
 Size: **S** short session · **M** one full session · **L** split into a/b sessions.
 
@@ -481,15 +516,16 @@ Size: **S** short session · **M** one full session · **L** split into a/b sess
 
 **Tasks**
 
-- [ ] `git init` ✅; create the **private** GitHub repo, protect `main`, add teammates and instructor. *(GitHub repo: pending — lead creates it)*
+- [x] `git init`; create the **private** GitHub repo; add Parisa and Mahdieh.
+- [ ] Protect `main` (needs GitHub Pro on a private repo — free via the GitHub Student Developer Pack); add the instructor.
 - [x] Directory skeleton from [§6](#6-repository-layout); keep `.gitignore` (`team-learning/` stays ignored), `.editorconfig`, `.gitattributes`.
 - [x] Toolchain pinning: `packageManager` (pnpm), `.nvmrc`, Go version in `services/payment-service/go.mod`; `docs/runbooks/setup.md` (Docker Desktop, Node LTS, pnpm, Go, buf, kubectl, minikube, helm, k6) for macOS/Windows/Linux.
 - [x] `pnpm-workspace.yaml` (apps/web + TS services).
 - [x] Root `Makefile` stubs: `help`, `up`, `down`, `logs`, `seed`, `test`, `lint`, `proto`, `e2e`, `k8s-up`, `k8s-deploy`, `load-test`, `docs-pdf`.
 - [x] `docker-compose.yml` with **infrastructure only**: one `postgres` (init script creates `user_db`, `order_db`, `payment_db`, each with its own role and no cross-grants), one `mongo` (init script creates `product_db`, `notification_db` with per-DB users), `redis`, `rabbitmq` (management + prometheus plugins), `mailpit`. Healthchecks + named volumes. `.env.example`.
 - [x] `CLAUDE.md`: project summary, stack, conventions (naming, ports, error format RFC 9457 `application/problem+json`, money in minor units, UUIDs, UTC ISO-8601 timestamps, logging fields, health/metrics endpoints), "how to verify", commit rules, the simplicity rule (§1), and "always update ROADMAP §13 + team-learning note".
-- [x] Commit tooling: commitlint + husky, PR template (with a "how to test this" section for reviewers), CODEOWNERS. *(hook file `.husky/commit-msg` still to be added by the lead; CODEOWNERS owner placeholder until the repo exists)*
-- [x] Minimal CI: `.github/workflows/ci.yml` (markdown/YAML lint, gitleaks), Dependabot config. *(green on the first PR still to be confirmed)*
+- [x] Commit tooling: commitlint + husky, PR template (with a "how to test this" section for reviewers), CODEOWNERS.
+- [x] Minimal CI: `.github/workflows/ci.yml` (markdown/YAML lint, gitleaks), Dependabot config.
 - [x] ADRs: `0001-record-architecture-decisions`, `0002-tech-stack` (reasons + alternatives from §3), `0003-monorepo`.
 - [x] `README.md` skeleton; `docs/references.md` with the AI-usage disclosure section.
 
@@ -596,31 +632,36 @@ documents, indexes & search, caching, atomic updates).
 
 ---
 
-### Phase 4 — Payment Service (Go + PostgreSQL) · M
+### Phase 4 — Payment Service core (Go + PostgreSQL) · M · Hossein
 
-**Tasks**
+Hossein builds the **core** that Order needs. Mahdieh extends it in [Track M](#track-m--payment-simulation--api--mahdieh) after M1. The core must leave clean **extension points** (a `Simulator` interface, an example REST endpoint, example tests) so her tasks are "follow the pattern" work.
+
+**Tasks (Hossein)**
 
 - [ ] Go layout: `cmd/server`, `internal/{api,grpcserver,payment,simulation,store,config,observability}`; `slog` JSON logs; env config; graceful shutdown; health + Prometheus metrics (HTTP + gRPC interceptors).
-- [ ] pgx + sqlc + goose migrations per §4.4.
-- [ ] gRPC `ProcessPayment` with **idempotency** (same key → same result, no double charge, safe under concurrent duplicates), `RefundPayment`, `GetPayment`; correct gRPC status codes (business vs technical).
-- [ ] Simulation engine: magic cards, failure rate, latency/jitter, modes, runtime admin endpoint, env defaults.
-- [ ] REST with chi + Huma (OpenAPI 3.1 generated, exported to `docs/api/openapi/payment.yaml`); JWT verification with the public key; admin role check.
+- [ ] pgx + sqlc + goose migrations per §4.4, **including** the `simulation_config` table (used later by Track M).
+- [ ] gRPC `ProcessPayment` with **idempotency** (same key → same result, no double charge, safe under concurrent duplicates), `RefundPayment` (full refund of a succeeded payment), `GetPayment`; correct gRPC status codes (business vs technical).
+- [ ] `simulation` package: a `Simulator` interface (input: payment request + config; output: outcome + optional delay) and a `DefaultSimulator` that approves everything except one magic card → `card_declined`. Enough for Order's success and failure paths.
+- [ ] REST with chi + Huma (OpenAPI 3.1 generated, exported to `docs/api/openapi/payment.yaml`); JWT verification with the public key; admin role check; **one reference endpoint** `GET /payments/:id` with its tests.
 - [ ] Append-only `payment_events` ledger; never store full card numbers.
-- [ ] **Most thorough tests** (critical service): table-driven unit tests for every simulation outcome, idempotency race test, refund rules; integration tests with Testcontainers Postgres + real gRPC server; **coverage ≥ 80%**.
+- [ ] Tests: idempotency race test, refund rules, gRPC integration test with Testcontainers Postgres, one table-driven simulator test as the pattern to copy. Core coverage ≥ 70% (Track M raises the service to ≥ 80%).
 - [ ] Distroless multi-arch Dockerfile; compose; CI job `ci-payment-service` (golangci-lint, `go test -race`, coverage artifact, build).
-- [ ] `services/payment-service/README.md` explaining the Go structure for reviewers.
+- [ ] `services/payment-service/README.md`: Go structure walkthrough for a beginner, how to run tests, how to call gRPC with `grpcurl`.
+- [ ] Finalize [`docs/team-tasks/mahdieh-payment.md`](docs/team-tasks/mahdieh-payment.md) with exact file paths, function names and test file names.
 
-**DoD:** `grpcurl` calls succeed/fail as configured; idempotency proven by tests; coverage ≥ 80% in CI.
+**DoD:** `grpcurl` payment calls succeed and decline as designed; idempotency proven by tests; coverage ≥ 70%; CI green; Mahdieh's brief updated.
 
 **Kickoff prompt**
 
 ```text
-Implement Phase 4 (Payment Service in Go) from ROADMAP.md. Contract: proto/payment/v1
-and docs/api/openapi/payment.yaml. I have some Go experience, so keep the code idiomatic
-and simple and explain non-obvious Go patterns in comments/README. Error simulation and
-idempotency are graded — test them exhaustively (≥80% coverage). Write
-team-learning/phase-04-payment-service.md (idempotency, simulating failures, why tests
-matter most here, how a TS service talks to a Go service).
+Implement Phase 4 (Payment Service core in Go) from ROADMAP.md. Contract:
+proto/payment/v1 and docs/api/openapi/payment.yaml. Build only the core listed for
+Hossein; leave the extension points described there for Mahdieh's Track M (she is a
+beginner using Cursor). I have some Go experience, so keep the code idiomatic and
+simple and explain non-obvious Go patterns in comments/README. Finish by updating
+docs/team-tasks/mahdieh-payment.md with exact paths. Write
+team-learning/phase-04-payment-service.md (idempotency, how a TS service talks to a
+Go service).
 ```
 
 ---
@@ -654,6 +695,16 @@ Prove fault tolerance with automated tests and a manual compose demo. Write
 team-learning/phase-05-order-service.md (sagas, compensation, retries, circuit
 breakers, the dual-write problem — with everyday analogies).
 ```
+
+---
+
+### Milestone M1 — Initial version (`v0.5.0-services`) · Hossein
+
+User, Product, Payment (core) and Order work together over gRPC in Docker Compose. This is the base the teammates build on.
+
+- [ ] Tag `v0.5.0-services`; README quick start updated so a teammate can run the four services with `make up`.
+- [ ] `docs/team-tasks/mahdieh-payment.md` marked **Ready**; Mahdieh notified to start Track M.
+- [ ] Short walkthrough with both teammates (30–45 min): run the stack, place an order with `curl`/Swagger, show where their code will go.
 
 ---
 
@@ -691,9 +742,9 @@ idempotency, dead-letter queues).
 - [ ] Kong DB-less `deploy/compose/kong.yml`: routes per §2.2, JWT plugin (RS256 public key), rate limiting, CORS, correlation-id, request-size limiting, Prometheus plugin. Service ports not published except in a `debug` profile.
 - [ ] Final `docker-compose.yml`: all services, migration one-shot containers, seed job, `depends_on` with healthchecks, resource limits, `monitoring` profile placeholder.
 - [ ] `tests/e2e/`: automated API scenario through the gateway — register → login → search → order → poll status → assert Mailpit email → cancel → refund. `make e2e`.
-- [ ] `scripts/chaos/`: set payment simulator to `flaky`/`down`, stop `payment-service`, restore — each with the expected observable result (breaker open, retries in logs, DLQ).
+- [ ] `scripts/chaos/`: stop/start `payment-service`, poison a notification message — each with the expected observable result (breaker open, retries in logs, DLQ). Simulator-mode scripts (`flaky`, `down` mode) are added by Mahdieh in Track M task M4; link them in the report when merged.
 - [ ] `docs/reports/communication-strategies.md` — **Part 3 brief report**: sync vs async choices, gRPC contracts across TS/Go, retry/breaker/timeout parameters and why, outbox + idempotency, evidence (log excerpts, metrics, test names).
-- [ ] README "Run locally with Docker Compose" (prerequisites, `.env`, `make up`, URL table, default accounts, troubleshooting). **Teammate A follows it on a clean machine** — reproducibility check.
+- [ ] README "Run locally with Docker Compose" (prerequisites, `.env`, `make up`, URL table, default accounts, troubleshooting). **Parisa or Mahdieh follows it on their own machine** — reproducibility check.
 - [ ] CI: compose stack + e2e on PRs to `main` (path-filtered).
 
 **DoD:** fresh clone → `make up && make seed && make e2e` passes; chaos scripts demonstrate the breaker; report written; a teammate ran it from the README alone.
@@ -710,30 +761,94 @@ team-learning/phase-07-gateway-and-compose.md.
 
 ---
 
-### Phase 8 — Web Frontend (Next.js) · L (8a storefront / 8b account + admin)
+### Phase 8 — Web Frontend (Next.js) · L (8a / 8b / 8c) · Hossein
 
-Not graded directly, but it makes the demo video convincing and the system real.
+Not graded directly, but it makes the demo video convincing and the system real. Hossein builds all UI with Claude Code, **except** the admin Books and Orders sections (Parisa, [Track P](#track-p--admin-panel-books--orders--parisa)).
 
-**Tasks**
+**8a — Web foundation + admin shell** (runs right after M1, before Phase 6, so Parisa can start early)
 
 - [ ] Next.js App Router, TypeScript, Tailwind + shadcn/ui, TanStack Query; typed API client generated from the exported OpenAPI specs (`openapi-typescript`).
-- [ ] BFF auth: Route Handlers call User Service, store tokens in httpOnly `Secure` `SameSite=Lax` cookies, silent refresh; middleware protects routes.
-- [ ] **8a Storefront:** home, catalog with search/filters/pagination (URL state), book detail with Open Library covers, cart (zustand + localStorage), checkout with address + test-card picker, order confirmation.
-- [ ] **8b Account & Admin:** orders + tracking timeline, cancel / retry payment, profile & addresses, notifications page; admin: books CRUD + stock, orders status, **payment simulator control panel**.
-- [ ] Loading/empty/error states, accessible, responsive.
-- [ ] `output: 'standalone'` multi-arch Dockerfile; served through Kong at `/`.
-- [ ] Playwright smoke test (browse → login → checkout); CI job.
+- [ ] BFF auth: Route Handlers call User Service, store tokens in httpOnly `Secure` `SameSite=Lax` cookies, silent refresh; middleware protects routes; admin-only guard for `/admin/**`. Until Phase 7 adds Kong, the BFF calls services directly via env URLs.
+- [ ] Design system: theme, and shared components — `DataTable` (sorting, pagination), form fields with react-hook-form + zod, `StatusBadge`, `ConfirmDialog`, toasts, empty/loading/error states, a `problem+json` error helper.
+- [ ] Admin shell: layout with sidebar navigation (Books, Orders, Users, Notifications, Payments), placeholder pages for Parisa's sections.
+- [ ] **Reference page: Admin → Users** (list with search and pagination, change role) built with the shared components — the pattern Parisa copies.
+- [ ] `apps/web/README.md` section "How to add an admin page" (folder layout, data fetching, forms, errors, naming).
+- [ ] `output: 'standalone'` multi-arch Dockerfile; compose entry.
+- [ ] Finalize [`docs/team-tasks/parisa-admin-panel.md`](docs/team-tasks/parisa-admin-panel.md) with exact paths, component names and API client functions; mark it **Ready**.
 
-**DoD:** full purchase journey works in the browser via Kong; admin can switch payment to failure mode and see failed orders.
+**8b — Storefront** (after Phase 7)
 
-**Kickoff prompt**
+- [ ] Home, catalog with search/filters/pagination (URL state), book detail with Open Library covers, cart (zustand + localStorage), checkout with address + test-card picker, order confirmation.
+- [ ] Served through Kong at `/`; Playwright smoke test (browse → login → checkout); CI job.
+
+**8c — Account + remaining admin** (after 8b and Track M tasks M1–M2)
+
+- [ ] Customer: orders + tracking timeline, cancel / retry payment, profile & addresses, notifications page.
+- [ ] Admin: Notifications log (resend), **Payments & simulator control panel** (calls Mahdieh's admin simulation API).
+- [ ] Visual consistency pass over all admin pages, including Parisa's sections.
+
+**DoD:** full purchase journey works in the browser via Kong; admin can manage books and orders (Track P), switch payment to failure mode and see failed orders.
+
+**Kickoff prompts**
 
 ```text
-Implement Phase 8a (storefront) of ROADMAP.md in apps/web, generating a typed client
-from docs/api/openapi and using the BFF cookie auth pattern. Run it through Kong in
-compose and verify the purchase journey in the browser. Write
-team-learning/phase-08-frontend.md (how a web app talks to microservices, BFF, cookies).
+Implement Phase 8a (web foundation + admin shell) of ROADMAP.md in apps/web: typed
+API client from docs/api/openapi, BFF cookie auth with an admin guard, the shared
+component kit, the admin layout, and the Admin → Users reference page. Parisa will
+build the Books and Orders admin sections with Cursor by copying this pattern, so keep
+it simple and consistent, write "How to add an admin page" in apps/web/README.md, and
+finalize docs/team-tasks/parisa-admin-panel.md. Write team-learning/phase-08-frontend.md
+(how a web app talks to microservices, BFF, cookies).
 ```
+
+```text
+Implement Phase 8b (storefront) of ROADMAP.md in apps/web using the 8a foundation. Run
+it through Kong in compose and verify the purchase journey in the browser.
+```
+
+```text
+Implement Phase 8c of ROADMAP.md: customer account pages and the remaining admin
+sections (notifications, payments + simulator panel), then a consistency pass over all
+admin pages.
+```
+
+---
+
+### Track M — Payment simulation & API · Mahdieh
+
+**Starts:** at M1 (Phase 5 done). **Brief:** [`docs/team-tasks/mahdieh-payment.md`](docs/team-tasks/mahdieh-payment.md). **Language:** Go, inside Hossein's Phase 4 core. **Review:** Hossein.
+
+| Task | What | Graded under |
+|---|---|---|
+| M0 | Warm-up: setup, run the stack, first small PR (anytime before M1) | — |
+| M1 | Simulation engine: modes `normal / always_fail / timeout / flaky / down`, `failureRate`, latency + jitter, the full magic-card table, correct gRPC code per outcome; table-driven tests | Part 2 "simulate payment errors" |
+| M2 | Admin simulation API: `GET/PUT /admin/simulation` (admin-only, validated, stored in `simulation_config`, applied without restart); integration tests; exported OpenAPI | Part 2, Part 3 demo |
+| M3 | Payment queries & metrics: `GET /payments?orderId=`; metrics `payments_total{status}`, `payment_simulated_failures_total{mode}`, processing-time histogram; tests | Part 2, Part 5 |
+| M4 | Hardening: service coverage ≥ 80%, README "Simulation" section, chaos scripts `scripts/chaos/payment-flaky.sh` and `payment-down-mode.sh` with expected results | Part 3, Part 6 |
+
+**Not in scope for Mahdieh:** gRPC server wiring, idempotency, refunds, DB migrations of the core tables, proto changes, CI pipelines. Ask Hossein if a task seems to need them.
+
+**DoD:** all four tasks merged; simulator modes switchable at runtime from the admin API; Order's circuit breaker opens when mode is `down` or `timeout`; payment-service coverage ≥ 80% in CI.
+
+---
+
+### Track P — Admin panel: Books & Orders · Parisa
+
+**Starts:** when Phase 8a is merged. **Brief:** [`docs/team-tasks/parisa-admin-panel.md`](docs/team-tasks/parisa-admin-panel.md). **Language:** TypeScript/React inside Hossein's Next.js foundation. **Review:** Hossein.
+
+| Task | What |
+|---|---|
+| P0 | Warm-up: setup, run the stack and the web app, first small PR (anytime before 8a) |
+| P1 | Books list: table with search, category filter, pagination, stock column, link to edit |
+| P2 | Book create / edit form (validation matching the API), soft delete with confirmation |
+| P3 | Stock adjustment dialog on the books list and edit page |
+| P4 | Orders list: status filter, date sort, pagination, customer and total columns |
+| P5 | Order detail: items, totals, customer, shipping address, tracking timeline; actions "Mark shipped", "Mark delivered", "Cancel" showing only valid transitions; API errors shown as toasts |
+| P6 | Polish: loading / empty / error states everywhere, responsive check, before/after screenshots for the docs |
+
+**Not in scope for Parisa:** auth/BFF code, the API client generator, shared components (ask Hossein to add or change one), backend code, storefront or other admin sections, automated browser tests.
+
+**DoD:** an admin can create, edit, delete and restock books and move an order through shipped → delivered (or cancel it) entirely from the UI, against the real services in compose.
 
 ---
 
@@ -870,7 +985,7 @@ Write team-learning/phase-12-testing.md including how to read k6 output.
 - [ ] Report PDF via `scripts/docs/build-pdfs.sh` (Mermaid pre-rendered, then Pandoc or md-to-pdf) → `docs/reports/final-report.pdf`; also the Part 3 report and Part 1 design docs.
 - [ ] Demo video (5–8 min) following `docs/runbooks/demo-script.md`: pods/HPA/ingress on Minikube, the public cloud URL, UI purchase, real email received, Grafana dashboards, payment failure → breaker open → alert, HPA scaling under k6, a merge triggering an automatic deploy. Upload unlisted; link in README.
 - [ ] `docs/references.md`: all sources, libraries, Open Library data, AI-usage disclosure.
-- [ ] **Teammate B** proofreads the report; **Teammate A** re-runs the README quick start on a clean machine.
+- [ ] Report includes a short **team contributions** line (Hossein: architecture, services, UI, platform; Mahdieh: payment simulation & API; Parisa: admin Books & Orders UI). Parisa and Mahdieh proofread the report; one of them re-runs the README quick start on their own machine.
 - [ ] Final traceability check against [§10](#10-requirements-traceability-matrix); tag `v1.0.0-submission`; GitHub Release with PDFs attached.
 
 **DoD:** a grader can clone, read the README, run compose, open the public URL, and find every deliverable in under 5 minutes.
@@ -913,13 +1028,13 @@ Only after `v1.0.0-submission` is safe:
 | 2.6 | Order: creation and updates | 5 | saga, state machine, admin status updates |
 | 2.7 | Order: integrate Payment | 5 | gRPC client (TS → Go) + resilience |
 | 2.8 | Payment: success/failure response | 4 | gRPC `ProcessPayment` |
-| 2.9 | Payment: simulate errors | 4 | simulation engine + admin endpoint |
+| 2.9 | Payment: simulate errors | 4, Track M | simulation engine + admin endpoint |
 | 2.10 | Notification via MQ; email/SMS on order placed | 6 | RabbitMQ consumer, email (Mailpit / real provider), SMS mock |
 | 2.D | Source code + Swagger docs | 2–6 | `services/*`, `docs/api` |
 | 3.1 | Sync REST/gRPC between services | 5 | Order → Product/Payment gRPC |
 | 3.2 | MQ async Order → Notification | 5–6 | outbox + RabbitMQ |
 | 3.3 | Retries & circuit breakers | 5 | cockatiel policies + resilience tests |
-| 3.D | Fault-tolerance code + brief comms report | 7 | `scripts/chaos/`, `docs/reports/communication-strategies.md` |
+| 3.D | Fault-tolerance code + brief comms report | 7, Track M | `scripts/chaos/`, `docs/reports/communication-strategies.md` |
 | 4.1 | Docker for all services | 2–8 | `services/*/Dockerfile`, `apps/web/Dockerfile` |
 | 4.2 | docker-compose | 0, 7 | `docker-compose.yml` |
 | 4.3 | Kubernetes deployment | 9 | `deploy/k8s/**` (Minikube + cloud overlays) |
@@ -956,7 +1071,10 @@ Only after `v1.0.0-submission` is safe:
 | Open Library API rate limits / availability | Seed fails | Fetch once, commit `books.json`; seeding never calls the API |
 | Scope creep (full frontend, bonus) | Core unfinished | Frontend after Phase 7; bonus only after `v1.0.0`; services (40%) first |
 | Moderate Go experience | Slow review of Payment code | Only one Go service, kept small and idiomatic, with README walkthrough and high test coverage |
-| Teammates can't follow the system | Weak learning outcome / defence | Learning note per phase, review checklist, clean-machine runs in Phases 7 and 13 |
+| Teammates can't follow the system | Weak learning outcome / defence | Learning note per phase, M1 walkthrough, clean-machine runs in Phases 7 and 13 |
+| Teammate code from a different AI agent (Cursor) is inconsistent | Mixed style, bugs | Working reference code to copy (Phase 4 `GET /payments/:id`, Phase 8a Admin → Users), `AGENTS.md` rules, allowed-files list per task, small PRs, Hossein reviews with `/code-review` |
+| A team track slips | Simulator panel / chaos demo / demo video blocked | Tracks start right after M1/8a; dependencies listed in §9; Hossein takes over leftover tasks after Phase 11 |
+| Teammate needs a change outside their files | Blocked or risky edits | They ask in the PR; Hossein makes shared changes (components, protos, migrations) |
 | Long Claude sessions lose context | Inconsistent code | CLAUDE.md conventions, blueprints, one phase per session, a/b splits |
 | Secrets leaking | Security | `.env.example` only, secretGenerator from ignored files, GitHub Environment secrets, gitleaks |
 | Academic integrity | Penalty | AI-usage disclosure and citations in `docs/references.md` and the report |
@@ -974,14 +1092,14 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 | Lead's Go level | Some experience → keep Go code simple, idiomatic, well-explained |
 | Hardware | 16 GB laptops → shared DB servers, tuned resources |
 | Database layout | One PostgreSQL server (3 DBs) + one MongoDB server (2 DBs), separate credentials per service |
-| Frontend | Full scope (storefront, account, admin incl. payment simulator panel) |
+| Frontend | Full scope (storefront, account, admin incl. payment simulator panel); Hossein builds all UI with Claude Code except admin Books & Orders (Parisa) |
 | Deployment | Cloud is the primary target (free credits only, provider decided in Phase 9b); Minikube also supported |
 | CD | PRs → throwaway kind cluster + smoke tests; `main` → automatic cloud deploy; no Argo CD |
 | Monitoring | In-cluster Prometheus/Grafana/Alertmanager on Minikube & compose; Grafana Cloud free tier for the cloud cluster |
 | Email/SMS | Mailpit locally, real free-tier email provider in cloud; SMS mocked |
 | Book data | Open Library (fetched once, committed, cited) |
 | Simplifications | Outbox only in Order; JWT access + simple refresh token; one retry queue + DLQ; design-first specs in Phase 1, code-first afterwards (no drift tooling) |
-| Team | Lead builds; two teammates learn & review (GitHub access only); commit authorship not a concern |
+| Team (updated 2026-12-13) | Hossein (lead) builds most of the system; **Mahdieh** owns Track M (Go payment simulation & API) inside Hossein's Payment core; **Parisa** owns Track P (admin Books & Orders UI) inside Hossein's web foundation. Teammates start after M1 (`v0.5.0-services`; Parisa after Phase 8a), use Cursor with `AGENTS.md`, follow briefs in `docs/team-tasks/`. Hossein reviews and merges all their PRs; they don't review his. |
 | Repo & AI | Private repo shared with instructor; ROADMAP.md and CLAUDE.md committed; AI use disclosed |
 | Team size | 3 members, approved by the instructor |
 | Learning notes | English, in gitignored `team-learning/` |
@@ -990,22 +1108,44 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 
 ## 13. Progress Tracker
 
-| Phase | Title | Reviewer | Status | PR / Tag |
-|---|---|---|---|---|
-| 0 | Foundation | A | 🟨 local DoD verified (infra healthy, DB isolation 38/38, `make help`); GitHub repo + first-PR CI pending | branch `chore/phase-0-foundation` |
-| 1 | Design & Contracts | B | ⬜ | `v0.1.0-design` |
-| 2 | User Service | A | ⬜ | |
-| 3 | Product Service | B | ⬜ | |
-| 4 | Payment Service (Go) | A | ⬜ | |
-| 5 | Order Service + resilience | B | ⬜ | `v0.5.0-services` |
-| 6 | Notification Service | A | ⬜ | |
-| 7 | Gateway, Compose, E2E, Chaos | A | ⬜ | |
-| 8 | Web Frontend | B | ⬜ | |
-| 9 | Kubernetes (9a Minikube, 9b Cloud) | A | ⬜ | `v0.8.0-k8s` |
-| 10 | CI/CD | A | ⬜ | |
-| 11 | Monitoring & Alerts | A | ⬜ | |
-| 12 | Testing & Load | B | ⬜ | |
-| 13 | Docs, Report, Video, Submission | B | ⬜ | `v1.0.0-submission` |
-| 14 | Bonus (optional) | — | ⬜ | |
+Rows are in execution order.
 
-All phases are implemented by the lead. Legend: ⬜ not started · 🟨 in progress · ✅ done
+| Phase | Title | Owner | Status | PR / Tag |
+|---|---|---|---|---|
+| 0 | Foundation | Hossein | ✅ infra healthy, DB isolation 38/38, CI green (open: `main` protection needs GitHub Pro; add instructor) | #1 |
+| 1 | Design & Contracts | Hossein | ⬜ | `v0.1.0-design` |
+| 2 | User Service | Hossein | ⬜ | |
+| 3 | Product Service | Hossein | ⬜ | |
+| 4 | Payment Service core (Go) | Hossein | ⬜ | |
+| 5 | Order Service + resilience | Hossein | ⬜ | |
+| M1 | Initial version | Hossein | ⬜ | `v0.5.0-services` |
+| 8a | Web foundation + admin shell | Hossein | ⬜ | |
+| 6 | Notification Service | Hossein | ⬜ | |
+| 7 | Gateway, Compose, E2E, Chaos | Hossein | ⬜ | |
+| 8b | Storefront | Hossein | ⬜ | |
+| 8c | Account + remaining admin | Hossein | ⬜ | |
+| 9 | Kubernetes (9a Minikube, 9b Cloud) | Hossein | ⬜ | `v0.8.0-k8s` |
+| 10 | CI/CD | Hossein | ⬜ | |
+| 11 | Monitoring & Alerts | Hossein | ⬜ | |
+| 12 | Testing & Load | Hossein | ⬜ | |
+| 13 | Docs, Report, Video, Submission | Hossein | ⬜ | `v1.0.0-submission` |
+| 14 | Bonus (optional) | Hossein | ⬜ | |
+
+**Team tracks**
+
+| Task | Title | Owner | Status | PR |
+|---|---|---|---|---|
+| M0 | Warm-up | Mahdieh | ⬜ | |
+| M1 | Simulation engine | Mahdieh | ⬜ | |
+| M2 | Admin simulation API | Mahdieh | ⬜ | |
+| M3 | Payment queries & metrics | Mahdieh | ⬜ | |
+| M4 | Coverage, docs, chaos scripts | Mahdieh | ⬜ | |
+| P0 | Warm-up | Parisa | ⬜ | |
+| P1 | Admin books list | Parisa | ⬜ | |
+| P2 | Book create / edit / delete | Parisa | ⬜ | |
+| P3 | Stock adjustment | Parisa | ⬜ | |
+| P4 | Admin orders list | Parisa | ⬜ | |
+| P5 | Order detail & status actions | Parisa | ⬜ | |
+| P6 | Admin polish | Parisa | ⬜ | |
+
+Legend: ⬜ not started · 🟨 in progress · ✅ done
