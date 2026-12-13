@@ -42,9 +42,9 @@ Frameworks and libraries added in later phases (NestJS, Go libraries, Kong, Kube
 
 The university allows AI-assisted development for this assignment. We disclose it as follows.
 
-- **Tool:** Claude Code (Anthropic), an AI coding assistant running in the lead's development environment.
+- **Tools:** Claude Code (Anthropic), used by Hossein (lead) for most of the project; Cursor, used by Mahdieh and Parisa for their team tracks (`docs/team-tasks/`), configured by `AGENTS.md`.
 - **How it was used:** planning each phase from `ROADMAP.md`; writing code, tests, configuration (Docker, Kubernetes, CI) and documentation drafts; running commands to verify results; explaining concepts for the team-learning notes.
-- **Human responsibility:** the team designed the architecture and agreed on every decision (ROADMAP §12 Decision Log, ADRs). The lead directed every session, reviewed and ran all output, and owns every commit. Teammates reviewed pull requests and reproduced the system from the documentation. Every result in our reports was produced by running the system, not by asking the AI for it.
+- **Human responsibility:** the team designed the architecture and agreed on every decision (ROADMAP §12 Decision Log, ADRs). Each member directed their own AI sessions and ran and checked the output. Hossein reviewed and merged every pull request, including the teammates' track work. Teammates also reproduced the system from the documentation. Every result in our reports was produced by running the system, not by asking the AI for it.
 - **Traceability:** the prompts used to start each phase are in `ROADMAP.md` (§8, §9). `CLAUDE.md` is the context file given to the assistant. Commits made with AI assistance carry a `Co-Authored-By` trailer.
 - **Limits we applied:** no secrets or personal data were shared with the AI service beyond the repository contents. AI-generated text in reports was rewritten and checked by the team.
 
