@@ -1,0 +1,35 @@
+# product-service CI: runs only when the service (or what its image and tests use) changes.
+# The service loads proto/product/v1/product.proto at runtime and ships scripts/seed/*.json.
+name: ci-product-service
+
+on:
+  pull_request:
+    paths:
+      - services/product-service/**
+      - proto/product/**
+      - scripts/seed/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/node-service.yml
+      - .github/workflows/ci-product-service.yml
+  push:
+    branches: [main]
+    paths:
+      - services/product-service/**
+      - proto/product/**
+      - scripts/seed/**
+      - pnpm-lock.yaml
+      - .github/workflows/node-service.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-product-service-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  product-service:
+    uses: ./.github/workflows/node-service.yml
+    with:
+      service: product-service
