@@ -1,5 +1,6 @@
 # BookShop — local stack.
-# Phase 0: infrastructure only. Application services are added in Phases 2–7.
+# Phase 0: infrastructure. Phase 1: Swagger UI for the API design specs.
+# Application services are added in Phases 2–7.
 #
 #   make up        # = docker compose up -d (creates .env from .env.example first)
 #   make ps        # health of every container
@@ -119,6 +120,31 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+
+  # API docs: Swagger UI showing the five OpenAPI specs in docs/api/openapi (http://localhost:8081).
+  # The folder is mounted read-only, so edited specs appear after a browser refresh.
+  swagger-ui:
+    image: swaggerapi/swagger-ui:v5.36.0
+    restart: unless-stopped
+    environment:
+      URLS: >-
+        [{"url":"./specs/user.yaml","name":"User Service"},
+        {"url":"./specs/product.yaml","name":"Product Service"},
+        {"url":"./specs/order.yaml","name":"Order Service"},
+        {"url":"./specs/payment.yaml","name":"Payment Service"},
+        {"url":"./specs/notification.yaml","name":"Notification Service"}]
+      URLS_PRIMARY_NAME: User Service
+      DOC_EXPANSION: list
+      DISPLAY_REQUEST_DURATION: "true"
+    ports:
+      - "127.0.0.1:${SWAGGER_UI_PORT:-8081}:8080"
+    volumes:
+      - ./docs/api/openapi:/usr/share/nginx/html/specs:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/specs/user.yaml"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
 
 volumes:
   postgres_data:
