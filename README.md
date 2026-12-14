@@ -50,14 +50,14 @@ Exact versions: [ADR-0002](docs/adr/0002-tech-stack.md).
 Prerequisites: Docker Desktop (≥ 8 GB RAM) and Make. Full setup per OS: [`docs/runbooks/setup.md`](docs/runbooks/setup.md).
 
 ```bash
-make up       # creates .env and local JWT keys, builds and starts the stack
-make verify   # checks every container is healthy and each service's database is isolated
+make up       # creates .env and local JWT keys, builds and starts the stack, loads the book catalog
+make verify   # checks every container is healthy, each service's database is isolated, and the services answer
 make help     # all commands
 make lint-api # lint the API specs; make proto lints the gRPC contracts
 make down     # stop (keeps data) — `make clean` also deletes the data
 ```
 
-Right now (Phase 2) the stack contains the infrastructure, the API docs and the User Service:
+Right now (Phase 3) the stack contains the infrastructure, the API docs, the User Service and the Product Service:
 
 | What | URL / port | Login |
 |---|---|---|
@@ -65,6 +65,7 @@ Right now (Phase 2) the stack contains the infrastructure, the API docs and the 
 | Mailpit (fake email inbox) | <http://localhost:8025> | — |
 | Swagger UI (API specs of all 5 services) | <http://localhost:8081> | — |
 | User Service API + live docs | <http://localhost:4001/docs> | admin: `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env` |
+| Product Service API + live docs (gRPC on `localhost:5002`) | <http://localhost:4002/docs> | admin writes need a token from the User Service |
 | PostgreSQL | `localhost:5432` | one role per service, see `.env` |
 | MongoDB | `localhost:27017` | one user per service, see `.env` |
 | Redis | `localhost:6379` | `REDIS_PASSWORD` |

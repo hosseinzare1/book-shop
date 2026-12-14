@@ -80,11 +80,24 @@ All external sources, tools, data and AI assistance used in BookShop. Updated in
 
 Sources for Phase 2 design details: RabbitMQ publisher confirms <https://www.rabbitmq.com/docs/confirms>; OWASP Authentication Cheat Sheet (same error for unknown user and wrong password, login throttling) <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html>; Kubernetes liveness/readiness probes <https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/>.
 
+## Frameworks and libraries (Phase 3, product-service)
+
+| Library | Use | Link |
+|---|---|---|
+| Mongoose 9 | MongoDB models, indexes, atomic updates | <https://mongoosejs.com/docs/> |
+| ioredis | Redis client (cache-aside) | <https://github.com/redis/ioredis> |
+| cockatiel | timeout + circuit breaker around Redis | <https://github.com/connor4312/cockatiel> |
+| `@nestjs/microservices`, `@grpc/grpc-js`, `@grpc/proto-loader` | gRPC server (`product.v1.ProductService`) | <https://docs.nestjs.com/microservices/grpc>, <https://github.com/grpc/grpc-node> |
+| grpcurl (Docker image `fullstorydev/grpcurl`) | calling the gRPC API by hand and in `make verify` | <https://github.com/fullstorydev/grpcurl> |
+| Testcontainers (`GenericContainer`) | MongoDB and Redis in integration tests | <https://node.testcontainers.org/> |
+
+Sources for Phase 3 design details: MongoDB atomicity of single-document updates <https://www.mongodb.com/docs/manual/core/write-operations-atomicity/>; text indexes, weights and `language_override` <https://www.mongodb.com/docs/manual/core/indexes/index-types/index-text/>; schema validation <https://www.mongodb.com/docs/manual/core/schema-validation/>; cache-aside pattern <https://learn.microsoft.com/azure/architecture/patterns/cache-aside>; gRPC metadata (trailers) <https://grpc.io/docs/guides/metadata/>.
+
 Frameworks and libraries added in later phases (NestJS, Go libraries, Kong, Kubernetes tooling, Prometheus/Grafana, k6, …) are listed here when they are introduced. Versions: [ADR-0002](adr/0002-tech-stack.md).
 
 ## Data sources
 
-- Open Library (book metadata and covers, Phase 3): <https://openlibrary.org/developers/api>. Fetched once, committed as seed data, used under their terms.
+- Open Library (book metadata and covers, Phase 3): <https://openlibrary.org/developers/api>. Fetched once with `scripts/seed/fetch-openlibrary.ts` (Search API, Works API, ISBN API; one request at a time with a pause, descriptive User-Agent), committed as `scripts/seed/books.json`, used under their terms. Open Library data is published as open data; cover images are served from <https://covers.openlibrary.org> and credited by the `openLibraryId` of each book. Prices and stock in the seed file are generated, not from Open Library.
 
 ## AI-usage disclosure
 
@@ -101,3 +114,4 @@ The university allows AI-assisted development for this assignment. We disclose i
 | 0 | Repository skeleton, Docker Compose infrastructure and DB isolation checks, tooling config, CI, ADR drafts, README/runbook/CLAUDE.md drafts, version research |
 | 1 | Drafts of the OpenAPI, AsyncAPI and proto contracts, Mermaid diagrams, database design and ADRs 0004–0011 from the lead's decisions (currency, Persian UI, card flow, stub generation); lint/render tooling, Swagger UI, CI workflow; running every check |
 | 2 | User Service code and the NestJS blueprint (auth, errors, logs, metrics, health, events), Prisma schema and migration, unit and Testcontainers tests, Dockerfile, compose and CI workflows, ADR-0012 and docs; running the tests, compose stack and curl checks |
+| 3 | Product Service code (catalog REST API, Redis cache with circuit breaker, gRPC stock reservations, sweeper), Open Library fetch script and seed command, unit, Testcontainers and concurrency tests, Dockerfile, compose and CI, ADR-0013 and docs; running the tests, compose stack, curl and grpcurl checks |
