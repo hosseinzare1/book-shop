@@ -1,0 +1,62 @@
+# API contracts (Phase 1): OpenAPI lint, AsyncAPI validation, buf lint/format and
+# buf breaking against the PR's base branch. Runs only when a contract changes.
+# The tools run in the same pinned Docker images as `make lint-api` / `make proto`.
+name: contracts
+
+on:
+  pull_request:
+    paths:
+      - docs/api/**
+      - proto/**
+      - buf.yaml
+      - redocly.yaml
+      - .redocly.lint-ignore.yaml
+      - Makefile
+      - .github/workflows/contracts.yml
+  push:
+    branches: [main]
+    paths:
+      - docs/api/**
+      - proto/**
+      - buf.yaml
+      - redocly.yaml
+      - .redocly.lint-ignore.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api-specs:
+    name: OpenAPI & AsyncAPI lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Redocly lint + AsyncAPI validate
+        run: make lint-api
+
+  proto:
+    name: buf lint, format & breaking
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0 # buf breaking reads the base branch from git
+      - name: buf lint + format check
+        run: make proto
+      - name: buf breaking (against the PR base branch)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if git cat-file -e "origin/${BASE_REF}:buf.yaml" 2>/dev/null; then
+            docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache \
+              -v "$PWD:/work" -w /work bufbuild/buf:1.76.0 breaking --against ".git#ref=refs/remotes/origin/${BASE_REF}"
+          else
+            echo "origin/${BASE_REF} has no protos yet: nothing to compare against."
+          fi
