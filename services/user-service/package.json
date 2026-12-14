@@ -1,0 +1,70 @@
+{
+  "name": "@bookshop/user-service",
+  "version": "0.2.0",
+  "private": true,
+  "description": "BookShop User Service: registration, login, JWT, profile, addresses, admin. The NestJS blueprint.",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=26.0.0 <27"
+  },
+  "scripts": {
+    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "start:dev": "node --watch -r ts-node/register/transpile-only src/main.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest",
+    "test:unit": "NODE_OPTIONS=--experimental-vm-modules jest --selectProjects unit",
+    "test:int": "NODE_OPTIONS=--experimental-vm-modules jest --selectProjects integration",
+    "test:cov": "NODE_OPTIONS=--experimental-vm-modules jest --coverage",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate deploy",
+    "openapi:export": "ts-node --transpile-only scripts/export-openapi.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-express": "12.6.3",
+    "@nestjs/schedule": "12.0.4",
+    "@nestjs/swagger": "12.1.3",
+    "@nestjs/throttler": "6.8.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@prometheus-io/client": "0.16.1",
+    "amqplib": "2.4.4",
+    "argon2": "0.45.3",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.15.1",
+    "helmet": "9.0.0",
+    "jose": "6.3.1",
+    "nestjs-pino": "5.3.2",
+    "pino": "10.4.0",
+    "pino-http": "11.0.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@nestjs/testing": "12.6.3",
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/express": "5.0.6",
+    "@types/jest": "30.0.0",
+    "@types/node": "26.6.12",
+    "@types/supertest": "7.2.1",
+    "eslint": "10.17.0",
+    "jest": "30.5.2",
+    "pino-pretty": "13.2.0",
+    "prisma": "7.10.1",
+    "supertest": "7.3.2",
+    "ts-jest": "29.4.15",
+    "ts-node": "10.9.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "yaml": "2.9.1"
+  }
+}
