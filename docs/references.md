@@ -61,6 +61,25 @@ All external sources, tools, data and AI assistance used in BookShop. Updated in
 | Mermaid, mermaid-cli | diagrams in Markdown, SVG/PNG export | <https://mermaid.js.org/>, <https://github.com/mermaid-js/mermaid-cli> |
 | Swagger UI | interactive API docs | <https://swagger.io/tools/swagger-ui/> |
 
+## Frameworks and libraries (Phase 2, user-service)
+
+| Library | Use | Link |
+|---|---|---|
+| NestJS (+ `@nestjs/swagger`, `@nestjs/throttler`, `@nestjs/schedule`) | service framework, OpenAPI, login rate limit, cron | <https://docs.nestjs.com/> |
+| Prisma ORM 7 (+ `@prisma/adapter-pg`) | PostgreSQL schema, migrations, typed client | <https://www.prisma.io/docs> |
+| pino / nestjs-pino | structured JSON logs | <https://getpino.io/>, <https://github.com/iamolegga/nestjs-pino> |
+| Prometheus JS client (`@prometheus-io/client`) | metrics | <https://github.com/prometheus/client_js> |
+| jose | JWT sign/verify (RS256) | <https://github.com/panva/jose> |
+| node-argon2 | argon2id password hashing | <https://github.com/ranisalt/node-argon2> |
+| amqplib | RabbitMQ client (publisher confirms) | <https://amqp-node.github.io/amqplib/> |
+| class-validator, class-transformer, zod | request validation, config validation | <https://github.com/typestack/class-validator>, <https://zod.dev/> |
+| helmet | HTTP security headers | <https://helmetjs.github.io/> |
+| Jest, ts-jest, Supertest, Testcontainers | unit and integration tests | <https://jestjs.io/>, <https://node.testcontainers.org/> |
+| ESLint, typescript-eslint | code linting | <https://typescript-eslint.io/> |
+| Docker Buildx actions | CI image builds | <https://github.com/docker/build-push-action> |
+
+Sources for Phase 2 design details: RabbitMQ publisher confirms <https://www.rabbitmq.com/docs/confirms>; OWASP Authentication Cheat Sheet (same error for unknown user and wrong password, login throttling) <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html>; Kubernetes liveness/readiness probes <https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/>.
+
 Frameworks and libraries added in later phases (NestJS, Go libraries, Kong, Kubernetes tooling, Prometheus/Grafana, k6, …) are listed here when they are introduced. Versions: [ADR-0002](adr/0002-tech-stack.md).
 
 ## Data sources
@@ -81,3 +100,4 @@ The university allows AI-assisted development for this assignment. We disclose i
 |---|---|
 | 0 | Repository skeleton, Docker Compose infrastructure and DB isolation checks, tooling config, CI, ADR drafts, README/runbook/CLAUDE.md drafts, version research |
 | 1 | Drafts of the OpenAPI, AsyncAPI and proto contracts, Mermaid diagrams, database design and ADRs 0004–0011 from the lead's decisions (currency, Persian UI, card flow, stub generation); lint/render tooling, Swagger UI, CI workflow; running every check |
+| 2 | User Service code and the NestJS blueprint (auth, errors, logs, metrics, health, events), Prisma schema and migration, unit and Testcontainers tests, Dockerfile, compose and CI workflows, ADR-0012 and docs; running the tests, compose stack and curl checks |

@@ -3,3 +3,24 @@
 packages:
   - "apps/*"
   - "services/*"
+allowBuilds:
+  "@parcel/watcher": false
+  "@prisma/engines": true
+  "@scarf/scarf": false
+  argon2: true
+  cpu-features: false
+  prisma: true
+  protobufjs: false
+  ssh2: false
+minimumReleaseAgeExclude:
+  - "@typescript-eslint/eslint-plugin@8.76.0"
+  - "@typescript-eslint/parser@8.76.0"
+  - "@typescript-eslint/project-service@8.76.0"
+  - "@typescript-eslint/scope-manager@8.76.0"
+  - "@typescript-eslint/tsconfig-utils@8.76.0"
+  - "@typescript-eslint/type-utils@8.76.0"
+  - "@typescript-eslint/types@8.76.0"
+  - "@typescript-eslint/typescript-estree@8.76.0"
+  - "@typescript-eslint/utils@8.76.0"
+  - "@typescript-eslint/visitor-keys@8.76.0"
+  - typescript-eslint@8.76.0

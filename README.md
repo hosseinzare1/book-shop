@@ -50,20 +50,21 @@ Exact versions: [ADR-0002](docs/adr/0002-tech-stack.md).
 Prerequisites: Docker Desktop (≥ 8 GB RAM) and Make. Full setup per OS: [`docs/runbooks/setup.md`](docs/runbooks/setup.md).
 
 ```bash
-make up       # creates .env from .env.example and starts the stack
+make up       # creates .env and local JWT keys, builds and starts the stack
 make verify   # checks every container is healthy and each service's database is isolated
 make help     # all commands
 make lint-api # lint the API specs; make proto lints the gRPC contracts
 make down     # stop (keeps data) — `make clean` also deletes the data
 ```
 
-Right now (Phase 1) the stack contains the infrastructure and the API docs:
+Right now (Phase 2) the stack contains the infrastructure, the API docs and the User Service:
 
 | What | URL / port | Login |
 |---|---|---|
 | RabbitMQ management UI | <http://localhost:15672> | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` from `.env` |
 | Mailpit (fake email inbox) | <http://localhost:8025> | — |
-| Swagger UI (API design specs of all 5 services) | <http://localhost:8081> | — |
+| Swagger UI (API specs of all 5 services) | <http://localhost:8081> | — |
+| User Service API + live docs | <http://localhost:4001/docs> | admin: `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env` |
 | PostgreSQL | `localhost:5432` | one role per service, see `.env` |
 | MongoDB | `localhost:27017` | one user per service, see `.env` |
 | Redis | `localhost:6379` | `REDIS_PASSWORD` |

@@ -19,7 +19,7 @@ BookShop is an online book shop built as microservices for the MSc course *Scala
 
 Local infra ports (bound to `127.0.0.1`): Postgres 5432, Mongo 27017, Redis 6379, RabbitMQ 5672 (AMQP) / 15672 (UI) / 15692 (metrics), Mailpit 1025 (SMTP) / 8025 (UI), Swagger UI 8081. Later: Kong 8000/8001, Grafana 3001, Prometheus 9090.
 
-Layout: see [ROADMAP §6](ROADMAP.md#6-repository-layout). Contracts (Phase 1): REST [`docs/api/openapi/`](docs/api/openapi/) + conventions and error catalogue in [`docs/api/README.md`](docs/api/README.md), gRPC [`proto/`](proto/), events [`docs/api/asyncapi.yaml`](docs/api/asyncapi.yaml), design in [`docs/architecture/`](docs/architecture/README.md) and [`docs/database/`](docs/database/README.md). TS packages are pnpm workspaces (`apps/*`, `services/*`). Payment is its own Go module. **Services never import each other's code.** They share contracts only (`proto/`, `docs/api/`).
+Layout: see [ROADMAP §6](ROADMAP.md#6-repository-layout). Contracts (Phase 1): REST [`docs/api/openapi/`](docs/api/openapi/) + conventions and error catalogue in [`docs/api/README.md`](docs/api/README.md), gRPC [`proto/`](proto/), events [`docs/api/asyncapi.yaml`](docs/api/asyncapi.yaml), design in [`docs/architecture/`](docs/architecture/README.md) and [`docs/database/`](docs/database/README.md). TS packages are pnpm workspaces (`apps/*`, `services/*`). Payment is its own Go module. NestJS services copy the blueprint of `services/user-service` ([README](services/user-service/README.md#the-nestjs-blueprint), [ADR-0012](docs/adr/0012-nestjs-service-blueprint.md)). **Services never import each other's code.** They share contracts only (`proto/`, `docs/api/`).
 
 ## Golden rules
 
@@ -91,8 +91,9 @@ CloudEvents-style envelope `{ id, type, source, time, correlationId, data }`, do
 ## How to verify (current state)
 
 ```bash
-make up        # creates .env if missing, starts infra, waits for healthchecks
-make verify    # health + per-service DB isolation + Redis auth + RabbitMQ/Mailpit/Swagger UI endpoints
+make up        # creates .env + JWT keys if missing, builds services, starts everything, waits for healthchecks
+make verify    # health + per-service DB isolation + Redis auth + RabbitMQ/Mailpit/Swagger UI + service endpoints
+make test      # every service's unit + Testcontainers integration tests with coverage (needs Docker)
 make lint-api  # Redocly (OpenAPI) + AsyncAPI validation (Docker)
 make proto     # buf lint + format check (Docker or local buf); make proto-breaking vs main
 make diagrams  # export Mermaid diagrams in docs/ to SVG + PNG (Docker)

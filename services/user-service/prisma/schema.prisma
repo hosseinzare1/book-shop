@@ -1,0 +1,62 @@
+// user_db: owned by user-service only (login role user_svc).
+// Design: docs/database/postgres.md#user_db. Constraints Prisma cannot express
+// (CHECKs, partial unique index) are added by hand in the first migration.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  email        String         @unique @db.Citext
+  passwordHash String         @map("password_hash")
+  fullName     String         @map("full_name") @db.VarChar(100)
+  phone        String?        @db.VarChar(13)
+  role         String         @default("customer") // CHECK customer|admin (migration)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  addresses    Address[]
+  tokens       RefreshToken[]
+
+  @@map("users")
+}
+
+model Address {
+  id            String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  recipientName String   @map("recipient_name") @db.VarChar(100)
+  phone         String   @db.VarChar(13)
+  province      String   @db.VarChar(50)
+  city          String   @db.VarChar(50)
+  line1         String   @db.VarChar(200)
+  line2         String?  @db.VarChar(200)
+  postalCode    String   @map("postal_code") @db.Char(10)
+  country       String   @default("IR") @db.Char(2)
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+model RefreshToken {
+  id        String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}

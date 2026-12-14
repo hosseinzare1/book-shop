@@ -6,6 +6,7 @@
 #   4. Redis rejects clients without the password
 #   5. RabbitMQ management API and Prometheus endpoint answer; Mailpit UI answers;
 #      Swagger UI serves the five API specs (Phase 1)
+#   6. application services answer their health and metrics endpoints (Phase 2 on)
 #
 # Usage: ./scripts/dev/verify-infra.sh   (or: make verify)
 # Exit code 0 = all checks passed. Works with macOS' default bash 3.2.
@@ -59,7 +60,7 @@ mongo_as() { # mongo_as <user> <password> <authDb> <js>
 }
 
 echo "1) Container health"
-for svc in postgres mongo redis rabbitmq mailpit swagger-ui; do
+for svc in postgres mongo redis rabbitmq mailpit swagger-ui user-service; do
   cid=$(docker compose ps -q "$svc" 2>/dev/null)
   status=$( [[ -n "$cid" ]] && docker inspect -f '{{.State.Health.Status}}' "$cid" 2>/dev/null || echo "not running")
   if [[ "$status" == "healthy" ]]; then ok "$svc is healthy"; else bad "$svc is $status"; fi
@@ -128,6 +129,15 @@ for spec in user product order payment notification; do
   expect_ok "Swagger UI serves $spec.yaml (:${SWAGGER_UI_PORT})" \
     sh -c "curl -fsS http://127.0.0.1:${SWAGGER_UI_PORT}/specs/$spec.yaml | grep -q '^openapi: 3.1'"
 done
+
+echo "6) Application services"
+USER_SERVICE_PORT="${USER_SERVICE_PORT:-4001}"
+expect_ok "user-service /health/ready reports postgres and rabbitmq up (:${USER_SERVICE_PORT})" \
+  sh -c "curl -fsS http://127.0.0.1:${USER_SERVICE_PORT}/health/ready | grep -q '\"postgres\":\"up\",\"rabbitmq\":\"up\"'"
+expect_ok "user-service /metrics exposes HTTP metrics" \
+  sh -c "curl -fsS http://127.0.0.1:${USER_SERVICE_PORT}/metrics | grep -q '^http_request_duration_seconds_bucket'"
+expect_ok "user-service rejects /users/me without a token (401 problem+json)" \
+  sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' http://127.0.0.1:${USER_SERVICE_PORT}/users/me | grep -q '^401 application/problem+json'"
 
 echo
 echo "Result: $pass passed, $fail failed"
