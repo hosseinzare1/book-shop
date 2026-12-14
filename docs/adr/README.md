@@ -16,5 +16,6 @@ New ADRs copy [`template.md`](template.md) and take the next number. An accepted
 | [0009](0009-jwt-rs256.md) | Authenticate with RS256 JWT access tokens and rotating refresh tokens | Accepted | 1 |
 | [0010](0010-design-first-then-code-first-openapi.md) | Write OpenAPI specs design-first in Phase 1, then generate them from code | Accepted | 1 |
 | [0011](0011-persian-ui-and-localization-boundaries.md) | Build a Persian website and keep all contracts in English | Accepted | 1 |
+| [0012](0012-nestjs-service-blueprint.md) | Build every NestJS service from the user-service blueprint | Accepted | 2 |
 
-Planned (from [ROADMAP](../../ROADMAP.md)): 0012 cloud provider (Phase 9b).
+Planned (from [ROADMAP](../../ROADMAP.md)): 0013 cloud provider (Phase 9b).

@@ -94,7 +94,7 @@ These were the current releases on 2026-12-08. Each phase pins the exact version
 |---|---|---|
 | NestJS | `@nestjs/core` / `@nestjs/cli` | 12.6.3 / 12.0.15 |
 | Web | `next` | 16.5.1 |
-| Language | `typescript` | 7.0.2 (use the version the NestJS/Next.js toolchain supports if 7.x isn't supported yet) |
+| Language | `typescript` | 7.0.2 → **6.0.3 used** (Phase 2: `ts-jest` and the Nest CLI don't support 7.x yet, see [ADR-0012](0012-nestjs-service-blueprint.md)) |
 | Postgres ORM (TS) | `prisma` | 7.10.1 stable (8.0 is still a release candidate, so we don't use it) |
 | Mongo ODM | `mongoose` | 9.13.2 |
 | Resilience | `cockatiel` | 4.0.0 |
@@ -108,6 +108,24 @@ These were the current releases on 2026-12-08. Each phase pins the exact version
 | Go DB | `jackc/pgx/v5`, `sqlc`, `pressly/goose/v3` | v5.13.0, v1.31.1, v3.30.2 |
 | Go gRPC | `google.golang.org/grpc` | v1.85.0 |
 | Go lint | `golangci-lint` v2 | v2.15.0 |
+
+### Pinned in Phase 2 (user-service, the NestJS blueprint)
+
+Exact versions in [`services/user-service/package.json`](../../services/user-service/package.json). Reasons for the choices: [ADR-0012](0012-nestjs-service-blueprint.md).
+
+| Area | Library | Version |
+|---|---|---|
+| Framework | `@nestjs/{core,common,platform-express,testing}` / `@nestjs/swagger` / `@nestjs/throttler` / `@nestjs/schedule` | 12.6.3 / 12.1.3 / 6.8.0 / 12.0.4 |
+| ORM | `prisma`, `@prisma/client`, `@prisma/adapter-pg` | 7.10.1 |
+| Logs | `nestjs-pino` / `pino` / `pino-http` | 5.3.2 / 10.4.0 / 11.0.0 |
+| Metrics | `@prometheus-io/client` (successor of the deprecated `prom-client`) | 0.16.1 |
+| Auth | `jose` / `argon2` | 6.3.1 / 0.45.3 |
+| Broker | `amqplib` (ships its own types) | 2.4.4 |
+| Validation / config | `class-validator` / `class-transformer` / `zod` | 0.15.1 / 0.5.1 / 4.6.7 |
+| Security headers | `helmet` | 9.0.0 |
+| Tests | `jest` / `ts-jest` / `supertest` / `@testcontainers/postgresql` | 30.5.2 / 29.4.15 / 7.3.2 / 12.2.2 |
+| Lint | `eslint` / `typescript-eslint` | 10.17.0 / 8.76.0 |
+| CI actions | `docker/setup-buildx-action` / `docker/build-push-action` / `actions/upload-artifact` | v4.4.1 / v7.4.0 / v7.0.2 |
 
 ## Alternatives considered
 
