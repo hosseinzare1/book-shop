@@ -1,7 +1,7 @@
 # BookShop — Microservices Online Book Shop
 
 > MSc *Scalable Systems*, practical assignment: design, develop and deploy a microservice-based application.
-> **Status:** Phase 1 (architecture, contracts & data design) in review. See the [progress tracker](ROADMAP.md#13-progress-tracker).
+> **Status:** Phase 1 (architecture, contracts & data design) done, frozen at tag `v0.1.0-design`. See the [progress tracker](ROADMAP.md#13-progress-tracker).
 
 Customers browse and search books, register, order, pay (simulated) and get an email confirmation. Admins manage the catalog, update order status and can make the payment simulator fail on purpose for demos. The website and emails are in **Persian** (right-to-left); prices are in Iranian rials; APIs and code are in English.
 

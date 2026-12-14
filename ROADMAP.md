@@ -563,7 +563,7 @@ explaining monorepos, Git/PR workflow, and Docker Compose in plain language.
 - [x] ADRs: `0004-database-per-service` (logical separation on shared servers), `0005-grpc-for-internal-sync`, `0006-rabbitmq-over-kafka`, `0007-kong-gateway`, `0008-saga-orchestration-and-outbox`, `0009-jwt-rs256`, `0010-design-first-then-code-first-openapi`, plus `0011-persian-ui-and-localization-boundaries` (added in Phase 1).
 - [x] Swagger UI container in compose showing all 5 specs (`http://localhost:8081`).
 - [x] CI: OpenAPI/AsyncAPI lint, `buf lint`, `buf breaking` against `main` (`.github/workflows/contracts.yml`).
-- [ ] Tag `v0.1.0-design` (freezes the Part 1 design).
+- [x] Tag `v0.1.0-design` (freezes the Part 1 design).
 
 **DoD:** specs lint clean; Swagger UI shows 5 services; diagrams render on GitHub; every Part 1 bullet maps to a file.
 
@@ -1122,7 +1122,7 @@ Rows are in execution order.
 | Phase | Title | Owner | Status | PR / Tag |
 |---|---|---|---|---|
 | 0 | Foundation | Hossein | ✅ infra healthy, DB isolation 38/38, CI green (open: `main` protection needs GitHub Pro; add instructor) | #1 |
-| 1 | Design & Contracts | Hossein | 🟨 specs/protos lint clean, Swagger UI shows 5 specs, 15 diagrams exported; tag after review | #3 · `v0.1.0-design` (pending) |
+| 1 | Design & Contracts | Hossein | ✅ specs/protos lint clean, Swagger UI shows 5 specs, 15 diagrams exported, CI green | #3 · `v0.1.0-design` |
 | 2 | User Service | Hossein | ⬜ | |
 | 3 | Product Service | Hossein | ⬜ | |
 | 4 | Payment Service core (Go) | Hossein | ⬜ | |
