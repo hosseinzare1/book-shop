@@ -1,0 +1,607 @@
+asyncapi: 3.1.0
+id: urn:bookshop:events
+info:
+  title: BookShop Events
+  version: 0.1.0
+  description: |
+    **Design-first contract (Phase 1, tag `v0.1.0-design`).**
+
+    Asynchronous events between BookShop services over RabbitMQ.
+
+    - **Exchange** `bookshop.events` (type `topic`, durable). The routing key is the event type
+      (`<aggregate>.<past-tense-event>`, e.g. `order.confirmed`).
+    - **Publishers:** Order Service publishes `order.*` through a **transactional outbox** (the event row is committed
+      in the same database transaction as the status change, then a relay publishes it with publisher confirms).
+      User Service publishes `user.registered` directly (a lost welcome email is acceptable).
+    - **Consumer:** Notification Service reads queue `notification.q`, bound to `order.*` and `user.registered`.
+    - **Delivery:** at-least-once (outbox + manual ack). Consumers are **idempotent**: they skip an event whose
+      `id` they already processed for that channel (unique `(eventId, channel)`), so each email is sent once.
+    - **Retry:** on a failure the consumer acks the message and republishes it to `notification.retry` with header
+      `x-attempt` + 1. That queue has a 30 s message TTL and dead-letters back to `notification.q`. When attempt 5
+      fails, the message goes to `notification.dlq` and the notification is marked `FAILED`.
+      Messages that cannot be parsed are rejected (`requeue=false`) and dead-lettered straight to `notification.dlq`.
+
+    Every message has the same envelope (CloudEvents-style): `id`, `type`, `source`, `time`, `correlationId`, `data`.
+    Payloads carry data, never display text: emails and SMS are rendered in Persian by Notification Service.
+    Money is `{ amountMinor, currency }` in whole Iranian rials (`IRR`).
+  license:
+    name: Proprietary (university coursework)
+  tags:
+    - name: user
+    - name: order
+    - name: notification
+
+defaultContentType: application/json
+
+servers:
+  local:
+    host: localhost:5672
+    protocol: amqp
+    protocolVersion: 0-9-1
+    description: RabbitMQ in Docker Compose (`make up`). Credentials are in `.env`.
+  kubernetes:
+    host: rabbitmq:5672
+    protocol: amqp
+    protocolVersion: 0-9-1
+    description: RabbitMQ inside the cluster (Minikube and cloud).
+
+channels:
+  userRegistered:
+    address: user.registered
+    title: user.registered
+    description: Published to exchange `bookshop.events` with routing key `user.registered`.
+    messages:
+      userRegistered:
+        $ref: '#/components/messages/UserRegistered'
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bookshop.events
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+        bindingVersion: 0.3.0
+  orderConfirmed:
+    address: order.confirmed
+    title: order.confirmed
+    description: The order was paid and stock committed. Triggers the order confirmation email and SMS.
+    messages:
+      orderConfirmed:
+        $ref: '#/components/messages/OrderConfirmed'
+    bindings:
+      $ref: '#/components/channelBindings/eventsExchange'
+  orderPaymentFailed:
+    address: order.payment_failed
+    title: order.payment_failed
+    description: Payment was declined or the payment service was unavailable. Stock was released; the customer can pay again.
+    messages:
+      orderPaymentFailed:
+        $ref: '#/components/messages/OrderPaymentFailed'
+    bindings:
+      $ref: '#/components/channelBindings/eventsExchange'
+  orderShipped:
+    address: order.shipped
+    title: order.shipped
+    description: An admin marked the order shipped.
+    messages:
+      orderShipped:
+        $ref: '#/components/messages/OrderShipped'
+    bindings:
+      $ref: '#/components/channelBindings/eventsExchange'
+  orderDelivered:
+    address: order.delivered
+    title: order.delivered
+    description: An admin marked the order delivered.
+    messages:
+      orderDelivered:
+        $ref: '#/components/messages/OrderDelivered'
+    bindings:
+      $ref: '#/components/channelBindings/eventsExchange'
+  orderCancelled:
+    address: order.cancelled
+    title: order.cancelled
+    description: The customer or an admin cancelled the order. Stock was returned and, if it was paid, the payment refunded.
+    messages:
+      orderCancelled:
+        $ref: '#/components/messages/OrderCancelled'
+    bindings:
+      $ref: '#/components/channelBindings/eventsExchange'
+
+  notificationQueue:
+    address: notification.q
+    title: notification.q
+    description: |
+      Main queue of Notification Service. Bound to `bookshop.events` with `order.*` and `user.registered`.
+      Arguments: `x-dead-letter-exchange: ""`, `x-dead-letter-routing-key: notification.dlq`
+      (only used for rejected, unparseable messages). Consumed with manual ack and prefetch 10.
+    messages:
+      userRegistered:
+        $ref: '#/components/messages/UserRegistered'
+      orderConfirmed:
+        $ref: '#/components/messages/OrderConfirmed'
+      orderPaymentFailed:
+        $ref: '#/components/messages/OrderPaymentFailed'
+      orderShipped:
+        $ref: '#/components/messages/OrderShipped'
+      orderDelivered:
+        $ref: '#/components/messages/OrderDelivered'
+      orderCancelled:
+        $ref: '#/components/messages/OrderCancelled'
+    bindings:
+      amqp:
+        is: queue
+        queue:
+          name: notification.q
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+        bindingVersion: 0.3.0
+  notificationRetryQueue:
+    address: notification.retry
+    title: notification.retry
+    description: |
+      Delay queue for failed deliveries. Published to through the default exchange (routing key `notification.retry`).
+      Arguments: `x-message-ttl: 30000`, `x-dead-letter-exchange: ""`, `x-dead-letter-routing-key: notification.q`.
+      Nobody consumes it: after 30 s each message flows back to `notification.q`.
+    messages:
+      userRegistered:
+        $ref: '#/components/messages/UserRegistered'
+      orderConfirmed:
+        $ref: '#/components/messages/OrderConfirmed'
+      orderPaymentFailed:
+        $ref: '#/components/messages/OrderPaymentFailed'
+      orderShipped:
+        $ref: '#/components/messages/OrderShipped'
+      orderDelivered:
+        $ref: '#/components/messages/OrderDelivered'
+      orderCancelled:
+        $ref: '#/components/messages/OrderCancelled'
+    bindings:
+      amqp:
+        is: queue
+        queue:
+          name: notification.retry
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+        bindingVersion: 0.3.0
+  notificationDeadLetterQueue:
+    address: notification.dlq
+    title: notification.dlq
+    description: |
+      Dead-letter queue: messages that failed 5 times or could not be parsed. Not consumed automatically;
+      inspect it in the RabbitMQ UI. A Prometheus alert fires when it is not empty. An admin can resend the
+      notification with `POST /admin/notifications/{id}/resend`.
+    messages:
+      userRegistered:
+        $ref: '#/components/messages/UserRegistered'
+      orderConfirmed:
+        $ref: '#/components/messages/OrderConfirmed'
+      orderPaymentFailed:
+        $ref: '#/components/messages/OrderPaymentFailed'
+      orderShipped:
+        $ref: '#/components/messages/OrderShipped'
+      orderDelivered:
+        $ref: '#/components/messages/OrderDelivered'
+      orderCancelled:
+        $ref: '#/components/messages/OrderCancelled'
+    bindings:
+      amqp:
+        is: queue
+        queue:
+          name: notification.dlq
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+        bindingVersion: 0.3.0
+
+operations:
+  publishUserRegistered:
+    action: send
+    title: User Service publishes user.registered
+    description: Published directly after the user row is committed (no outbox).
+    channel:
+      $ref: '#/channels/userRegistered'
+    tags:
+      - name: user
+    bindings:
+      $ref: '#/components/operationBindings/persistentPublish'
+  publishOrderConfirmed:
+    action: send
+    title: Order Service publishes order.confirmed (outbox)
+    channel:
+      $ref: '#/channels/orderConfirmed'
+    tags:
+      - name: order
+    bindings:
+      $ref: '#/components/operationBindings/persistentPublish'
+  publishOrderPaymentFailed:
+    action: send
+    title: Order Service publishes order.payment_failed (outbox)
+    channel:
+      $ref: '#/channels/orderPaymentFailed'
+    tags:
+      - name: order
+    bindings:
+      $ref: '#/components/operationBindings/persistentPublish'
+  publishOrderShipped:
+    action: send
+    title: Order Service publishes order.shipped (outbox)
+    channel:
+      $ref: '#/channels/orderShipped'
+    tags:
+      - name: order
+    bindings:
+      $ref: '#/components/operationBindings/persistentPublish'
+  publishOrderDelivered:
+    action: send
+    title: Order Service publishes order.delivered (outbox)
+    channel:
+      $ref: '#/channels/orderDelivered'
+    tags:
+      - name: order
+    bindings:
+      $ref: '#/components/operationBindings/persistentPublish'
+  publishOrderCancelled:
+    action: send
+    title: Order Service publishes order.cancelled (outbox)
+    channel:
+      $ref: '#/channels/orderCancelled'
+    tags:
+      - name: order
+    bindings:
+      $ref: '#/components/operationBindings/persistentPublish'
+  consumeNotificationQueue:
+    action: receive
+    title: Notification Service consumes notification.q
+    description: Manual ack, prefetch 10, dedupe by `(eventId, channel)`, retry via `notification.retry`, DLQ after 5 attempts.
+    channel:
+      $ref: '#/channels/notificationQueue'
+    tags:
+      - name: notification
+    bindings:
+      amqp:
+        ack: true
+        bindingVersion: 0.3.0
+  scheduleRetry:
+    action: send
+    title: Notification Service schedules a retry
+    description: Republishes a failed message with `x-attempt` + 1 (attempts 2–5).
+    channel:
+      $ref: '#/channels/notificationRetryQueue'
+    tags:
+      - name: notification
+  deadLetter:
+    action: send
+    title: Notification Service gives up and dead-letters
+    description: After the 5th failed attempt.
+    channel:
+      $ref: '#/channels/notificationDeadLetterQueue'
+    tags:
+      - name: notification
+
+components:
+  channelBindings:
+    eventsExchange:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bookshop.events
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+        bindingVersion: 0.3.0
+
+  operationBindings:
+    persistentPublish:
+      amqp:
+        deliveryMode: 2
+        mandatory: true
+        timestamp: true
+        ack: true
+        bindingVersion: 0.3.0
+
+  messageTraits:
+    amqpProperties:
+      headers:
+        type: object
+        properties:
+          x-attempt:
+            type: integer
+            minimum: 1
+            maximum: 5
+            description: Delivery attempt, set by Notification Service when it schedules a retry. Missing = 1.
+          x-request-id:
+            type: string
+            description: Same value as the envelope `correlationId`, for log correlation in tools that read headers.
+      bindings:
+        amqp:
+          contentEncoding: utf-8
+          messageType: event
+          bindingVersion: 0.3.0
+
+  messages:
+    UserRegistered:
+      name: user.registered
+      title: User registered
+      summary: A customer created an account. Notification sends the Persian welcome email.
+      traits:
+        - $ref: '#/components/messageTraits/amqpProperties'
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: user.registered
+              source:
+                const: user-service
+              data:
+                $ref: '#/components/schemas/UserRegisteredData'
+      examples:
+        - name: welcome
+          payload:
+            id: 0193f8d0-0001-7000-8000-000000000001
+            type: user.registered
+            source: user-service
+            time: '2026-12-08T14:03:00.123Z'
+            correlationId: 4b1f0c7e-1d2a-4c55-9c1b-0b6f0b7e9a11
+            data:
+              userId: 0193f8a2-6c1e-7d3a-9b2f-4e5d6c7b8a90
+              email: sara@example.com
+              fullName: Sara Ahmadi
+              phone: '+989121234567'
+    OrderConfirmed:
+      name: order.confirmed
+      title: Order confirmed
+      summary: Paid and stock committed. Email + SMS "your order was placed".
+      traits:
+        - $ref: '#/components/messageTraits/amqpProperties'
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: order.confirmed
+              source:
+                const: order-service
+              data:
+                allOf:
+                  - $ref: '#/components/schemas/OrderEventData'
+                  - type: object
+                    required: [paymentId]
+                    properties:
+                      paymentId:
+                        type: string
+                        format: uuid
+      examples:
+        - name: confirmed
+          payload:
+            id: 0193f8d0-0002-7000-8000-000000000002
+            type: order.confirmed
+            source: order-service
+            time: '2026-12-08T14:05:12.456Z'
+            correlationId: 4b1f0c7e-1d2a-4c55-9c1b-0b6f0b7e9a11
+            data:
+              orderId: 0193f8b0-1111-7aaa-8bbb-ccccdddd0001
+              userId: 0193f8a2-6c1e-7d3a-9b2f-4e5d6c7b8a90
+              status: CONFIRMED
+              customer:
+                email: sara@example.com
+                name: Sara Ahmadi
+                phone: '+989121234567'
+              items:
+                - bookId: 0193f8a2-6c1e-7d3a-9b2f-4e5d6c7b8a90
+                  title: Dune
+                  quantity: 2
+                  unitPrice:
+                    amountMinor: 4500000
+                    currency: IRR
+              total:
+                amountMinor: 9000000
+                currency: IRR
+              paymentId: 0193f8c1-2222-7bbb-8ccc-ddddeeee0002
+    OrderPaymentFailed:
+      name: order.payment_failed
+      title: Order payment failed
+      summary: Declined or payment service unavailable. Email with a "pay again" link.
+      traits:
+        - $ref: '#/components/messageTraits/amqpProperties'
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: order.payment_failed
+              source:
+                const: order-service
+              data:
+                allOf:
+                  - $ref: '#/components/schemas/OrderEventData'
+                  - type: object
+                    required: [reason, retryable]
+                    properties:
+                      reason:
+                        type: string
+                        enum: [card_declined, insufficient_funds, payment_unavailable]
+                      retryable:
+                        type: boolean
+                        description: Always true today; the customer can pay again with `POST /orders/{id}/pay`.
+    OrderShipped:
+      name: order.shipped
+      title: Order shipped
+      summary: Email + SMS "your order is on its way".
+      traits:
+        - $ref: '#/components/messageTraits/amqpProperties'
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: order.shipped
+              source:
+                const: order-service
+              data:
+                allOf:
+                  - $ref: '#/components/schemas/OrderEventData'
+                  - type: object
+                    properties:
+                      note:
+                        type: [string, 'null']
+                        description: Free-text reason the admin entered (e.g. a tracking number).
+    OrderDelivered:
+      name: order.delivered
+      title: Order delivered
+      summary: Email "your order was delivered".
+      traits:
+        - $ref: '#/components/messageTraits/amqpProperties'
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: order.delivered
+              source:
+                const: order-service
+              data:
+                $ref: '#/components/schemas/OrderEventData'
+    OrderCancelled:
+      name: order.cancelled
+      title: Order cancelled
+      summary: Email "your order was cancelled" (and refunded, if it was paid).
+      traits:
+        - $ref: '#/components/messageTraits/amqpProperties'
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/Envelope'
+          - type: object
+            properties:
+              type:
+                const: order.cancelled
+              source:
+                const: order-service
+              data:
+                allOf:
+                  - $ref: '#/components/schemas/OrderEventData'
+                  - type: object
+                    required: [reason, cancelledBy, refunded]
+                    properties:
+                      reason:
+                        type: [string, 'null']
+                      cancelledBy:
+                        type: string
+                        enum: [customer, admin]
+                      refunded:
+                        type: boolean
+
+  schemas:
+    Envelope:
+      type: object
+      description: CloudEvents-style envelope shared by every event.
+      required: [id, type, source, time, correlationId, data]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique event ID (UUIDv7). Consumers dedupe by it. Also sent as the AMQP `message_id`.
+        type:
+          type: string
+          description: Event type; equals the routing key. Also sent as the AMQP `type` property.
+          enum: [user.registered, order.confirmed, order.payment_failed, order.shipped, order.delivered, order.cancelled]
+        source:
+          type: string
+          description: Publishing service.
+          enum: [user-service, order-service]
+        time:
+          type: string
+          format: date-time
+          description: When the event happened (UTC, ISO-8601 with Z).
+        correlationId:
+          type: string
+          description: The `X-Request-ID` of the HTTP request that caused the event; carried into the consumer's logs.
+        data:
+          type: object
+    Money:
+      type: object
+      required: [amountMinor, currency]
+      properties:
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Whole Iranian rials.
+        currency:
+          type: string
+          enum: [IRR]
+    UserRegisteredData:
+      type: object
+      required: [userId, email, fullName, phone]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        phone:
+          type: [string, 'null']
+          pattern: '^\+989\d{9}$'
+    OrderEventData:
+      type: object
+      description: Common data of every `order.*` event — enough for Notification to render the message without calling Order Service.
+      required: [orderId, userId, status, customer, items, total]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          description: Order status after the change.
+          enum: [CONFIRMED, PAYMENT_FAILED, SHIPPED, DELIVERED, CANCELLED]
+        customer:
+          type: object
+          required: [email, name, phone]
+          properties:
+            email:
+              type: string
+              format: email
+            name:
+              type: string
+            phone:
+              type: [string, 'null']
+              pattern: '^\+989\d{9}$'
+              description: Contact phone from the shipping address; `null` = no SMS.
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [bookId, title, quantity, unitPrice]
+            properties:
+              bookId:
+                type: string
+                format: uuid
+              title:
+                type: string
+              quantity:
+                type: integer
+                minimum: 1
+              unitPrice:
+                $ref: '#/components/schemas/Money'
+        total:
+          $ref: '#/components/schemas/Money'
