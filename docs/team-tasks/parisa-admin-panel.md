@@ -19,7 +19,9 @@ You build pages from these parts. You don't write auth, API plumbing or new base
 ## Background in 5 minutes
 
 - The admin UI never talks to databases. It calls **APIs**: Product Service for books, Order Service for orders, through the web app's server side (the "BFF").
-- Money is sent as **minor units**, for example `{ "amountMinor": 2490, "currency": "EUR" }` = €24.90. Always display it with the money formatter, and convert user input back to minor units.
+- Money is sent in **Iranian rials**, for example `{ "amountMinor": 4500000, "currency": "IRR" }` = 4,500,000 rials. The site **shows prices in Toman** (rials ÷ 10, so 450,000 Toman) with Persian digits. Always display money with the money formatter, and convert what the admin types (Toman) back to rials (× 10) before sending.
+- The site is **Persian and right-to-left**. Labels and messages come from the shared translation files; dates are shown in the Jalali calendar. Book titles and authors stay in English (they come from Open Library).
+- API errors come back as `problem+json` with English text and **stable codes** (`type`, and a `code` on each field error, e.g. `too_large`). Never show the English text: the shared error helper turns the codes into Persian messages. The full list is in [`docs/api/README.md`](../api/README.md#errors-rfc-9457-problem-details).
 - Orders follow fixed **status rules**: `CONFIRMED → SHIPPED → DELIVERED`, and `CANCELLED` is allowed only from certain states. The server enforces them. The UI shows only the buttons that make sense and displays the server's error if one comes back.
 - Run everything against the real services: `make up`, then the web app (exact command in `apps/web/README.md`). Log in with the seeded admin account from `.env`.
 
@@ -79,7 +81,7 @@ the plan.
 
 **Allowed files:** same as P1.
 
-**Build:** one form used for both "New book" and "Edit book": title, authors (several), ISBN, description, categories, publisher, year, language, pages, price (entered as 24.90, sent as minor units), cover URL. Validation rules match the API (required fields, ISBN format, price > 0). Delete shows a confirmation dialog first (soft delete), then a toast and a return to the list. API validation errors appear next to the right field.
+**Build:** one form used for both "New book" and "Edit book": title, authors (several), ISBN, description, categories, publisher, year, language, pages, price (entered in Toman, sent as whole rials = Toman × 10), cover URL. Validation rules match the API (required fields, ISBN format, price > 0). Delete shows a confirmation dialog first (soft delete), then a toast and a return to the list. API validation errors appear next to the right field.
 
 **Acceptance criteria**
 
@@ -92,7 +94,7 @@ the plan.
 ```text
 Read AGENTS.md and task P2 in docs/team-tasks/parisa-admin-panel.md. Build one book
 form for create and edit using the shared form components with a zod schema matching
-the Product API, price converted to minor units, server validation errors mapped to
+the Product API, price entered in Toman and sent as rials, server validation errors mapped to
 fields, and soft delete with ConfirmDialog. Follow the Users page patterns. Only touch
 the allowed files. Plan first.
 ```

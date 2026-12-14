@@ -41,7 +41,7 @@ Defaults come from environment variables (`PAYMENT_SIM_MODE`, `PAYMENT_SIM_FAILU
 
 ### Magic test cards (used in `normal` and `flaky` mode)
 
-Only the last 4 digits are ever stored. Final numbers are confirmed in Phase 1 (`docs/api/`).
+Only the last 4 digits are ever stored. The numbers are final (Phase 1): [`docs/api/README.md` → Test payments](../api/README.md#test-payments). In requests they are sent without spaces (`4000000000009995`) and must pass the Luhn check. Amounts are in whole Iranian rials (`IRR`).
 
 | Card number | Outcome | gRPC code |
 |---|---|---|
