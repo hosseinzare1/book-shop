@@ -1,0 +1,12 @@
+[
+  { "slug": "fantasy", "name": "فانتزی", "sortOrder": 10, "subject": "fantasy", "match": ["fantasy"] },
+  { "slug": "science-fiction", "name": "علمی‌تخیلی", "sortOrder": 20, "subject": "science_fiction", "match": ["science fiction", "science-fiction"] },
+  { "slug": "mystery", "name": "معمایی و جنایی", "sortOrder": 30, "subject": "mystery", "match": ["mystery", "detective"] },
+  { "slug": "romance", "name": "عاشقانه", "sortOrder": 40, "subject": "romance", "match": ["romance", "love stories"] },
+  { "slug": "classics", "name": "ادبیات کلاسیک", "sortOrder": 50, "subject": "classic_literature", "match": ["classic literature"] },
+  { "slug": "history", "name": "تاریخ", "sortOrder": 60, "subject": "history", "match": ["world history"] },
+  { "slug": "biography", "name": "زندگی‌نامه", "sortOrder": 70, "subject": "biography", "match": ["biography", "autobiography"] },
+  { "slug": "philosophy", "name": "فلسفه", "sortOrder": 80, "subject": "philosophy", "match": ["philosophy"] },
+  { "slug": "psychology", "name": "روان‌شناسی", "sortOrder": 90, "subject": "psychology", "match": ["psychology"] },
+  { "slug": "children", "name": "کودک و نوجوان", "sortOrder": 100, "subject": "juvenile_fiction", "match": ["juvenile fiction", "children's stories"] }
+]

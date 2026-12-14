@@ -1,6 +1,7 @@
 # BookShop — local stack.
 # Phase 0: infrastructure. Phase 1: Swagger UI for the API design specs.
-# Phase 2: user-service (+ its one-shot migration job). Other services follow in Phases 3–7.
+# Phase 2: user-service (+ its one-shot migration job). Phase 3: product-service.
+# Other services follow in Phases 4–7.
 #
 #   make up        # = docker compose up -d (creates .env from .env.example first)
 #   make ps        # health of every container
@@ -193,6 +194,42 @@ services:
     healthcheck:
       # The slim image has no curl/wget: use Node's fetch.
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4001/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    stop_grace_period: 15s
+
+  # Book catalog, search, categories, stock reservations (http://localhost:4002/docs, gRPC :5002).
+  # `make seed` (run by `make up`) loads the Open Library catalog from scripts/seed/.
+  product-service:
+    build:
+      context: .
+      dockerfile: services/product-service/Dockerfile
+    image: bookshop/product-service:local
+    restart: unless-stopped
+    environment:
+      PORT: 4002
+      GRPC_PORT: 5002
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PRODUCT_DB_URL: mongodb://${PRODUCT_DB_USER}:${PRODUCT_DB_PASSWORD}@mongo:27017/${PRODUCT_DB_NAME}?authSource=${PRODUCT_DB_NAME}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt/public.pem
+    volumes:
+      # Only the PUBLIC key: product-service verifies tokens, it never signs them.
+      - ./.secrets/jwt/public.pem:/run/secrets/jwt/public.pem:ro
+    ports:
+      - "127.0.0.1:${PRODUCT_SERVICE_PORT:-4002}:4002"
+      # gRPC for Order Service. Published locally only so you can try it with grpcurl.
+      - "127.0.0.1:${PRODUCT_GRPC_PORT:-5002}:5002"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      # Not "healthy": the service works without the cache.
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4002/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 6

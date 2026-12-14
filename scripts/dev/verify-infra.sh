@@ -6,7 +6,8 @@
 #   4. Redis rejects clients without the password
 #   5. RabbitMQ management API and Prometheus endpoint answer; Mailpit UI answers;
 #      Swagger UI serves the five API specs (Phase 1)
-#   6. application services answer their health and metrics endpoints (Phase 2 on)
+#   6. application services answer their health and metrics endpoints (Phase 2 on),
+#      product-service serves the seeded catalog over REST and gRPC (Phase 3)
 #
 # Usage: ./scripts/dev/verify-infra.sh   (or: make verify)
 # Exit code 0 = all checks passed. Works with macOS' default bash 3.2.
@@ -60,7 +61,7 @@ mongo_as() { # mongo_as <user> <password> <authDb> <js>
 }
 
 echo "1) Container health"
-for svc in postgres mongo redis rabbitmq mailpit swagger-ui user-service; do
+for svc in postgres mongo redis rabbitmq mailpit swagger-ui user-service product-service; do
   cid=$(docker compose ps -q "$svc" 2>/dev/null)
   status=$( [[ -n "$cid" ]] && docker inspect -f '{{.State.Health.Status}}' "$cid" 2>/dev/null || echo "not running")
   if [[ "$status" == "healthy" ]]; then ok "$svc is healthy"; else bad "$svc is $status"; fi
@@ -138,6 +139,24 @@ expect_ok "user-service /metrics exposes HTTP metrics" \
   sh -c "curl -fsS http://127.0.0.1:${USER_SERVICE_PORT}/metrics | grep -q '^http_request_duration_seconds_bucket'"
 expect_ok "user-service rejects /users/me without a token (401 problem+json)" \
   sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' http://127.0.0.1:${USER_SERVICE_PORT}/users/me | grep -q '^401 application/problem+json'"
+
+PRODUCT_SERVICE_PORT="${PRODUCT_SERVICE_PORT:-4002}"
+P="http://127.0.0.1:${PRODUCT_SERVICE_PORT}"
+expect_ok "product-service /health/ready reports mongo and redis up (:${PRODUCT_SERVICE_PORT})" \
+  sh -c "curl -fsS $P/health/ready | grep -q '\"mongo\":\"up\",\"redis\":\"up\"'"
+expect_ok "product-service /metrics exposes HTTP and cache metrics" \
+  sh -c "curl -fsS $P/metrics | grep -q '^http_request_duration_seconds_bucket' && curl -fsS $P/metrics | grep -q '^circuit_breaker_state'"
+expect_ok "product-service has the seeded catalog (>= 200 books, 10 categories; run make seed)" \
+  sh -c "curl -fsS '$P/books?limit=1' | grep -qE '\"total\":([2-9][0-9]{2}|[0-9]{4,})' && [ \$(curl -fsS $P/categories | grep -o '\"slug\"' | wc -l) -eq 10 ]"
+expect_ok "product-service full-text search finds books (q=harry)" \
+  sh -c "curl -fsS '$P/books?q=harry&limit=1' | grep -q '\"title\"'"
+expect_ok "product-service rejects POST /books without a token (401 problem+json)" \
+  sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' -X POST $P/books | grep -q '^401 application/problem+json'"
+book_id=$(curl -fsS "$P/books?limit=1" 2>/dev/null | grep -oE '"id":"[0-9a-f-]{36}"' | head -1 | cut -d'"' -f4)
+expect_ok "product-service gRPC GetBooks answers on the compose network (:5002)" \
+  sh -c "docker run --rm --network bookshop_default -v '$PWD/proto:/proto:ro' fullstorydev/grpcurl:v1.9.3 \
+    -plaintext -import-path /proto -proto product/v1/product.proto -d '{\"book_ids\":[\"$book_id\"]}' \
+    product-service:5002 product.v1.ProductService/GetBooks | grep -q '\"amountMinor\"'"
 
 echo
 echo "Result: $pass passed, $fail failed"

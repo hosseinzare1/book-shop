@@ -617,15 +617,17 @@ team-learning/phase-02-user-service.md (auth, JWT, password hashing, what a "ser
 
 **Tasks**
 
-- [ ] Copy the NestJS blueprint; Mongoose models + indexes per §4.2.
-- [ ] REST: CRUD (admin), soft delete, text search + filters + sort + pagination, categories.
-- [ ] Redis cache-aside for `GET /books/:id` and first search pages; invalidation on writes; cockatiel breaker → bypass cache when Redis fails; cache hit/miss metrics.
-- [ ] gRPC server (`@nestjs/microservices`, ts-proto types): `GetBooks`, `ReserveStock`, `CommitStock`, `ReleaseStock` with atomic conditional updates + local compensation + idempotency by `order_id`; scheduled sweeper releasing expired reservations.
-- [ ] `scripts/seed/fetch-openlibrary.ts`: fetch ~300 books once (several subjects) via the Open Library API (rate-limited, polite User-Agent without personal data) → committed `scripts/seed/books.json` (title, authors, ISBN, year, subjects, cover URL) + generated prices/stock; `make seed` loads it. Cite Open Library in `docs/references.md`.
-- [ ] Tests: unit (query builder, reservation logic), integration with Testcontainers Mongo + Redis, **concurrency test proving no overselling**, gRPC tests.
-- [ ] Dockerfile, compose entry, CI job (reusing the Node workflow); export OpenAPI.
+- [x] Copy the NestJS blueprint; Mongoose models + indexes per §4.2.
+- [x] REST: CRUD (admin), soft delete, text search + filters + sort + pagination, categories.
+- [x] Redis cache-aside for `GET /books/:id` and first search pages; invalidation on writes; cockatiel breaker → bypass cache when Redis fails; cache hit/miss metrics.
+- [x] gRPC server (`@nestjs/microservices`, ts-proto types): `GetBooks`, `ReserveStock`, `CommitStock`, `ReleaseStock` with atomic conditional updates + local compensation + idempotency by `order_id`; scheduled sweeper releasing expired reservations.
+- [x] `scripts/seed/fetch-openlibrary.ts`: fetch ~300 books once (several subjects) via the Open Library API (rate-limited, polite User-Agent without personal data) → committed `scripts/seed/books.json` (title, authors, ISBN, year, subjects, cover URL) + generated prices/stock; `make seed` loads it. Cite Open Library in `docs/references.md`.
+- [x] Tests: unit (query builder, reservation logic), integration with Testcontainers Mongo + Redis, **concurrency test proving no overselling**, gRPC tests.
+- [x] Dockerfile, compose entry, CI job (reusing the Node workflow); export OpenAPI.
 
 **DoD:** search/filter works via curl; seeded catalog visible; concurrency test green; CI green.
+
+**Result:** done, see the Phase 3 PR. Stock, cache and deviations from the design: [ADR-0013](docs/adr/0013-product-service-stock-and-cache.md).
 
 **Kickoff prompt**
 
@@ -1126,7 +1128,7 @@ Rows are in execution order.
 | 0 | Foundation | Hossein | ✅ infra healthy, DB isolation 38/38, CI green (open: `main` protection needs GitHub Pro; add instructor) | #1 |
 | 1 | Design & Contracts | Hossein | ✅ specs/protos lint clean, Swagger UI shows 5 specs, 15 diagrams exported, CI green | #3 · `v0.1.0-design` |
 | 2 | User Service | Hossein | ✅ register/login/me via compose + curl, 51 tests, coverage 97.9% lines, `make verify` 48/48 | Phase 2 PR |
-| 3 | Product Service | Hossein | ⬜ | |
+| 3 | Product Service | Hossein | ✅ catalog seeded from Open Library, search/filter via curl, gRPC via grpcurl, concurrency test (50 orders / 10 copies) green, 77 tests, coverage 96.9% lines, `make verify` 55/55 | Phase 3 PR |
 | 4 | Payment Service core (Go) | Hossein | ⬜ | |
 | 5 | Order Service + resilience | Hossein | ⬜ | |
 | M1 | Initial version | Hossein | ⬜ | `v0.5.0-services` |

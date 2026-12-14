@@ -28,8 +28,9 @@ env: ## Create .env from .env.example (never overwrites an existing .env)
 keys: ## Create the local JWT key pair in .secrets/jwt (never overwrites)
 	@./scripts/gen-jwt-keys.sh
 
-up: env keys ## Start the local stack in the background (infra + Swagger UI + services)
+up: env keys ## Start the local stack in the background (infra + Swagger UI + services), then seed the catalog
 	$(COMPOSE) up -d --build --wait
+	@$(MAKE) --no-print-directory seed
 
 down: ## Stop the local stack (data volumes are kept)
 	$(COMPOSE) down
@@ -46,9 +47,10 @@ logs: ## Follow logs (one service: make logs s=postgres)
 verify: ## Check infra health + per-service database isolation
 	@./scripts/dev/verify-infra.sh
 
+seed: ## Load the book catalog (scripts/seed/*.json) into product_db; safe to repeat, never resets stock
+	$(COMPOSE) exec -T product-service node dist/seed/seed.cli.js
+
 # ------------------------------------------------------------- stubs (later)
-seed: ## Load the book catalog seed data (Phase 3)
-	@echo "seed: not implemented yet — see ROADMAP Phase 3"
 
 test: ## Run every service's unit + integration tests with coverage (needs Docker)
 	pnpm -r --if-present test:cov

@@ -91,7 +91,8 @@ CloudEvents-style envelope `{ id, type, source, time, correlationId, data }`, do
 ## How to verify (current state)
 
 ```bash
-make up        # creates .env + JWT keys if missing, builds services, starts everything, waits for healthchecks
+make up        # creates .env + JWT keys if missing, builds services, starts everything, waits for healthchecks, seeds the catalog
+make seed      # (re)load the book catalog into product_db; idempotent, never resets stock
 make verify    # health + per-service DB isolation + Redis auth + RabbitMQ/Mailpit/Swagger UI + service endpoints
 make test      # every service's unit + Testcontainers integration tests with coverage (needs Docker)
 make lint-api  # Redocly (OpenAPI) + AsyncAPI validation (Docker)

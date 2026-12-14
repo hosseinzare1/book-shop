@@ -17,5 +17,6 @@ New ADRs copy [`template.md`](template.md) and take the next number. An accepted
 | [0010](0010-design-first-then-code-first-openapi.md) | Write OpenAPI specs design-first in Phase 1, then generate them from code | Accepted | 1 |
 | [0011](0011-persian-ui-and-localization-boundaries.md) | Build a Persian website and keep all contracts in English | Accepted | 1 |
 | [0012](0012-nestjs-service-blueprint.md) | Build every NestJS service from the user-service blueprint | Accepted | 2 |
+| [0013](0013-product-service-stock-and-cache.md) | Reserve stock with guarded single-document updates and cache the catalog by generation | Accepted | 3 |
 
-Planned (from [ROADMAP](../../ROADMAP.md)): 0013 cloud provider (Phase 9b).
+Planned (from [ROADMAP](../../ROADMAP.md)): 0014 cloud provider (Phase 9b).
