@@ -60,6 +60,8 @@
 
 A customer browses and searches books, registers/logs in, places an order, pays (simulated), and receives an email confirmation (plus a mocked SMS). An admin manages the catalog, updates order status (shipped/delivered), and can switch the payment simulator into failure modes for demos.
 
+The shop is Iranian: the website, emails and SMS are in **Persian** (right-to-left, Jalali dates, prices shown in Toman), prices are stored in **Iranian rials** (`IRR`), and all APIs, events and logs stay in English ([ADR-0011](docs/adr/0011-persian-ui-and-localization-boundaries.md)). The Phase 1 design that refines this overview lives in [`docs/architecture/`](docs/architecture/README.md); its table of changes from this roadmap is in [docs/architecture/README.md](docs/architecture/README.md#changes-from-the-roadmap).
+
 ### 2.2 Container diagram (target)
 
 ```mermaid
@@ -119,7 +121,7 @@ sequenceDiagram
     participant Q as RabbitMQ
     participant N as Notification Svc
 
-    C->>G: POST /api/orders (JWT, Idempotency-Key)
+    C->>G: POST /api/orders (JWT, Idempotency-Key, items, address, test card)
     G->>O: forward (JWT verified)
     O->>P: gRPC GetBooks(ids) — current prices
     O->>O: INSERT order (PENDING) + items
@@ -128,7 +130,7 @@ sequenceDiagram
         O->>O: status = REJECTED
         O-->>C: 409 Conflict
     end
-    O->>Pay: gRPC ProcessPayment(orderId, amount, idempotencyKey)  [timeout + retry + circuit breaker]
+    O->>Pay: gRPC ProcessPayment(orderId, userId, amount, cardNumber, idempotencyKey)  [timeout + retry + circuit breaker]
     alt payment success
         O->>P: gRPC CommitStock(orderId)
         O->>O: status = CONFIRMED + outbox(order.confirmed) in ONE transaction
@@ -219,9 +221,9 @@ Ports: HTTP `40xx`, gRPC `50xx`. All services expose `GET /health/live`, `GET /h
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| POST | `/auth/register` | public | validates, argon2id hash, publishes `user.registered` |
+| POST | `/auth/register` | public | validates, argon2id hash, publishes `user.registered`, returns tokens (auto-login) |
 | POST | `/auth/login` | public | access + refresh token; rate-limited |
-| POST | `/auth/refresh` | refresh token | issues new access token |
+| POST | `/auth/refresh` | refresh token | new token pair; the refresh token is rotated |
 | POST | `/auth/logout` | user | revokes refresh token |
 | GET / PATCH | `/users/me` | user | profile management |
 | PUT | `/users/me/password` | user | requires current password; revokes refresh tokens |
@@ -229,7 +231,7 @@ Ports: HTTP `40xx`, gRPC `50xx`. All services expose `GET /health/live`, `GET /h
 | GET | `/admin/users` | admin | paginated list |
 | PATCH | `/admin/users/:id/role` | admin | promote/demote |
 
-**Schema:** `users(id uuid pk, email citext unique, password_hash, full_name, phone, role, created_at, updated_at)`, `addresses(id, user_id fk, line1, line2, city, postal_code, country, is_default)`, `refresh_tokens(id, user_id fk, token_hash, expires_at, revoked_at)`.
+**Schema:** `users(id uuid pk, email citext unique, password_hash, full_name, phone, role, created_at, updated_at)`, `addresses(id, user_id fk, recipient_name, phone, province, city, line1, line2, postal_code, country, is_default)`, `refresh_tokens(id, user_id fk, token_hash, expires_at, revoked_at)`. Iranian formats: mobile `+989xxxxxxxxx`, 10-digit postal code, country default `IR`. Contract: [user.yaml](docs/api/openapi/user.yaml), details: [postgres.md](docs/database/postgres.md#user_db).
 
 ### 4.2 Product Service (Books) — NestJS · MongoDB `product_db` · Redis · `:4002` / gRPC `:5002`
 
@@ -240,18 +242,19 @@ Ports: HTTP `40xx`, gRPC `50xx`. All services expose `GET /health/live`, `GET /h
 | GET | `/books` | public | `q` (full-text), `category`, `author`, `minPrice`, `maxPrice`, `inStock`, `sort`, `page`, `limit` |
 | GET | `/books/:id` | public | cached |
 | POST | `/books` | admin | create |
-| PUT / PATCH | `/books/:id` | admin | update (invalidates cache) |
+| PATCH | `/books/:id` | admin | update (invalidates cache) |
 | DELETE | `/books/:id` | admin | soft delete |
-| PATCH | `/books/:id/stock` | admin | adjust inventory |
-| GET | `/categories` | public | |
+| PATCH | `/books/:id/stock` | admin | `{ delta, reason? }`, atomic; 409 if it would go negative |
+| GET | `/categories` | public | seeded list, Persian names, book counts |
 
-**gRPC `product.v1.ProductService`:** `GetBooks(ids)`, `ReserveStock(order_id, items)`, `CommitStock(order_id)`, `ReleaseStock(order_id)` — all **idempotent by `order_id`**.
+**gRPC `product.v1.ProductService`:** `GetBooks(ids)`, `ReserveStock(order_id, items)`, `CommitStock(order_id)`, `ReleaseStock(order_id)` — all **idempotent by `order_id`**. `ReserveStock` on a released reservation reserves again (payment retry); `ReleaseStock` on a committed one returns the copies (cancel after payment). Reservations expire after 5 minutes. Contract: [product.proto](proto/product/v1/product.proto).
 
 **Stock without multi-document transactions:** each item is reserved with an atomic conditional update (`findOneAndUpdate({_id, 'stock.available': {$gte: qty}}, {$inc: {...}})`). If any item fails, the items already reserved in that call are released (local compensation). A `reservations` document per order makes the calls idempotent. A scheduled sweeper (every minute) releases reservations past `expiresAt` — safety net if Order never commits/releases. This keeps MongoDB single-node (no replica set needed).
 
 **Schema:**
-`books { _id, isbn (unique), openLibraryId, title, slug (unique), authors[], description, categories[], publisher, publishedYear, language, pages, price{amountMinor, currency}, stock{available, reserved}, coverUrl, deletedAt, createdAt, updatedAt }` — text index on `title, authors, description`; indexes for filters.
-`reservations { _id: orderId, items[{bookId, qty}], status: RESERVED|COMMITTED|RELEASED, expiresAt }`.
+`books { _id, isbn (unique), openLibraryId, title, slug (unique), authors[], description, categories[] (slugs), publisher, publishedYear, language, pages, price{amountMinor, currency}, stock{available, reserved}, coverUrl, deletedAt, createdAt, updatedAt }` — text index on `title, authors, description`; indexes for filters.
+`categories { _id: slug, name (Persian), sortOrder }` (small seeded list).
+`reservations { _id: orderId, items[{bookId, qty}], status: RESERVED|COMMITTED|RELEASED, expiresAt }`. Details: [mongodb.md](docs/database/mongodb.md#product_db).
 
 ### 4.3 Order Service — NestJS · PostgreSQL `order_db` · `:4003`
 
@@ -261,21 +264,21 @@ Ports: HTTP `40xx`, gRPC `50xx`. All services expose `GET /health/live`, `GET /h
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| POST | `/orders` | user | header `Idempotency-Key`; runs saga |
+| POST | `/orders` | user | header `Idempotency-Key`; body: items, inline shipping address, test card number; runs saga |
 | GET | `/orders` | user | my orders, paginated |
 | GET | `/orders/:id` | owner/admin | includes status history (tracking) |
-| POST | `/orders/:id/pay` | owner | retry a `PAYMENT_FAILED` order |
-| POST | `/orders/:id/cancel` | owner/admin | releases stock / refunds |
+| POST | `/orders/:id/pay` | owner | retry a `PAYMENT_FAILED` order with a card number |
+| POST | `/orders/:id/cancel` | owner/admin | from `PAYMENT_FAILED` or `CONFIRMED`; releases stock / refunds |
 | GET | `/admin/orders` | admin | filter by status |
 | PATCH | `/admin/orders/:id/status` | admin | SHIPPED / DELIVERED (validated transitions) |
 
-**Schema:** `orders(id, user_id, customer_email, customer_phone, status, total_minor, currency, shipping_address jsonb, idempotency_key, unique(user_id, idempotency_key), payment_id, created_at, updated_at, version)`, `order_items(id, order_id fk, book_id, title_snapshot, unit_price_minor, qty)`, `order_status_history(id, order_id, from_status, to_status, reason, at)`, `outbox_events(id uuid, aggregate_id, type, payload jsonb, created_at, published_at, attempts)`.
+**Schema:** `orders(id, user_id, customer_email, customer_name, customer_phone, status, total_minor, currency, shipping_address jsonb, idempotency_key, request_hash, unique(user_id, idempotency_key), payment_id, payment_status, payment_failure_code, payment_attempts, created_at, updated_at, version)`, `order_items(id, order_id fk, book_id, title_snapshot, unit_price_minor, qty)`, `order_status_history(id, order_id, from_status, to_status, reason, at)`, `outbox_events(id uuid, aggregate_id, type, payload jsonb, created_at, published_at, attempts)`. The card number is never stored. Contract (incl. status machine): [order.yaml](docs/api/openapi/order.yaml), details: [postgres.md](docs/database/postgres.md#order_db).
 
 ### 4.4 Payment Service — Go · PostgreSQL `payment_db` · `:4004` / gRPC `:5004`
 
 **Responsibilities:** simulate payment processing, success/failure responses, **error simulation**, idempotency, refunds, audit trail.
 
-**gRPC `payment.v1.PaymentService`:** `ProcessPayment(order_id, amount, currency, method, idempotency_key)`, `RefundPayment(payment_id)`, `GetPayment(id)`.
+**gRPC `payment.v1.PaymentService`:** `ProcessPayment(order_id, user_id, amount, method, card_number, idempotency_key)`, `RefundPayment(payment_id, reason)`, `GetPayment(id)`. Idempotency key = `<orderId>:<attempt>`; statuses `PROCESSING | SUCCEEDED | DECLINED | FAILED | REFUNDED` (a technical `FAILED` may be retried with the same key). Contract: [payment.proto](proto/payment/v1/payment.proto).
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
@@ -285,15 +288,15 @@ Ports: HTTP `40xx`, gRPC `50xx`. All services expose `GET /health/live`, `GET /h
 
 **Error simulation (runtime + env configurable):**
 
-- Magic test card numbers → `success`, `card_declined`, `insufficient_funds`, `processing_error`, `timeout` (only last4 stored, never full numbers).
+- Magic test card numbers → `success`, `card_declined`, `insufficient_funds`, `processing_error`, `timeout` (only last4 stored, never full numbers). The final table is in [docs/api/README.md](docs/api/README.md#test-payments).
 - Global `failureRate` (0–1), `latencyMs` + jitter, `mode` (`normal | always_fail | timeout | flaky | down`) → drives the circuit-breaker demo.
 - **Business failures** (declined → `FAILED_PRECONDITION`, don't retry) vs **technical failures** (`UNAVAILABLE` / `DEADLINE_EXCEEDED` → retry).
 
-**Schema:** `payments(id, order_id, idempotency_key unique, amount_minor, currency, status, method, card_last4, failure_code, failure_reason, created_at, updated_at)`, `payment_events(id, payment_id, type, data jsonb, at)` (append-only ledger), `simulation_config(single row)`.
+**Schema:** `payments(id, order_id, user_id, idempotency_key unique, request_hash, amount_minor, currency, status, method, card_last4, failure_code, failure_reason, created_at, updated_at, refunded_at)`, `payment_events(id, payment_id, type, data jsonb, at)` (append-only ledger), `simulation_config(single row)`.
 
 ### 4.5 Notification Service — NestJS · MongoDB `notification_db` · `:4005`
 
-**Responsibilities:** consume events, render templates, send email (SMTP: Mailpit locally, email provider in cloud) and SMS (mock adapter), idempotent processing, retry & DLQ, notification history.
+**Responsibilities:** consume events, render **Persian** templates (RTL HTML emails, Jalali dates, Toman), send email (SMTP: Mailpit locally, email provider in cloud) and SMS (mock adapter, only for `order.confirmed` and `order.shipped`), idempotent processing, retry & DLQ, notification history.
 
 **Consumes:** `user.registered` (welcome), `order.confirmed` (order placed — the brief's core requirement), `order.payment_failed`, `order.shipped`, `order.delivered`, `order.cancelled`.
 
@@ -301,13 +304,15 @@ Ports: HTTP `40xx`, gRPC `50xx`. All services expose `GET /health/live`, `GET /h
 |---|---|---|---|
 | GET | `/notifications/me` | user | my notification history |
 | GET | `/admin/notifications` | admin | filter by status/channel |
-| POST | `/admin/notifications/:id/resend` | admin | manual retry |
+| POST | `/admin/notifications/:id/resend` | admin | manual retry of a `FAILED` notification |
 
-**Schema:** `notifications { _id, eventId, eventType, userId, channel (email|sms), recipient, template, subject, status (SENT|FAILED|RETRYING), attempts, error, sentAt, createdAt }` (unique `(eventId, channel)`, TTL index on `createdAt`).
+**Schema:** `notifications { _id, eventId, eventType, userId, orderId, channel (email|sms), recipient, template, subject, status (SENT|FAILED|RETRYING), attempts, error, sentAt, createdAt }` (unique `(eventId, channel)`, TTL index on `createdAt`, 90 days).
 
 ### 4.6 Web — Next.js · `:3000`
 
 Pages: home/featured, catalog with search & filters, book detail, cart (client state), checkout (address + test-card picker), order list & tracking timeline, profile & addresses, notifications; admin: books CRUD + stock, orders status, **payment simulator switch** (for the live demo).
+
+The UI is **Persian and right-to-left**; dates use the Jalali calendar (Asia/Tehran), prices are shown in Toman with Persian digits, and API errors are shown by mapping the problem `type` and field error `code` to Persian messages ([ADR-0011](docs/adr/0011-persian-ui-and-localization-boundaries.md)).
 
 ---
 
@@ -328,7 +333,7 @@ Pages: home/featured, catalog with search & filters, book detail, cart (client s
 
 - Exchange `bookshop.events` (topic, durable). Routing keys = event types.
 - Queue `notification.q` bound to `order.*` and `user.registered`.
-- **One retry queue** `notification.retry` (message TTL 30 s, dead-letters back to `notification.q`); after **5 attempts** → `notification.dlq`.
+- **One retry queue** `notification.retry` (message TTL 30 s, dead-letters back to `notification.q`); after **5 attempts** → `notification.dlq`. Unparseable messages are rejected straight to the DLQ.
 - Envelope (CloudEvents-style): `{ id, type, source, time, correlationId, data }`, documented in `docs/api/asyncapi.yaml`.
 - Guarantee: **at-least-once** (outbox + manual ack) + **idempotent consumer** (unique `(eventId, channel)`) ⇒ each email sent once.
 
@@ -549,15 +554,15 @@ explaining monorepos, Git/PR workflow, and Docker Compose in plain language.
 
 **Tasks**
 
-- [ ] `docs/architecture/`: C4 Level 1 (context) + Level 2 (containers) in Mermaid; deployment views (Minikube & cloud); sequence diagrams: register/login, browse/search, checkout success, checkout payment failure, circuit breaker open, notification retry/DLQ. PNG/SVG exports via mermaid-cli.
-- [ ] `docs/architecture/services.md`: responsibilities, owned data, published/consumed events, dependencies per service.
-- [ ] `docs/api/openapi/{user,product,order,payment,notification}.yaml` — OpenAPI 3.1 design specs (schemas, examples, `problem+json` errors, bearer JWT, pagination). Lint with Redocly.
-- [ ] `proto/product/v1/product.proto`, `proto/payment/v1/payment.proto`; `buf.yaml`, `buf.gen.yaml` (ts-proto + Go targets); `buf lint` passing.
-- [ ] `docs/api/asyncapi.yaml` — events, envelope, routing keys, queues, retry/DLQ.
-- [ ] `docs/database/`: ER diagrams (Mermaid `erDiagram`) for the 3 Postgres DBs; document schemas + indexes for the 2 Mongo DBs; **justification per DB choice** (SQL vs NoSQL) and the shared-server/separate-DB decision.
-- [ ] ADRs: `0004-database-per-service` (logical separation on shared servers), `0005-grpc-for-internal-sync`, `0006-rabbitmq-over-kafka`, `0007-kong-gateway`, `0008-saga-orchestration-and-outbox`, `0009-jwt-rs256`, `0010-design-first-then-code-first-openapi`.
-- [ ] Swagger UI container in compose showing all 5 specs (`http://localhost:8081`).
-- [ ] CI: OpenAPI/AsyncAPI lint, `buf lint`, `buf breaking` against `main`.
+- [x] `docs/architecture/`: C4 Level 1 (context) + Level 2 (containers) in Mermaid; deployment views (Minikube & cloud); sequence diagrams: register/login, browse/search, checkout success, checkout payment failure, circuit breaker open, notification retry/DLQ. PNG/SVG exports via mermaid-cli.
+- [x] `docs/architecture/services.md`: responsibilities, owned data, published/consumed events, dependencies per service.
+- [x] `docs/api/openapi/{user,product,order,payment,notification}.yaml` — OpenAPI 3.1 design specs (schemas, examples, `problem+json` errors, bearer JWT, pagination). Lint with Redocly.
+- [x] `proto/product/v1/product.proto`, `proto/payment/v1/payment.proto`; `buf.yaml`, `proto/buf.gen.{order,product,payment}.yaml` (ts-proto + Go targets, one per consumer); `buf lint` passing.
+- [x] `docs/api/asyncapi.yaml` — events, envelope, routing keys, queues, retry/DLQ.
+- [x] `docs/database/`: ER diagrams (Mermaid `erDiagram`) for the 3 Postgres DBs; document schemas + indexes for the 2 Mongo DBs; **justification per DB choice** (SQL vs NoSQL) and the shared-server/separate-DB decision.
+- [x] ADRs: `0004-database-per-service` (logical separation on shared servers), `0005-grpc-for-internal-sync`, `0006-rabbitmq-over-kafka`, `0007-kong-gateway`, `0008-saga-orchestration-and-outbox`, `0009-jwt-rs256`, `0010-design-first-then-code-first-openapi`, plus `0011-persian-ui-and-localization-boundaries` (added in Phase 1).
+- [x] Swagger UI container in compose showing all 5 specs (`http://localhost:8081`).
+- [x] CI: OpenAPI/AsyncAPI lint, `buf lint`, `buf breaking` against `main` (`.github/workflows/contracts.yml`).
 - [ ] Tag `v0.1.0-design` (freezes the Part 1 design).
 
 **DoD:** specs lint clean; Swagger UI shows 5 services; diagrams render on GitHub; every Part 1 bullet maps to a file.
@@ -868,7 +873,7 @@ admin pages.
 
 **9b — Cloud (primary public deployment)**
 
-- [ ] Choose the provider with a short ADR (`0011-cloud-provider`): compare Oracle Cloud Always Free (OKE + free ARM nodes, $0, card verification, regional capacity limits) vs DigitalOcean DOKS (GitHub Student Pack credit) vs others **at that time**; criteria: $0 for the demo period, enough CPU/RAM for the stack without the monitoring stack, ARM vs x86, setup effort.
+- [ ] Choose the provider with a short ADR (`0012-cloud-provider`): compare Oracle Cloud Always Free (OKE + free ARM nodes, $0, card verification, regional capacity limits) vs DigitalOcean DOKS (GitHub Student Pack credit) vs others **at that time**; criteria: $0 for the demo period, enough CPU/RAM for the stack without the monitoring stack, ARM vs x86, setup effort.
 - [ ] Provision the cluster (documented step by step in `docs/runbooks/cloud.md`; IaC optional).
 - [ ] `overlays/cloud`: provider storage class, LoadBalancer for Kong, cert-manager + Let's Encrypt TLS, hostname (free domain or `sslip.io`/`nip.io`), tighter resources, real email provider SMTP secret (free tier, chosen here), no Mailpit.
 - [ ] Multi-arch images confirmed (if ARM nodes).
@@ -1103,6 +1108,10 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 | Repo & AI | Private repo shared with instructor; ROADMAP.md and CLAUDE.md committed; AI use disclosed |
 | Team size | 3 members, approved by the instructor |
 | Learning notes | English, in gitignored `team-learning/` |
+| Website language (2026-12-14) | Persian, right-to-left; Jalali dates (Asia/Tehran); prices shown in Toman. APIs, gRPC, events, logs stay English; clients translate stable error codes ([ADR-0011](docs/adr/0011-persian-ui-and-localization-boundaries.md)) |
+| Currency (2026-12-14) | Iranian rial only (`IRR`); `amountMinor` holds whole rials; Iranian phone/postal formats |
+| Test payments (2026-12-14) | Checkout sends the test card number; Order passes it to Payment over gRPC and never stores it; Payment stores last 4 only |
+| gRPC stubs (2026-12-14) | Generated per consumer service and committed (no buf needed by teammates or Docker builds) |
 
 ---
 
@@ -1113,7 +1122,7 @@ Rows are in execution order.
 | Phase | Title | Owner | Status | PR / Tag |
 |---|---|---|---|---|
 | 0 | Foundation | Hossein | ✅ infra healthy, DB isolation 38/38, CI green (open: `main` protection needs GitHub Pro; add instructor) | #1 |
-| 1 | Design & Contracts | Hossein | ⬜ | `v0.1.0-design` |
+| 1 | Design & Contracts | Hossein | 🟨 specs/protos lint clean, Swagger UI shows 5 specs, 15 diagrams exported; tag after review | #3 · `v0.1.0-design` (pending) |
 | 2 | User Service | Hossein | ⬜ | |
 | 3 | Product Service | Hossein | ⬜ | |
 | 4 | Payment Service core (Go) | Hossein | ⬜ | |
