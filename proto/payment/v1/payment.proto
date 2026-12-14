@@ -1,0 +1,162 @@
+// Payment Service internal gRPC API (server: payment-service :5004, written in Go;
+// client: order-service, written in TypeScript). Payments are simulated: no money moves.
+//
+// The card number decides the outcome (test cards in docs/api/README.md); the admin
+// simulation mode can override it (docs/api/openapi/payment.yaml). Payment Service stores
+// only the last 4 digits and never logs the card number.
+//
+// Errors (see CLAUDE.md "Errors"):
+//   Business failures — final, never retried by Order:
+//     FAILED_PRECONDITION  card declined / insufficient funds / payment not refundable
+//     INVALID_ARGUMENT     malformed request, invalid card number, idempotency key reused
+//                          with a different order or amount
+//     NOT_FOUND            unknown payment_id
+//   Technical failures — Order retries (max 3 attempts, exponential backoff + jitter)
+//   with the SAME idempotency_key, then its circuit breaker may open:
+//     UNAVAILABLE          simulated processing error, "down"/"flaky" mode, or a duplicate
+//                          request that is still being processed
+//     DEADLINE_EXCEEDED    seen by the client when the payment takes longer than its 2 s deadline
+//   Business errors carry machine-readable details in trailing metadata:
+//     "error-reason"  "card_declined", "insufficient_funds", "invalid_card",
+//                     "idempotency_key_reuse", "payment_not_refundable"
+//     "payment-id"    the stored payment (declines are stored too)
+syntax = "proto3";
+
+package payment.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "bookshop/payment-service/internal/gen/payment/v1;paymentv1";
+
+// PaymentService processes and refunds simulated card payments.
+service PaymentService {
+  // ProcessPayment charges the card for an order.
+  //
+  // Idempotent by idempotency_key (Order sends "<order_id>:<attempt>", where attempt
+  // counts the customer's payment attempts for that order):
+  //   SUCCEEDED / DECLINED / REFUNDED -> the stored result is returned again (no new charge;
+  //                                      a decline is returned again as the same error)
+  //   FAILED (technical)               -> processed again (that is what a retry is for)
+  //   PROCESSING (concurrent duplicate) -> UNAVAILABLE, so the client retries a moment later
+  // Same key with a different order_id or amount -> INVALID_ARGUMENT, "idempotency_key_reuse".
+  //
+  // Success returns the payment with status PAYMENT_STATUS_SUCCEEDED.
+  rpc ProcessPayment(ProcessPaymentRequest) returns (ProcessPaymentResponse);
+
+  // RefundPayment fully refunds a succeeded payment (used when a confirmed order is cancelled).
+  // Idempotent: an already refunded payment is returned unchanged.
+  // Any other status -> FAILED_PRECONDITION, "payment_not_refundable".
+  rpc RefundPayment(RefundPaymentRequest) returns (RefundPaymentResponse);
+
+  // GetPayment returns one payment. NOT_FOUND if unknown.
+  rpc GetPayment(GetPaymentRequest) returns (GetPaymentResponse);
+}
+
+// Money is an amount in whole Iranian rials (currency "IRR").
+message Money {
+  // Whole rials, e.g. 9000000. More than zero for payments.
+  int64 amount_minor = 1;
+  // ISO 4217 code. Only "IRR" today.
+  string currency = 2;
+}
+
+// PaymentMethod is how the customer pays. Only simulated cards today.
+enum PaymentMethod {
+  // Not set (rejected with INVALID_ARGUMENT).
+  PAYMENT_METHOD_UNSPECIFIED = 0;
+  // Simulated card payment.
+  PAYMENT_METHOD_CARD = 1;
+}
+
+// PaymentStatus is the life cycle of a payment.
+enum PaymentStatus {
+  // Not set (never sent by the server).
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  // The simulator is running.
+  PAYMENT_STATUS_PROCESSING = 1;
+  // Paid.
+  PAYMENT_STATUS_SUCCEEDED = 2;
+  // Business failure (declined, insufficient funds). Final for this idempotency key.
+  PAYMENT_STATUS_DECLINED = 3;
+  // Technical failure. The same idempotency key may be processed again.
+  PAYMENT_STATUS_FAILED = 4;
+  // Fully refunded.
+  PAYMENT_STATUS_REFUNDED = 5;
+}
+
+// Payment is a stored payment attempt.
+message Payment {
+  // Payment UUID.
+  string payment_id = 1;
+  // Order UUID.
+  string order_id = 2;
+  // Customer UUID (owner, used for REST access checks).
+  string user_id = 3;
+  // Charged amount.
+  Money amount = 4;
+  // Current status.
+  PaymentStatus status = 5;
+  // Payment method.
+  PaymentMethod method = 6;
+  // Last 4 digits of the card.
+  string card_last4 = 7;
+  // Empty on success; otherwise "card_declined", "insufficient_funds",
+  // "processing_error", "timeout" or "simulated_outage".
+  string failure_code = 8;
+  // English explanation of the failure, for logs and admins.
+  string failure_reason = 9;
+  // When the payment was created.
+  google.protobuf.Timestamp created_at = 10;
+  // When the payment last changed.
+  google.protobuf.Timestamp updated_at = 11;
+  // When it was refunded; unset if not refunded.
+  google.protobuf.Timestamp refunded_at = 12;
+}
+
+// ProcessPaymentRequest charges a card for an order.
+message ProcessPaymentRequest {
+  // Order UUID.
+  string order_id = 1;
+  // Customer UUID (from the order).
+  string user_id = 2;
+  // Amount to charge: the order total.
+  Money amount = 3;
+  // Must be PAYMENT_METHOD_CARD.
+  PaymentMethod method = 4;
+  // Test card number: 13–19 digits, Luhn-valid. Never stored (only the last 4) or logged.
+  string card_number = 5;
+  // Unique per payment attempt; Order sends "<order_id>:<attempt>". 1–100 characters.
+  string idempotency_key = 6;
+}
+
+// ProcessPaymentResponse holds the succeeded payment.
+message ProcessPaymentResponse {
+  // The payment, status PAYMENT_STATUS_SUCCEEDED.
+  Payment payment = 1;
+}
+
+// RefundPaymentRequest refunds a payment.
+message RefundPaymentRequest {
+  // Payment UUID.
+  string payment_id = 1;
+  // Why (e.g. "cancelled_by_customer"); stored in the payment ledger.
+  string reason = 2;
+}
+
+// RefundPaymentResponse holds the refunded payment.
+message RefundPaymentResponse {
+  // The payment, status PAYMENT_STATUS_REFUNDED.
+  Payment payment = 1;
+}
+
+// GetPaymentRequest asks for one payment.
+message GetPaymentRequest {
+  // Payment UUID.
+  string payment_id = 1;
+}
+
+// GetPaymentResponse holds the payment.
+message GetPaymentResponse {
+  // The payment.
+  Payment payment = 1;
+}

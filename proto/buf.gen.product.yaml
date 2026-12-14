@@ -1,0 +1,18 @@
+# Stub generation for product-service (TypeScript gRPC server). Run from the repo root: make proto-gen
+# Output is committed in the service (teammates and Docker builds don't need buf).
+# Plugins run locally, pinned by version: Node.js (npx) is enough.
+# clean: true wipes the output folder first, so it must only hold generated files.
+version: v2
+clean: true
+plugins:
+  - local: [npx, --yes, --package=ts-proto@2.25.0, protoc-gen-ts_proto]
+    out: services/product-service/src/generated/proto
+    opt:
+      - nestJs=true
+      - addGrpcMetadata=true
+      - useDate=false
+      - esModuleInterop=true
+inputs:
+  - directory: proto
+    paths:
+      - proto/product/v1

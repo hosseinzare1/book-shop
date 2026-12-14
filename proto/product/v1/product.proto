@@ -1,0 +1,150 @@
+// Product Service internal gRPC API (server: product-service :5002, client: order-service).
+//
+// Order Service, the checkout saga orchestrator, uses it to read current prices and to
+// reserve, commit and release stock. Every stock call is idempotent by order_id, so
+// Order may safely retry on technical errors.
+//
+// Errors (see CLAUDE.md "Errors"):
+//   Business failures — never retried by Order:
+//     INVALID_ARGUMENT     malformed request (bad UUID, quantity < 1, empty items)
+//     FAILED_PRECONDITION  the request is valid but cannot be done now (out of stock, ...)
+//     NOT_FOUND            unknown order_id for CommitStock
+//   Technical failures — Order retries with backoff (same order_id):
+//     UNAVAILABLE, DEADLINE_EXCEEDED
+//   Business errors carry machine-readable details in trailing metadata:
+//     "error-reason"  e.g. "out_of_stock", "book_unavailable", "reservation_released"
+//     "book-id"       the book that caused it (when there is one)
+//     "available"     copies available for that book (out_of_stock only)
+syntax = "proto3";
+
+package product.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// ProductService gives Order Service prices and stock reservations.
+service ProductService {
+  // GetBooks returns the current title, price and availability of the given books.
+  // Unknown and soft-deleted books are left out of the response; Order treats a
+  // missing book as "book_unavailable". Read-only, safe to retry.
+  rpc GetBooks(GetBooksRequest) returns (GetBooksResponse);
+
+  // ReserveStock holds copies for an order: available -= qty, reserved += qty, per item,
+  // each with an atomic conditional update. All items or none: if one item fails, the
+  // items already reserved in this call are released again.
+  //
+  // Idempotent by order_id:
+  //   no reservation yet       -> reserve, status RESERVED
+  //   RESERVED                 -> no change, returns the existing reservation
+  //   RELEASED (earlier failed payment) -> reserve again (payment retry), status RESERVED
+  //   COMMITTED                -> FAILED_PRECONDITION, error-reason "reservation_committed"
+  // Not enough copies -> FAILED_PRECONDITION, error-reason "out_of_stock" (+ book-id, available).
+  // Unknown or deleted book -> FAILED_PRECONDITION, error-reason "book_unavailable" (+ book-id).
+  //
+  // A reservation expires after 5 minutes; a sweeper releases expired reservations,
+  // in case Order never commits or releases (safety net).
+  rpc ReserveStock(ReserveStockRequest) returns (ReserveStockResponse);
+
+  // CommitStock makes a reservation final after a successful payment: reserved -= qty.
+  // Idempotent: COMMITTED -> OK, no change.
+  // NOT_FOUND if the order has no reservation.
+  // FAILED_PRECONDITION, error-reason "reservation_released", if it was already released
+  // (e.g. it expired); Order then refunds the payment and cancels the order.
+  rpc CommitStock(CommitStockRequest) returns (CommitStockResponse);
+
+  // ReleaseStock gives the copies back. Used as saga compensation after a failed payment
+  // (RESERVED: reserved -= qty, available += qty) and when a confirmed order is cancelled
+  // (COMMITTED: available += qty). Idempotent: RELEASED or no reservation -> OK, no change.
+  rpc ReleaseStock(ReleaseStockRequest) returns (ReleaseStockResponse);
+}
+
+// Money is an amount in whole Iranian rials (currency "IRR").
+message Money {
+  // Whole rials, e.g. 4500000. Never negative.
+  int64 amount_minor = 1;
+  // ISO 4217 code. Only "IRR" today.
+  string currency = 2;
+}
+
+// BookInfo is the part of a book that Order Service needs for checkout.
+message BookInfo {
+  // Book UUID.
+  string book_id = 1;
+  // Current title; Order stores it as a snapshot in the order item.
+  string title = 2;
+  // Current price of one copy.
+  Money price = 3;
+  // Copies available right now (informational; ReserveStock is the real check).
+  int32 available = 4;
+}
+
+// GetBooksRequest lists the books in the cart.
+message GetBooksRequest {
+  // 1–20 distinct book UUIDs.
+  repeated string book_ids = 1;
+}
+
+// GetBooksResponse holds the books that exist and are not deleted.
+message GetBooksResponse {
+  // Found books, in no particular order.
+  repeated BookInfo books = 1;
+}
+
+// StockItem is one line of a reservation.
+message StockItem {
+  // Book UUID.
+  string book_id = 1;
+  // Copies, 1–10.
+  int32 quantity = 2;
+}
+
+// ReservationStatus is the life cycle of a reservation.
+enum ReservationStatus {
+  // Not set (never sent by the server).
+  RESERVATION_STATUS_UNSPECIFIED = 0;
+  // Copies are held for the order.
+  RESERVATION_STATUS_RESERVED = 1;
+  // The order was paid; the copies are sold.
+  RESERVATION_STATUS_COMMITTED = 2;
+  // The copies went back to available stock.
+  RESERVATION_STATUS_RELEASED = 3;
+}
+
+// ReserveStockRequest reserves all items of an order.
+message ReserveStockRequest {
+  // Order UUID; the idempotency key of all stock calls.
+  string order_id = 1;
+  // 1–20 items, each book at most once.
+  repeated StockItem items = 2;
+}
+
+// ReserveStockResponse describes the reservation.
+message ReserveStockResponse {
+  // Always RESERVATION_STATUS_RESERVED on success.
+  ReservationStatus status = 1;
+  // When the sweeper will release the reservation if it is not committed.
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+// CommitStockRequest commits an order's reservation.
+message CommitStockRequest {
+  // Order UUID.
+  string order_id = 1;
+}
+
+// CommitStockResponse is returned when the reservation is committed.
+message CommitStockResponse {
+  // Always RESERVATION_STATUS_COMMITTED on success.
+  ReservationStatus status = 1;
+}
+
+// ReleaseStockRequest releases an order's reservation.
+message ReleaseStockRequest {
+  // Order UUID.
+  string order_id = 1;
+}
+
+// ReleaseStockResponse is returned when the copies are back in stock (or there was nothing to release).
+message ReleaseStockResponse {
+  // RESERVATION_STATUS_RELEASED, or UNSPECIFIED if the order had no reservation.
+  ReservationStatus status = 1;
+}
