@@ -15,6 +15,23 @@ All external sources, tools, data and AI assistance used in BookShop. Updated in
 - CloudEvents specification (event envelope): <https://cloudevents.io/>
 - OpenAPI Specification 3.1: <https://spec.openapis.org/oas/v3.1.0>
 - M. Nygard, "Documenting Architecture Decisions" (2011): <https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions>
+- AsyncAPI Specification 3.1 (event contract): <https://www.asyncapi.com/docs/reference/specification/v3.1.0>
+- Protocol Buffers (proto3) and gRPC status codes: <https://protobuf.dev/programming-guides/proto3/>, <https://grpc.io/docs/guides/status-codes/>
+- IETF draft *The Idempotency-Key HTTP Header Field* (replay, 409/422 semantics): <https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/>
+- RFC 9110 *HTTP Semantics* (status codes, `Retry-After`): <https://www.rfc-editor.org/rfc/rfc9110>
+- RFC 7519 *JSON Web Token* and RFC 7518 (RS256): <https://www.rfc-editor.org/rfc/rfc7519>, <https://www.rfc-editor.org/rfc/rfc7518>
+- ITU-T E.164 (phone number format); ISO 4217 (`IRR`); ISO 3166-1 (`IR`); ISO 639-1 (language codes); ISBN-13 (ISO 2108)
+- Unicode CLDR, Persian (`fa`) locale data — digits, Solar Hijri calendar, number formats: <https://cldr.unicode.org/>
+- Luhn algorithm (ISO/IEC 7812-1), used to validate test card numbers
+
+## Architecture patterns and references (Phase 1)
+
+- S. Brown, *The C4 model for visualising software architecture*: <https://c4model.com/>
+- C. Richardson, *Microservices patterns*: Database per service, Saga, Transactional outbox, API gateway, Circuit breaker, Idempotent consumer — <https://microservices.io/patterns/>
+- OWASP Password Storage Cheat Sheet (argon2id): <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>
+- RabbitMQ docs: dead-lettering and message TTL (retry queue design): <https://www.rabbitmq.com/docs/dlx>, <https://www.rabbitmq.com/docs/ttl>
+- MongoDB docs: text indexes, TTL indexes, atomic single-document updates: <https://www.mongodb.com/docs/manual/indexes/>
+- Stripe test card numbers (the convention our simulator's magic cards follow): <https://docs.stripe.com/testing>
 
 ## Tools and infrastructure (Phase 0)
 
@@ -31,6 +48,18 @@ All external sources, tools, data and AI assistance used in BookShop. Updated in
 | markdownlint-cli2, yamllint | docs/config linting | <https://github.com/DavidAnson/markdownlint-cli2>, <https://yamllint.readthedocs.io/> |
 | gitleaks | secret scanning | <https://github.com/gitleaks/gitleaks> |
 | GitHub Actions, Dependabot | CI, dependency updates | <https://docs.github.com/actions> |
+
+## Tools (Phase 1)
+
+| Tool | Use | Link |
+|---|---|---|
+| Redocly CLI | OpenAPI lint | <https://redocly.com/docs/cli/> |
+| AsyncAPI CLI | AsyncAPI validation | <https://www.asyncapi.com/tools/cli> |
+| Buf | protobuf lint, format, breaking-change check, code generation | <https://buf.build/docs/> |
+| ts-proto | TypeScript (NestJS) gRPC stubs | <https://github.com/stephenh/ts-proto> |
+| protoc-gen-go, protoc-gen-go-grpc | Go gRPC stubs | <https://pkg.go.dev/google.golang.org/protobuf>, <https://pkg.go.dev/google.golang.org/grpc/cmd/protoc-gen-go-grpc> |
+| Mermaid, mermaid-cli | diagrams in Markdown, SVG/PNG export | <https://mermaid.js.org/>, <https://github.com/mermaid-js/mermaid-cli> |
+| Swagger UI | interactive API docs | <https://swagger.io/tools/swagger-ui/> |
 
 Frameworks and libraries added in later phases (NestJS, Go libraries, Kong, Kubernetes tooling, Prometheus/Grafana, k6, …) are listed here when they are introduced. Versions: [ADR-0002](adr/0002-tech-stack.md).
 
@@ -51,3 +80,4 @@ The university allows AI-assisted development for this assignment. We disclose i
 | Phase | AI-assisted work |
 |---|---|
 | 0 | Repository skeleton, Docker Compose infrastructure and DB isolation checks, tooling config, CI, ADR drafts, README/runbook/CLAUDE.md drafts, version research |
+| 1 | Drafts of the OpenAPI, AsyncAPI and proto contracts, Mermaid diagrams, database design and ADRs 0004–0011 from the lead's decisions (currency, Persian UI, card flow, stub generation); lint/render tooling, Swagger UI, CI workflow; running every check |

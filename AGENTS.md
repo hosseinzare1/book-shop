@@ -1,6 +1,6 @@
 # AGENTS.md — rules for AI coding agents (Cursor and others)
 
-This repository is **BookShop**, a microservices online book shop for an MSc *Scalable Systems* assignment. Claude Code sessions read `CLAUDE.md`. Other agents (Parisa and Mahdieh use Cursor) read this file. **The conventions in [`CLAUDE.md`](CLAUDE.md) apply to you too.** Read it before changing anything: naming, error format (`application/problem+json`), money in minor units, UUIDs, UTC timestamps, logging, health/metrics endpoints, commit rules.
+This repository is **BookShop**, a microservices online book shop for an MSc *Scalable Systems* assignment. Claude Code sessions read `CLAUDE.md`. Other agents (Parisa and Mahdieh use Cursor) read this file. **The conventions in [`CLAUDE.md`](CLAUDE.md) apply to you too.** Read it before changing anything: naming, error format (`application/problem+json` with stable error codes), money in whole Iranian rials (`IRR`), UUIDs, UTC timestamps, logging, health/metrics endpoints, commit rules. The website is **Persian and right-to-left**, but code, APIs, logs and commit messages stay in English. API conventions and the error-code catalogue: [`docs/api/README.md`](docs/api/README.md).
 
 ## Who you are working for
 

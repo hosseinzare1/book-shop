@@ -17,9 +17,9 @@ BookShop is an online book shop built as microservices for the MSc course *Scala
 | notification-service | NestJS + Mongoose | Mongo `notification_db` | 4005 | — |
 | web | Next.js App Router | — | 3000 | — |
 
-Local infra ports (bound to `127.0.0.1`): Postgres 5432, Mongo 27017, Redis 6379, RabbitMQ 5672 (AMQP) / 15672 (UI) / 15692 (metrics), Mailpit 1025 (SMTP) / 8025 (UI). Later: Kong 8000/8001, Swagger UI 8081, Grafana 3001, Prometheus 9090.
+Local infra ports (bound to `127.0.0.1`): Postgres 5432, Mongo 27017, Redis 6379, RabbitMQ 5672 (AMQP) / 15672 (UI) / 15692 (metrics), Mailpit 1025 (SMTP) / 8025 (UI), Swagger UI 8081. Later: Kong 8000/8001, Grafana 3001, Prometheus 9090.
 
-Layout: see [ROADMAP §6](ROADMAP.md#6-repository-layout). TS packages are pnpm workspaces (`apps/*`, `services/*`). Payment is its own Go module. **Services never import each other's code.** They share contracts only (`proto/`, `docs/api/`).
+Layout: see [ROADMAP §6](ROADMAP.md#6-repository-layout). Contracts (Phase 1): REST [`docs/api/openapi/`](docs/api/openapi/) + conventions and error catalogue in [`docs/api/README.md`](docs/api/README.md), gRPC [`proto/`](proto/), events [`docs/api/asyncapi.yaml`](docs/api/asyncapi.yaml), design in [`docs/architecture/`](docs/architecture/README.md) and [`docs/database/`](docs/database/README.md). TS packages are pnpm workspaces (`apps/*`, `services/*`). Payment is its own Go module. **Services never import each other's code.** They share contracts only (`proto/`, `docs/api/`).
 
 ## Golden rules
 
@@ -54,18 +54,24 @@ Every non-2xx REST response uses `Content-Type: application/problem+json`:
   "detail": "Only 1 copy of 'Dune' is available.",
   "instance": "/orders",
   "requestId": "4b1f…",
-  "errors": [{ "field": "items[0].qty", "message": "must be ≤ 1" }]
+  "errors": [{ "field": "items[0].quantity", "code": "too_large", "message": "must be ≤ 1" }]
 }
 ```
 
-`errors` appears only for validation problems (400/422). Never leak stack traces or SQL. gRPC errors use proper status codes. **Business** failures (`FAILED_PRECONDITION`, `INVALID_ARGUMENT`, `NOT_FOUND`) are never retried. **Technical** failures (`UNAVAILABLE`, `DEADLINE_EXCEEDED`) may be retried.
+`400` = the request could not be read (bad JSON, missing header); `422` = invalid fields, with `errors`. Each field error has a stable `code` (`required`, `invalid_format`, `too_large`, …) and an English `message`. Problem `type` slugs and codes are listed in [`docs/api/README.md`](docs/api/README.md#errors-rfc-9457-problem-details); clients translate them, so never change an existing one. Never leak stack traces or SQL. gRPC errors use proper status codes. **Business** failures (`FAILED_PRECONDITION`, `INVALID_ARGUMENT`, `NOT_FOUND`) are never retried. **Technical** failures (`UNAVAILABLE`, `DEADLINE_EXCEEDED`) may be retried.
 
 ### Data
 
-- **Money:** integer **minor units** plus an ISO 4217 currency, e.g. `{ "amountMinor": 2490, "currency": "EUR" }`. Never floats. Postgres `bigint` (`*_minor` columns) + `char(3)` currency.
+- **Money:** integer amount plus an ISO 4217 currency. The shop uses **Iranian rials only** and `amountMinor` holds **whole rials**, e.g. `{ "amountMinor": 4500000, "currency": "IRR" }`. Never floats. Postgres `bigint` (`*_minor` columns) + `char(3)` currency.
 - **IDs:** UUIDs (lowercase canonical string) for every entity exposed in APIs or events. Prefer UUIDv7 (time-ordered): Postgres 18 `uuidv7()` default, or generated in the app. Mongo documents store the UUID string as `_id`.
 - **Timestamps:** UTC, ISO-8601 with `Z` in APIs/events (`2026-12-08T14:03:00.123Z`). Postgres `timestamptz`. Never local time.
+- **Customer data (Iran):** mobile phones in E.164 (`^\+989\d{9}$`), postal codes 10 digits, `country` default `IR`.
 - Every DB is owned by exactly one service with its own credentials. No cross-service DB access, ever. Ask the owning service through its API, gRPC or events.
+
+### Language and locale ([ADR-0011](docs/adr/0011-persian-ui-and-localization-boundaries.md))
+
+- **English:** code, APIs, gRPC, events, logs, database values, docs.
+- **Persian (RTL):** the website and the emails/SMS only. Dates shown in the **Jalali** calendar (Asia/Tehran), prices in **Toman** (rials ÷ 10), Persian digits. Localization happens only at these edges (web app, Notification templates); events carry data, never display text.
 
 ### Logging (structured JSON: pino / slog)
 
@@ -86,13 +92,16 @@ CloudEvents-style envelope `{ id, type, source, time, correlationId, data }`, do
 
 ```bash
 make up        # creates .env if missing, starts infra, waits for healthchecks
-make verify    # health + per-service DB isolation + Redis auth + RabbitMQ/Mailpit endpoints
+make verify    # health + per-service DB isolation + Redis auth + RabbitMQ/Mailpit/Swagger UI endpoints
+make lint-api  # Redocly (OpenAPI) + AsyncAPI validation (Docker)
+make proto     # buf lint + format check (Docker or local buf); make proto-breaking vs main
+make diagrams  # export Mermaid diagrams in docs/ to SVG + PNG (Docker)
 make help      # all targets (later phases fill in the stubs)
 make clean     # wipe volumes (needed after changing DB init scripts)
 pnpm exec markdownlint-cli2   # docs lint (same as CI)
 ```
 
-UIs: RabbitMQ <http://localhost:15672>, Mailpit <http://localhost:8025>. Credentials are in `.env`.
+UIs: RabbitMQ <http://localhost:15672>, Mailpit <http://localhost:8025>, Swagger UI <http://localhost:8081>. Credentials are in `.env`.
 
 ## Commits and PRs
 

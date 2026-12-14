@@ -1,9 +1,9 @@
 # BookShop — Microservices Online Book Shop
 
 > MSc *Scalable Systems*, practical assignment: design, develop and deploy a microservice-based application.
-> **Status:** Phase 0 (foundation) complete locally. See the [progress tracker](ROADMAP.md#13-progress-tracker).
+> **Status:** Phase 1 (architecture, contracts & data design) in review. See the [progress tracker](ROADMAP.md#13-progress-tracker).
 
-Customers browse and search books, register, order, pay (simulated) and get an email confirmation. Admins manage the catalog, update order status and can make the payment simulator fail on purpose for demos.
+Customers browse and search books, register, order, pay (simulated) and get an email confirmation. Admins manage the catalog, update order status and can make the payment simulator fail on purpose for demos. The website and emails are in **Persian** (right-to-left); prices are in Iranian rials; APIs and code are in English.
 
 ## Architecture
 
@@ -29,7 +29,7 @@ flowchart LR
     PS --- R[(Redis)]
 ```
 
-Full design: [ROADMAP §2–§5](ROADMAP.md#2-system-overview). Decisions: [`docs/adr/`](docs/adr/README.md).
+Full design (Phase 1): [`docs/architecture/`](docs/architecture/README.md) — C4, deployment and sequence diagrams, service catalog. Contracts: [OpenAPI specs](docs/api/openapi/) (browse them in Swagger UI), [gRPC protos](proto/), [AsyncAPI events](docs/api/asyncapi.yaml), [API conventions & error codes](docs/api/README.md). Data: [`docs/database/`](docs/database/README.md). Decisions: [`docs/adr/`](docs/adr/README.md). Plan: [ROADMAP](ROADMAP.md).
 
 ## Tech stack
 
@@ -53,15 +53,17 @@ Prerequisites: Docker Desktop (≥ 8 GB RAM) and Make. Full setup per OS: [`docs
 make up       # creates .env from .env.example and starts the stack
 make verify   # checks every container is healthy and each service's database is isolated
 make help     # all commands
+make lint-api # lint the API specs; make proto lints the gRPC contracts
 make down     # stop (keeps data) — `make clean` also deletes the data
 ```
 
-Right now (Phase 0) the stack contains only infrastructure:
+Right now (Phase 1) the stack contains the infrastructure and the API docs:
 
 | What | URL / port | Login |
 |---|---|---|
 | RabbitMQ management UI | <http://localhost:15672> | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` from `.env` |
 | Mailpit (fake email inbox) | <http://localhost:8025> | — |
+| Swagger UI (API design specs of all 5 services) | <http://localhost:8081> | — |
 | PostgreSQL | `localhost:5432` | one role per service, see `.env` |
 | MongoDB | `localhost:27017` | one user per service, see `.env` |
 | Redis | `localhost:6379` | `REDIS_PASSWORD` |
@@ -74,7 +76,7 @@ Port already in use on your machine? Change the matching `*_PORT` in `.env`.
 |---|---|
 | `apps/web/` | Next.js frontend (Phase 8) |
 | `services/` | `user-`, `product-`, `order-`, `notification-service` (NestJS), `payment-service` (Go) |
-| `proto/` | gRPC contracts (Phase 1) |
+| `proto/` | gRPC contracts (`make proto` to lint) |
 | `docs/` | architecture, ADRs, API specs, database design, reports, runbooks, references |
 | `deploy/` | compose configs, Kubernetes manifests, monitoring |
 | `tests/` | end-to-end and load tests |
