@@ -24,3 +24,6 @@ coverage/
 *.tsbuildinfo
 .pnpm-store/
 *.log
+
+# Local JWT keys (scripts/gen-jwt-keys.sh)
+.secrets/
