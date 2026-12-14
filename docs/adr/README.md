@@ -8,5 +8,13 @@ New ADRs copy [`template.md`](template.md) and take the next number. An accepted
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted | 0 |
 | [0002](0002-tech-stack.md) | Technology stack and pinned versions | Accepted | 0 |
 | [0003](0003-monorepo.md) | One monorepo with independently buildable services | Accepted | 0 |
+| [0004](0004-database-per-service.md) | Give every service its own database on two shared database servers | Accepted | 1 |
+| [0005](0005-grpc-for-internal-sync.md) | Use gRPC for internal synchronous calls | Accepted | 1 |
+| [0006](0006-rabbitmq-over-kafka.md) | Use RabbitMQ for asynchronous events | Accepted | 1 |
+| [0007](0007-kong-gateway.md) | Use Kong (DB-less) as API gateway and Kubernetes ingress | Accepted | 1 |
+| [0008](0008-saga-orchestration-and-outbox.md) | Orchestrate checkout as a saga and publish order events with a transactional outbox | Accepted | 1 |
+| [0009](0009-jwt-rs256.md) | Authenticate with RS256 JWT access tokens and rotating refresh tokens | Accepted | 1 |
+| [0010](0010-design-first-then-code-first-openapi.md) | Write OpenAPI specs design-first in Phase 1, then generate them from code | Accepted | 1 |
+| [0011](0011-persian-ui-and-localization-boundaries.md) | Build a Persian website and keep all contracts in English | Accepted | 1 |
 
-Planned (from [ROADMAP](../../ROADMAP.md)): 0004 database-per-service, 0005 gRPC for internal sync calls, 0006 RabbitMQ over Kafka, 0007 Kong gateway, 0008 saga orchestration + outbox, 0009 JWT RS256, 0010 design-first then code-first OpenAPI (Phase 1); 0011 cloud provider (Phase 9b).
+Planned (from [ROADMAP](../../ROADMAP.md)): 0012 cloud provider (Phase 9b).
