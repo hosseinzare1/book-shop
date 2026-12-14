@@ -1,0 +1,23 @@
+# Redocly CLI config: lints the five OpenAPI design specs (make lint-api, CI "contracts").
+# recommended-strict = Redocly's recommended rules, with every warning treated as an error.
+extends:
+  - recommended-strict
+
+apis:
+  user:
+    root: docs/api/openapi/user.yaml
+  product:
+    root: docs/api/openapi/product.yaml
+  order:
+    root: docs/api/openapi/order.yaml
+  payment:
+    root: docs/api/openapi/payment.yaml
+  notification:
+    root: docs/api/openapi/notification.yaml
+
+rules:
+  # Our servers are intentionally localhost (the gateway and each service's local port).
+  no-server-example.com: 'off'
+
+# Health and metrics endpoints have no 4xx responses on purpose; those few
+# exceptions are listed in .redocly.lint-ignore.yaml.

@@ -68,6 +68,20 @@ Platform choices (gRPC + Buf, RabbitMQ, Kong, cockatiel, Prisma/Mongoose, pgx/sq
 | RabbitMQ | `rabbitmq:4.4.1-management-alpine` | Plugins: `rabbitmq_management`, `rabbitmq_prometheus`. |
 | Mailpit | `axllent/mailpit:v1.34.1` | Local fake SMTP inbox. |
 
+### Contract and docs tooling (added in Phase 1)
+
+Run through Docker by `make lint-api`, `make proto`, `make diagrams` and CI, so nobody installs them (a locally installed `buf` is used if present).
+
+| Tool | Pinned as | Use |
+|---|---|---|
+| Redocly CLI | `redocly/cli:2.92.0` | OpenAPI lint (`redocly.yaml`) |
+| AsyncAPI CLI | `asyncapi/cli:6.3.0` | AsyncAPI validation |
+| buf | `bufbuild/buf:1.76.0`, CI `bufbuild/buf-action@v1.7.0` | proto lint, format, breaking check, codegen |
+| protoc-gen-go / protoc-gen-go-grpc | `v1.36.12` / `v1.6.2` (`go run`) | Go stubs for payment-service |
+| ts-proto | `2.25.0` (`npx`) | TypeScript stubs for order- and product-service |
+| mermaid-cli | `minlag/mermaid-cli:12.0.1` | SVG/PNG diagram exports |
+| Swagger UI | `swaggerapi/swagger-ui:v5.36.0` | API docs on `:8081` (compose) |
+
 ### GitHub Actions (pinned by release tag)
 
 `actions/checkout@v7.0.1`, `actions/setup-node@v7.2.0`, `pnpm/action-setup@v6.1.1`, `DavidAnson/markdownlint-cli2-action@v25.1.0`.
@@ -87,9 +101,9 @@ These were the current releases on 2026-12-08. Each phase pins the exact version
 | RabbitMQ client | `amqplib` | 2.4.3 |
 | Redis client | `ioredis` | 6.1.1 |
 | Email | `nodemailer` | 10.6.4 |
-| gRPC codegen (TS) | `ts-proto` | 2.24.2 |
+| gRPC codegen (TS) | `ts-proto` | 2.25.0 (pinned in Phase 1: `proto/buf.gen.*.yaml`) |
 | Tests (TS) | `jest` / `@playwright/test` | 30.5.2 / 1.65.2 |
-| API docs | `@redocly/cli` / `@asyncapi/cli` / `openapi-typescript` | 2.88.0 / 6.3.1 / 7.13.0 |
+| API docs | `@redocly/cli` / `@asyncapi/cli` / `openapi-typescript` | 2.92.0 / 6.3.0 (Docker images, pinned in Phase 1) / 7.13.0 |
 | Go HTTP | `go-chi/chi/v5` + `danielgtaylor/huma/v2` | v5.5.0 + v2.41.0 |
 | Go DB | `jackc/pgx/v5`, `sqlc`, `pressly/goose/v3` | v5.13.0, v1.31.1, v3.30.2 |
 | Go gRPC | `google.golang.org/grpc` | v1.85.0 |

@@ -12,7 +12,7 @@ Everything needed to work on BookShop, for macOS, Windows and Linux. Versions ar
 | Node.js | 26 LTS | TypeScript services, web, commit hooks | Hossein, Parisa, Mahdieh |
 | pnpm | 12.26.0 | installing TS dependencies, commit hooks | Hossein, Parisa, Mahdieh |
 | Go | 1.27.x | Payment service (Phase 4, Track M) | Hossein, Mahdieh |
-| buf | 1.76.0 | gRPC contracts (Phase 1) | Hossein |
+| buf | 1.76.0 | generating gRPC stubs (`make proto-gen`, Phase 3 on). Linting needs only Docker (`make proto`) | Hossein |
 | kubectl | 1.37.x | Kubernetes (Phase 9) | Hossein |
 | minikube | 1.39.0 | local Kubernetes (Phase 9a) | Hossein |
 | Helm | 4.3.x | Kong + monitoring charts (Phases 9, 11) | Hossein |

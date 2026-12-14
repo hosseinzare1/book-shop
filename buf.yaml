@@ -1,0 +1,15 @@
+# Buf workspace: the gRPC contracts live in proto/ (one module).
+#   make proto      -> buf lint + buf format check
+#   make proto-gen  -> generate stubs into the services that use them (proto/buf.gen.*.yaml)
+# CI also runs `buf breaking` against main, so a released contract is never broken by accident.
+version: v2
+modules:
+  - path: proto
+lint:
+  use:
+    - STANDARD
+    - COMMENTS
+  enum_zero_value_suffix: _UNSPECIFIED
+breaking:
+  use:
+    - FILE

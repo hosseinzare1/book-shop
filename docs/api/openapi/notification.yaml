@@ -1,0 +1,415 @@
+openapi: 3.1.0
+info:
+  title: BookShop Notification Service API
+  version: 0.1.0
+  summary: Notification history and manual resend.
+  description: |
+    **Design-first contract (Phase 1, tag `v0.1.0-design`).** From Phase 6 on this file is
+    generated from the NestJS code and may differ in small details.
+
+    - Owns `notification_db` (MongoDB). Has **no** endpoint that sends messages on request: it reacts to
+      RabbitMQ events (`docs/api/asyncapi.yaml`) and sends emails (SMTP: Mailpit locally) and SMS (mock adapter).
+    - Emails and SMS are written in **Persian** (RTL HTML emails, Jalali dates in Tehran time, prices in Toman).
+    - One record per event and channel: `(eventId, channel)` is unique, so a duplicate event never sends twice.
+    - Records are deleted automatically after 90 days.
+    - Errors use RFC 9457 `application/problem+json` (see `docs/api/README.md`).
+
+    | Event | Template | Email | SMS (if a phone is known) |
+    |---|---|---|---|
+    | `user.registered` | `welcome` | yes | no |
+    | `order.confirmed` | `order-confirmed` | yes | yes |
+    | `order.payment_failed` | `order-payment-failed` | yes | no |
+    | `order.shipped` | `order-shipped` | yes | yes |
+    | `order.delivered` | `order-delivered` | yes | no |
+    | `order.cancelled` | `order-cancelled` | yes | no |
+  license:
+    name: Proprietary (university coursework)
+    identifier: LicenseRef-BookShop-Coursework
+servers:
+  - url: http://localhost:8000/api
+    description: Through the Kong gateway (Phase 7 on)
+  - url: http://localhost:4005
+    description: Direct to the service (local development)
+tags:
+  - name: notifications
+    description: The signed-in user's notification history.
+  - name: admin
+    description: Notification log and resend (role `admin`).
+  - name: ops
+    description: Health and metrics. Not routed through the gateway.
+security:
+  - bearerAuth: []
+
+paths:
+  /notifications/me:
+    get:
+      tags: [notifications]
+      operationId: listMyNotifications
+      summary: List my notifications
+      description: Newest first.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of my notifications.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/notifications:
+    get:
+      tags: [admin]
+      operationId: adminListNotifications
+      summary: List all notifications
+      description: Newest first, with filters.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/NotificationStatus'
+        - name: channel
+          in: query
+          schema:
+            $ref: '#/components/schemas/Channel'
+        - name: eventType
+          in: query
+          schema:
+            $ref: '#/components/schemas/EventType'
+        - name: userId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of notifications.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/notifications/{notificationId}/resend:
+    parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [admin]
+      operationId: adminResendNotification
+      summary: Resend a failed notification
+      description: |
+        Only `FAILED` notifications (e.g. after the message went to the dead-letter queue). Sets the status to
+        `RETRYING` and sends again in the background; the result is visible in the list a moment later.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '202':
+          description: Resend started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The notification is not `FAILED` (`notification-not-resendable`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /health/live:
+    get:
+      tags: [ops]
+      operationId: healthLive
+      summary: Liveness probe
+      description: The process is up. Checks no dependencies.
+      security: []
+      servers:
+        - url: http://localhost:4005
+      responses:
+        '200':
+          $ref: '#/components/responses/HealthOk'
+  /health/ready:
+    get:
+      tags: [ops]
+      operationId: healthReady
+      summary: Readiness probe
+      description: MongoDB and RabbitMQ are reachable. SMTP is not checked (failures go to the retry queue).
+      security: []
+      servers:
+        - url: http://localhost:4005
+      responses:
+        '200':
+          $ref: '#/components/responses/HealthOk'
+        '503':
+          $ref: '#/components/responses/HealthDown'
+  /metrics:
+    get:
+      tags: [ops]
+      operationId: metrics
+      summary: Prometheus metrics
+      security: []
+      servers:
+        - url: http://localhost:4005
+      responses:
+        '200':
+          $ref: '#/components/responses/Metrics'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: RS256 access token from User Service, valid 15 minutes. Admin endpoints need `role=admin`.
+
+  parameters:
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: false
+      description: Correlation ID. Generated if missing; echoed in the response and in logs.
+      schema:
+        type: string
+        maxLength: 128
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  schemas:
+    Channel:
+      type: string
+      enum: [email, sms]
+    NotificationStatus:
+      type: string
+      description: '`SENT`; `RETRYING` (waiting in the retry queue or resending); `FAILED` (gave up after 5 attempts, message in the DLQ).'
+      enum: [SENT, RETRYING, FAILED]
+    EventType:
+      type: string
+      enum: [user.registered, order.confirmed, order.payment_failed, order.shipped, order.delivered, order.cancelled]
+    Notification:
+      type: object
+      required: [id, eventId, eventType, userId, channel, recipient, template, subject, status, attempts, error, sentAt, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+          description: ID of the event that caused this notification.
+        eventType:
+          $ref: '#/components/schemas/EventType'
+        userId:
+          type: string
+          format: uuid
+        orderId:
+          type: [string, 'null']
+          format: uuid
+          description: Set for order events.
+        channel:
+          $ref: '#/components/schemas/Channel'
+        recipient:
+          type: string
+          description: Email address or phone number.
+          examples: [sara@example.com]
+        template:
+          type: string
+          enum: [welcome, order-confirmed, order-payment-failed, order-shipped, order-delivered, order-cancelled]
+        subject:
+          type: [string, 'null']
+          description: Email subject in Persian; `null` for SMS.
+          examples: [سفارش شما ثبت شد]
+        status:
+          $ref: '#/components/schemas/NotificationStatus'
+        attempts:
+          type: integer
+          minimum: 1
+          maximum: 10
+        error:
+          type: [string, 'null']
+          description: Last error (English), if any.
+          examples: [SMTP connection timeout]
+        sentAt:
+          type: [string, 'null']
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    NotificationPage:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        page:
+          type: integer
+          minimum: 1
+        limit:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details. `type` slugs are listed in docs/api/README.md.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          examples: [https://bookshop.example/problems/not-found]
+        title:
+          type: string
+          description: Short English summary (for developers; clients translate `type`).
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+          description: Request path.
+        requestId:
+          type: string
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [errors]
+          properties:
+            errors:
+              type: array
+              minItems: 1
+              items:
+                $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      required: [field, code, message]
+      properties:
+        field:
+          type: string
+          description: JSON path of the invalid field.
+          examples: [limit]
+        code:
+          type: string
+          description: Stable code that clients translate.
+          enum: [required, invalid_type, invalid_format, invalid_value, too_short, too_long, too_small, too_large, not_unique, incorrect]
+        message:
+          type: string
+          description: English explanation for developers.
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, down]
+        checks:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [up, down]
+          examples:
+            - mongo: up
+              rabbitmq: up
+
+  responses:
+    ValidationError:
+      description: One or more fields are invalid (`validation-error`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationProblem'
+    Unauthorized:
+      description: Missing, invalid or expired access token (`unauthorized`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Valid token but the role is not allowed (`forbidden`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Not found (`not-found`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalError:
+      description: Unexpected error (`internal-error`). Details are only in the logs, findable by `requestId`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    HealthOk:
+      description: Healthy.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Health'
+    HealthDown:
+      description: A dependency is down.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Health'
+    Metrics:
+      description: Metrics in Prometheus text format.
+      content:
+        text/plain:
+          schema:
+            type: string

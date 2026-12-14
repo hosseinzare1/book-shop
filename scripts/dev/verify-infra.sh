@@ -4,7 +4,8 @@
 #   2. each PostgreSQL service role can use ONLY its own database
 #   3. each MongoDB service user can use ONLY its own database
 #   4. Redis rejects clients without the password
-#   5. RabbitMQ management API and Prometheus endpoint answer; Mailpit UI answers
+#   5. RabbitMQ management API and Prometheus endpoint answer; Mailpit UI answers;
+#      Swagger UI serves the five API specs (Phase 1)
 #
 # Usage: ./scripts/dev/verify-infra.sh   (or: make verify)
 # Exit code 0 = all checks passed. Works with macOS' default bash 3.2.
@@ -58,7 +59,7 @@ mongo_as() { # mongo_as <user> <password> <authDb> <js>
 }
 
 echo "1) Container health"
-for svc in postgres mongo redis rabbitmq mailpit; do
+for svc in postgres mongo redis rabbitmq mailpit swagger-ui; do
   cid=$(docker compose ps -q "$svc" 2>/dev/null)
   status=$( [[ -n "$cid" ]] && docker inspect -f '{{.State.Health.Status}}' "$cid" 2>/dev/null || echo "not running")
   if [[ "$status" == "healthy" ]]; then ok "$svc is healthy"; else bad "$svc is $status"; fi
@@ -122,6 +123,11 @@ expect_ok "RabbitMQ Prometheus metrics (:${RABBITMQ_METRICS_PORT}/metrics)" \
   sh -c "curl -fsS http://127.0.0.1:${RABBITMQ_METRICS_PORT}/metrics | grep -q '^rabbitmq_'"
 expect_ok "Mailpit web UI (:${MAILPIT_UI_PORT})" \
   curl -fsS "http://127.0.0.1:${MAILPIT_UI_PORT}/api/v1/info"
+SWAGGER_UI_PORT="${SWAGGER_UI_PORT:-8081}"
+for spec in user product order payment notification; do
+  expect_ok "Swagger UI serves $spec.yaml (:${SWAGGER_UI_PORT})" \
+    sh -c "curl -fsS http://127.0.0.1:${SWAGGER_UI_PORT}/specs/$spec.yaml | grep -q '^openapi: 3.1'"
+done
 
 echo
 echo "Result: $pass passed, $fail failed"

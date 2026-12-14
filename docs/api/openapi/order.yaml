@@ -1,0 +1,925 @@
+openapi: 3.1.0
+info:
+  title: BookShop Order Service API
+  version: 0.1.0
+  summary: Checkout, order tracking, payment retry, cancellation and order administration.
+  description: |
+    **Design-first contract (Phase 1, tag `v0.1.0-design`).** From Phase 5 on this file is
+    generated from the NestJS code and may differ in small details.
+
+    Order Service is the **saga orchestrator** of checkout. `POST /orders` runs these steps in one request:
+
+    1. gRPC `GetBooks` on Product → current titles and prices (the client never sends prices).
+    2. Store the order as `PENDING` with an item snapshot.
+    3. gRPC `ReserveStock` on Product → `STOCK_RESERVED` (or `REJECTED` + `409 out-of-stock`).
+    4. gRPC `ProcessPayment` on Payment (2 s deadline, retries on technical errors, circuit breaker).
+    5. Success → gRPC `CommitStock` → `CONFIRMED` + `order.confirmed` event (transactional outbox) → `201`.
+       Failure → gRPC `ReleaseStock` (compensation) → `PAYMENT_FAILED` + `order.payment_failed` event → `402` or `503`.
+
+    **Order status machine**
+
+    | From | To | Trigger |
+    |---|---|---|
+    | — | `PENDING` | `POST /orders` |
+    | `PENDING` | `STOCK_RESERVED` / `REJECTED` | stock reserved / not enough stock |
+    | `STOCK_RESERVED` | `CONFIRMED` / `PAYMENT_FAILED` | payment succeeded / declined or unavailable |
+    | `PAYMENT_FAILED` | `STOCK_RESERVED` / `REJECTED` | `POST /orders/{id}/pay` re-reserves stock |
+    | `PAYMENT_FAILED` | `CANCELLED` | `POST /orders/{id}/cancel` (nothing to refund) |
+    | `CONFIRMED` | `SHIPPED` | admin `PATCH /admin/orders/{id}/status` |
+    | `CONFIRMED` | `CANCELLED` | `POST /orders/{id}/cancel` (stock returned, payment refunded) |
+    | `SHIPPED` | `DELIVERED` | admin `PATCH /admin/orders/{id}/status` |
+
+    `PENDING` and `STOCK_RESERVED` only exist during a request. `REJECTED`, `DELIVERED` and `CANCELLED` are final.
+    Any other change returns `409 invalid-status-transition`.
+
+    Money is `{ amountMinor, currency }` in **whole Iranian rials** (`IRR` only). Errors use RFC 9457
+    `application/problem+json` (see `docs/api/README.md`); checkout problems add `orderId` when an order was stored.
+  license:
+    name: Proprietary (university coursework)
+    identifier: LicenseRef-BookShop-Coursework
+servers:
+  - url: http://localhost:8000/api
+    description: Through the Kong gateway (Phase 7 on)
+  - url: http://localhost:4003
+    description: Direct to the service (local development)
+tags:
+  - name: orders
+    description: Checkout and the signed-in customer's orders.
+  - name: admin
+    description: Order administration (role `admin`).
+  - name: ops
+    description: Health and metrics. Not routed through the gateway.
+security:
+  - bearerAuth: []
+
+paths:
+  /orders:
+    post:
+      tags: [orders]
+      operationId: createOrder
+      summary: Place an order (checkout)
+      description: |
+        Runs the checkout saga described above. `customerEmail` and `customerName` come from the access token;
+        the contact phone is `shippingAddress.phone`. The card number is passed to Payment Service and is
+        **never stored or logged** by Order Service.
+
+        **Idempotency:** `Idempotency-Key` is required. Sending the same key with the same body again returns
+        `200` with the order's current state and the header `Idempotent-Replayed: true` (no second charge).
+        The same key with a different body returns `422 idempotency-key-reuse`; while the first request is still
+        running it returns `409 request-in-progress`. Keys are kept per user.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+            example:
+              items:
+                - bookId: 0193f8a2-6c1e-7d3a-9b2f-4e5d6c7b8a90
+                  quantity: 1
+                - bookId: 0193f8a2-7a10-7c44-8e01-2b3c4d5e6f70
+                  quantity: 2
+              shippingAddress:
+                recipientName: Sara Ahmadi
+                phone: '+989121234567'
+                province: Tehran
+                city: Tehran
+                line1: No. 12, Azadi St.
+                line2: Unit 4
+                postalCode: '1458889694'
+                country: IR
+              payment:
+                method: card
+                cardNumber: '4242424242424242'
+      responses:
+        '201':
+          description: Order placed and paid (`CONFIRMED`).
+          headers:
+            Location:
+              description: URL of the new order.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '200':
+          description: Replay of an earlier request with the same `Idempotency-Key`; the order's current state.
+          headers:
+            Idempotent-Replayed:
+              schema:
+                type: string
+                const: 'true'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/MalformedRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentDeclined'
+        '409':
+          description: |
+            `out-of-stock` (order stored as `REJECTED`, `orderId` included), `book-unavailable`
+            (a book was deleted or never existed, nothing stored) or `request-in-progress`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OrderProblem'
+              example:
+                type: https://bookshop.example/problems/out-of-stock
+                title: Out of stock
+                status: 409
+                detail: Only 1 copy of 'Dune' is available.
+                instance: /orders
+                requestId: 4b1f0c7e-1d2a-4c55-9c1b-0b6f0b7e9a11
+                orderId: 0193f8b0-1111-7aaa-8bbb-ccccdddd0001
+        '422':
+          description: Invalid fields (`validation-error`), invalid card number (`invalid-card`) or `idempotency-key-reuse`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblem'
+              example:
+                type: https://bookshop.example/problems/validation-error
+                title: Validation failed
+                status: 422
+                detail: The request body has 1 invalid field.
+                instance: /orders
+                requestId: 4b1f0c7e-1d2a-4c55-9c1b-0b6f0b7e9a11
+                errors:
+                  - field: items[0].quantity
+                    code: too_large
+                    message: must be at most 10
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+    get:
+      tags: [orders]
+      operationId: listMyOrders
+      summary: List my orders
+      description: Newest first.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of my orders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderSummaryPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /orders/{orderId}:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [orders]
+      operationId: getOrder
+      summary: Get one order with its tracking history
+      description: The owner or an admin. Other users get `404`.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: The order, including `statusHistory` for the tracking timeline.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /orders/{orderId}/pay:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [orders]
+      operationId: retryOrderPayment
+      summary: Pay again for a PAYMENT_FAILED order
+      description: |
+        Owner only. Re-reserves stock (prices stay as stored in the order), then pays with the given card.
+        Safe to send twice: only a `PAYMENT_FAILED` order can be paid, and the status change is guarded by an
+        optimistic lock, so a duplicate request gets `409 invalid-status-transition` instead of a second charge.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetryPaymentRequest'
+            example:
+              payment:
+                method: card
+                cardNumber: '4242424242424242'
+      responses:
+        '200':
+          description: Paid; the order is `CONFIRMED`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/MalformedRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentDeclined'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Not `PAYMENT_FAILED` (`invalid-status-transition`), or stock ran out meanwhile (`out-of-stock`, order now `REJECTED`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OrderProblem'
+        '422':
+          description: Invalid fields (`validation-error`) or invalid card number (`invalid-card`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+
+  /orders/{orderId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [orders]
+      operationId: cancelOrder
+      summary: Cancel an order
+      description: |
+        The owner or an admin. Allowed from `PAYMENT_FAILED` (nothing to refund) and `CONFIRMED`
+        (stock is returned with gRPC `ReleaseStock` and the payment is refunded with `RefundPayment`).
+        If the refund cannot be made now, the order stays `CONFIRMED` and the response is `503 refund-unavailable`.
+        Publishes `order.cancelled`.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelOrderRequest'
+            example:
+              reason: Ordered the wrong edition
+      responses:
+        '200':
+          description: The order is `CANCELLED`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/MalformedRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          description: Payment Service unavailable for the refund (`refund-unavailable`); nothing changed.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OrderProblem'
+
+  /admin/orders:
+    get:
+      tags: [admin]
+      operationId: adminListOrders
+      summary: List all orders
+      description: Newest first. `q` matches the customer email (contains, case-insensitive) or the start of the order ID.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of orders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderSummaryPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/orders/{orderId}/status:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    patch:
+      tags: [admin]
+      operationId: adminUpdateOrderStatus
+      summary: Mark an order shipped or delivered
+      description: |
+        Only `CONFIRMED → SHIPPED` and `SHIPPED → DELIVERED`. Cancelling uses `POST /orders/{orderId}/cancel`.
+        Publishes `order.shipped` or `order.delivered`.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStatusRequest'
+            example:
+              status: SHIPPED
+              reason: Sent with Post tracking 123456789
+      responses:
+        '200':
+          description: Updated order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/MalformedRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidTransition'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /health/live:
+    get:
+      tags: [ops]
+      operationId: healthLive
+      summary: Liveness probe
+      description: The process is up. Checks no dependencies.
+      security: []
+      servers:
+        - url: http://localhost:4003
+      responses:
+        '200':
+          $ref: '#/components/responses/HealthOk'
+  /health/ready:
+    get:
+      tags: [ops]
+      operationId: healthReady
+      summary: Readiness probe
+      description: PostgreSQL is reachable. RabbitMQ is not required (events wait in the outbox), and gRPC dependencies are not checked (circuit breakers handle them).
+      security: []
+      servers:
+        - url: http://localhost:4003
+      responses:
+        '200':
+          $ref: '#/components/responses/HealthOk'
+        '503':
+          $ref: '#/components/responses/HealthDown'
+  /metrics:
+    get:
+      tags: [ops]
+      operationId: metrics
+      summary: Prometheus metrics
+      description: Includes `circuit_breaker_state{service,target}` and outbox backlog.
+      security: []
+      servers:
+        - url: http://localhost:4003
+      responses:
+        '200':
+          $ref: '#/components/responses/Metrics'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: RS256 access token from User Service, valid 15 minutes.
+
+  parameters:
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: false
+      description: Correlation ID. Generated if missing; echoed in the response, in logs and in the events of this order.
+      schema:
+        type: string
+        maxLength: 128
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique per checkout attempt (a UUID is ideal). Retrying with the same key never creates a second order or charge.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 64
+        pattern: '^[A-Za-z0-9_-]+$'
+      example: 7d2c4f0e-9a51-4c3b-8f6e-2b1a0c9d8e7f
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    Money:
+      type: object
+      description: Amount in whole Iranian rials (`IRR` only).
+      required: [amountMinor, currency]
+      properties:
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          examples: [4500000]
+        currency:
+          type: string
+          enum: [IRR]
+    OrderStatus:
+      type: string
+      enum: [PENDING, STOCK_RESERVED, CONFIRMED, SHIPPED, DELIVERED, REJECTED, PAYMENT_FAILED, CANCELLED]
+    StatusReason:
+      type: [string, 'null']
+      description: |
+        Machine-readable reason for a status change. System reasons: `out_of_stock`, `book_unavailable`,
+        `card_declined`, `insufficient_funds`, `payment_unavailable`, `reservation_expired`,
+        `cancelled_by_customer`, `cancelled_by_admin`. Admin status changes may store their own free-text reason.
+      maxLength: 200
+      examples: [card_declined]
+    IranMobile:
+      type: string
+      pattern: '^\+989\d{9}$'
+      examples: ['+989121234567']
+    ShippingAddress:
+      type: object
+      additionalProperties: false
+      description: Copied into the order (Order never calls User Service). Usually taken from the user's saved address.
+      required: [recipientName, phone, province, city, line1, postalCode]
+      properties:
+        recipientName:
+          type: string
+          minLength: 2
+          maxLength: 100
+        phone:
+          $ref: '#/components/schemas/IranMobile'
+        province:
+          type: string
+          minLength: 2
+          maxLength: 50
+        city:
+          type: string
+          minLength: 2
+          maxLength: 50
+        line1:
+          type: string
+          minLength: 3
+          maxLength: 200
+        line2:
+          type: [string, 'null']
+          maxLength: 200
+        postalCode:
+          type: string
+          pattern: '^\d{10}$'
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          default: IR
+    PaymentInput:
+      type: object
+      additionalProperties: false
+      description: Simulated card payment. Test card numbers and their outcomes are listed in docs/api/README.md.
+      required: [method, cardNumber]
+      properties:
+        method:
+          type: string
+          const: card
+        cardNumber:
+          type: string
+          description: 13–19 digits, no spaces, Luhn-valid. Never stored or logged by Order Service.
+          pattern: '^\d{13,19}$'
+          writeOnly: true
+          examples: ['4242424242424242']
+    OrderItemInput:
+      type: object
+      additionalProperties: false
+      required: [bookId, quantity]
+      properties:
+        bookId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 10
+    CreateOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [items, shippingAddress, payment]
+      properties:
+        items:
+          type: array
+          description: Each book at most once (`not_unique` otherwise).
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/OrderItemInput'
+        shippingAddress:
+          $ref: '#/components/schemas/ShippingAddress'
+        payment:
+          $ref: '#/components/schemas/PaymentInput'
+    RetryPaymentRequest:
+      type: object
+      additionalProperties: false
+      required: [payment]
+      properties:
+        payment:
+          $ref: '#/components/schemas/PaymentInput'
+    CancelOrderRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+    UpdateStatusRequest:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [SHIPPED, DELIVERED]
+        reason:
+          type: string
+          maxLength: 200
+
+    OrderItem:
+      type: object
+      required: [bookId, title, unitPrice, quantity, lineTotal]
+      properties:
+        bookId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          description: Title at the time of the order (snapshot).
+          examples: [Dune]
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+        quantity:
+          type: integer
+          minimum: 1
+        lineTotal:
+          $ref: '#/components/schemas/Money'
+    StatusChange:
+      type: object
+      required: [fromStatus, toStatus, reason, at]
+      properties:
+        fromStatus:
+          oneOf:
+            - $ref: '#/components/schemas/OrderStatus'
+            - type: 'null'
+        toStatus:
+          $ref: '#/components/schemas/OrderStatus'
+        reason:
+          $ref: '#/components/schemas/StatusReason'
+        at:
+          type: string
+          format: date-time
+    PaymentSummary:
+      type: object
+      description: Result of the latest payment attempt, as Order Service last saw it.
+      required: [paymentId, status, failureCode, attempts]
+      properties:
+        paymentId:
+          type: [string, 'null']
+          format: uuid
+        status:
+          type: [string, 'null']
+          enum: [SUCCEEDED, DECLINED, FAILED, REFUNDED, null]
+        failureCode:
+          type: [string, 'null']
+          description: '`card_declined`, `insufficient_funds`, `processing_error`, `payment_unavailable`.'
+          examples: [card_declined]
+        attempts:
+          type: integer
+          minimum: 0
+          description: Number of payment attempts made for this order.
+    OrderSummary:
+      type: object
+      required: [id, userId, customerEmail, status, total, itemCount, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples: [0193f8b0-1111-7aaa-8bbb-ccccdddd0001]
+        userId:
+          type: string
+          format: uuid
+        customerEmail:
+          type: string
+          format: email
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        total:
+          $ref: '#/components/schemas/Money'
+        itemCount:
+          type: integer
+          minimum: 1
+          description: Sum of quantities.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Order:
+      allOf:
+        - $ref: '#/components/schemas/OrderSummary'
+        - type: object
+          required: [customerName, customerPhone, items, shippingAddress, payment, statusHistory]
+          properties:
+            customerName:
+              type: string
+              examples: [Sara Ahmadi]
+            customerPhone:
+              oneOf:
+                - $ref: '#/components/schemas/IranMobile'
+                - type: 'null'
+            items:
+              type: array
+              minItems: 1
+              items:
+                $ref: '#/components/schemas/OrderItem'
+            shippingAddress:
+              $ref: '#/components/schemas/ShippingAddress'
+            payment:
+              $ref: '#/components/schemas/PaymentSummary'
+            statusHistory:
+              type: array
+              description: Oldest first. Drives the tracking timeline.
+              items:
+                $ref: '#/components/schemas/StatusChange'
+    OrderSummaryPage:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderSummary'
+        page:
+          type: integer
+          minimum: 1
+        limit:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details. `type` slugs are listed in docs/api/README.md.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          examples: [https://bookshop.example/problems/not-found]
+        title:
+          type: string
+          description: Short English summary (for developers; clients translate `type`).
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+          description: Request path.
+        requestId:
+          type: string
+    OrderProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            orderId:
+              type: string
+              format: uuid
+              description: Present when an order was stored, so the client can show it or pay again.
+            retryAfterSeconds:
+              type: integer
+              description: Present on 503; same value as the `Retry-After` header.
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            errors:
+              type: array
+              items:
+                $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      required: [field, code, message]
+      properties:
+        field:
+          type: string
+          description: JSON path of the invalid field.
+          examples: ['items[0].quantity']
+        code:
+          type: string
+          description: Stable code that clients translate.
+          enum: [required, invalid_type, invalid_format, invalid_value, too_short, too_long, too_small, too_large, not_unique, incorrect]
+        message:
+          type: string
+          description: English explanation for developers.
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, down]
+        checks:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [up, down]
+          examples:
+            - postgres: up
+
+  responses:
+    PaymentDeclined:
+      description: The card was declined (`payment-declined`). The order is `PAYMENT_FAILED`, stock was released, and it can be paid again.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/OrderProblem'
+          example:
+            type: https://bookshop.example/problems/payment-declined
+            title: Payment declined
+            status: 402
+            detail: The card was declined (card_declined).
+            instance: /orders
+            requestId: 4b1f0c7e-1d2a-4c55-9c1b-0b6f0b7e9a11
+            orderId: 0193f8b0-1111-7aaa-8bbb-ccccdddd0001
+    DependencyUnavailable:
+      description: |
+        `payment-unavailable`: Payment Service failed, timed out or its circuit breaker is open. Stock was released,
+        the order is `PAYMENT_FAILED` (`orderId` included) and can be paid again later.
+        `product-unavailable`: Product Service unavailable; nothing was charged.
+      headers:
+        Retry-After:
+          description: Seconds until the circuit breaker tries again.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/OrderProblem'
+          example:
+            type: https://bookshop.example/problems/payment-unavailable
+            title: Payment service unavailable
+            status: 503
+            detail: Payment could not be processed right now. Your order was saved; please try paying again.
+            instance: /orders
+            requestId: 4b1f0c7e-1d2a-4c55-9c1b-0b6f0b7e9a11
+            orderId: 0193f8b0-1111-7aaa-8bbb-ccccdddd0001
+            retryAfterSeconds: 15
+    InvalidTransition:
+      description: The current status does not allow this change (`invalid-status-transition`), e.g. someone else changed it first.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/OrderProblem'
+          example:
+            type: https://bookshop.example/problems/invalid-status-transition
+            title: Invalid status transition
+            status: 409
+            detail: Cannot change status from DELIVERED to CANCELLED.
+            instance: /orders/0193f8b0-1111-7aaa-8bbb-ccccdddd0001/cancel
+            requestId: 4b1f0c7e-1d2a-4c55-9c1b-0b6f0b7e9a11
+            orderId: 0193f8b0-1111-7aaa-8bbb-ccccdddd0001
+    MalformedRequest:
+      description: The request could not be read, or `Idempotency-Key` is missing (`malformed-request`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ValidationError:
+      description: One or more fields are invalid (`validation-error`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationProblem'
+    Unauthorized:
+      description: Missing, invalid or expired access token (`unauthorized`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Valid token but the role is not allowed (`forbidden`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Not found, or it belongs to another user (`not-found`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalError:
+      description: Unexpected error (`internal-error`). Details are only in the logs, findable by `requestId`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    HealthOk:
+      description: Healthy.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Health'
+    HealthDown:
+      description: A dependency is down.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Health'
+    Metrics:
+      description: Metrics in Prometheus text format.
+      content:
+        text/plain:
+          schema:
+            type: string
