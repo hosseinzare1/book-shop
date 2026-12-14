@@ -5,19 +5,27 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 COMPOSE ?= docker compose
 
-.PHONY: help env up down clean ps logs verify seed test lint proto e2e \
-        k8s-up k8s-deploy load-test docs-pdf
+# Contract tooling runs in pinned Docker images (versions: docs/adr/0002-tech-stack.md),
+# so nothing has to be installed. A locally installed buf is used if present.
+DOCKER_RUN := docker run --rm -v "$(CURDIR):/work" -w /work
+REDOCLY    ?= $(DOCKER_RUN) redocly/cli:2.92.0
+ASYNCAPI   ?= $(DOCKER_RUN) --entrypoint sh asyncapi/cli:6.3.0 -c
+BUF        ?= $(shell command -v buf >/dev/null 2>&1 && echo buf || \
+                echo 'docker run --rm -u "$(shell id -u):$(shell id -g)" -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache -v "$(CURDIR):/work" -w /work bufbuild/buf:1.76.0')
+
+.PHONY: help env up down clean ps logs verify seed test lint lint-api proto proto-gen \
+        proto-breaking diagrams e2e k8s-up k8s-deploy load-test docs-pdf
 
 help: ## Show this help
 	@echo "BookShop make targets:"
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) \
-	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
 
 # ---------------------------------------------------------------- local stack
 env: ## Create .env from .env.example (never overwrites an existing .env)
 	@if [ -f .env ]; then echo ".env already exists"; else cp .env.example .env && echo "created .env from .env.example"; fi
 
-up: env ## Start the local stack in the background (infra only in Phase 0)
+up: env ## Start the local stack in the background (infra + Swagger UI)
 	$(COMPOSE) up -d --wait
 
 down: ## Stop the local stack (data volumes are kept)
@@ -45,8 +53,29 @@ test: ## Run all unit/integration tests (Phases 2–6)
 lint: ## Lint Markdown docs (code linters join in Phases 2–6)
 	pnpm exec markdownlint-cli2
 
-proto: ## Lint protobuf contracts and generate code with buf (Phase 1)
-	@echo "proto: not implemented yet — see ROADMAP Phase 1"
+# ------------------------------------------------------------- contracts (Phase 1)
+lint-api: ## Lint the OpenAPI specs (Redocly) and validate the AsyncAPI events file
+	$(REDOCLY) lint
+	$(ASYNCAPI) 'asyncapi config analytics --disable >/dev/null 2>&1; asyncapi validate docs/api/asyncapi.yaml --fail-severity=warn'
+
+proto: ## Lint and format-check the gRPC contracts (buf)
+	$(BUF) lint
+	$(BUF) format --diff --exit-code
+
+proto-gen: ## Generate gRPC stubs into the services (needs buf, Node.js and Go; Phase 3 on)
+	@command -v buf >/dev/null || { echo "proto-gen needs buf installed locally (see docs/runbooks/setup.md)"; exit 1; }
+	buf generate --template proto/buf.gen.product.yaml
+	buf generate --template proto/buf.gen.order.yaml
+	buf generate --template proto/buf.gen.payment.yaml
+
+proto-breaking: ## Check the protos for breaking changes against main
+	@if git cat-file -e main:buf.yaml 2>/dev/null; then \
+	  $(BUF) breaking --against '.git#branch=main'; \
+	else echo "main has no protos yet: nothing to compare against"; fi
+
+diagrams: ## Export the Mermaid diagrams in docs/ to SVG + PNG (needs Docker)
+	@./scripts/docs/render-diagrams.sh
+
 
 e2e: ## Run the end-to-end checkout test through the gateway (Phase 7)
 	@echo "e2e: not implemented yet — see ROADMAP Phase 7"
