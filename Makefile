@@ -13,7 +13,7 @@ ASYNCAPI   ?= $(DOCKER_RUN) --entrypoint sh asyncapi/cli:6.3.0 -c
 BUF        ?= $(shell command -v buf >/dev/null 2>&1 && echo buf || \
                 echo 'docker run --rm -u "$(shell id -u):$(shell id -g)" -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache -v "$(CURDIR):/work" -w /work bufbuild/buf:1.76.0')
 
-.PHONY: help env up down clean ps logs verify seed test lint lint-api proto proto-gen \
+.PHONY: help env keys up down clean ps logs verify seed test lint lint-api proto proto-gen \
         proto-breaking diagrams e2e k8s-up k8s-deploy load-test docs-pdf
 
 help: ## Show this help
@@ -25,8 +25,11 @@ help: ## Show this help
 env: ## Create .env from .env.example (never overwrites an existing .env)
 	@if [ -f .env ]; then echo ".env already exists"; else cp .env.example .env && echo "created .env from .env.example"; fi
 
-up: env ## Start the local stack in the background (infra + Swagger UI)
-	$(COMPOSE) up -d --wait
+keys: ## Create the local JWT key pair in .secrets/jwt (never overwrites)
+	@./scripts/gen-jwt-keys.sh
+
+up: env keys ## Start the local stack in the background (infra + Swagger UI + services)
+	$(COMPOSE) up -d --build --wait
 
 down: ## Stop the local stack (data volumes are kept)
 	$(COMPOSE) down
@@ -47,11 +50,12 @@ verify: ## Check infra health + per-service database isolation
 seed: ## Load the book catalog seed data (Phase 3)
 	@echo "seed: not implemented yet — see ROADMAP Phase 3"
 
-test: ## Run all unit/integration tests (Phases 2–6)
-	@echo "test: not implemented yet — see ROADMAP Phases 2–6"
+test: ## Run every service's unit + integration tests with coverage (needs Docker)
+	pnpm -r --if-present test:cov
 
-lint: ## Lint Markdown docs (code linters join in Phases 2–6)
+lint: ## Lint Markdown docs and every service's code
 	pnpm exec markdownlint-cli2
+	pnpm -r --if-present lint
 
 # ------------------------------------------------------------- contracts (Phase 1)
 lint-api: ## Lint the OpenAPI specs (Redocly) and validate the AsyncAPI events file

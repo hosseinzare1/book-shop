@@ -1,6 +1,6 @@
 # BookShop — local stack.
 # Phase 0: infrastructure. Phase 1: Swagger UI for the API design specs.
-# Application services are added in Phases 2–7.
+# Phase 2: user-service (+ its one-shot migration job). Other services follow in Phases 3–7.
 #
 #   make up        # = docker compose up -d (creates .env from .env.example first)
 #   make ps        # health of every container
@@ -145,6 +145,59 @@ services:
       interval: 10s
       timeout: 3s
       retries: 10
+
+  # ------------------------------------------------------------ application services
+  # One-shot job: applies user_db migrations, then exits. user-service waits for it.
+  user-service-migrate:
+    build:
+      context: .
+      dockerfile: services/user-service/Dockerfile
+      target: migrate
+    image: bookshop/user-service-migrate:local
+    restart: "no"
+    environment:
+      USER_DB_URL: postgresql://${USER_DB_USER}:${USER_DB_PASSWORD}@postgres:5432/${USER_DB_NAME}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Registration, login, JWT, profile, addresses, admin (http://localhost:4001/docs).
+  user-service:
+    build:
+      context: .
+      dockerfile: services/user-service/Dockerfile
+    image: bookshop/user-service:local
+    restart: unless-stopped
+    environment:
+      PORT: 4001
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      USER_DB_URL: postgresql://${USER_DB_USER}:${USER_DB_PASSWORD}@postgres:5432/${USER_DB_NAME}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      JWT_PRIVATE_KEY_FILE: /run/secrets/jwt/private.pem
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt/public.pem
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@bookshop.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-local-admin-pw-change-me}
+    volumes:
+      # Created by scripts/gen-jwt-keys.sh (make up runs it). Gitignored.
+      - ./.secrets/jwt:/run/secrets/jwt:ro
+    ports:
+      - "127.0.0.1:${USER_SERVICE_PORT:-4001}:4001"
+    depends_on:
+      user-service-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      # Not "healthy": the service starts (and works) without the broker.
+      rabbitmq:
+        condition: service_started
+    healthcheck:
+      # The slim image has no curl/wget: use Node's fetch.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4001/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    stop_grace_period: 15s
 
 volumes:
   postgres_data:
