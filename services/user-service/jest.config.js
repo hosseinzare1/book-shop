@@ -13,8 +13,8 @@ module.exports = {
       displayName: 'integration',
       testEnvironment: 'node',
       transform,
+      // Timeout: set with jest.setTimeout() in the spec (not honoured per project).
       testMatch: ['<rootDir>/test/**/*.int-spec.ts'],
-      testTimeout: 120000,
     },
   ],
   collectCoverageFrom: ['src/**/*.ts', '!src/**/*.spec.ts', '!src/generated/**', '!src/main.ts'],

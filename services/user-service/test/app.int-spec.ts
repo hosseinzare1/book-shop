@@ -15,6 +15,10 @@ import { TokenCleanupJob } from '../src/auth/token-cleanup.job';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { writeTestKeys } from './helpers/keys';
 
+// Pulling and starting PostgreSQL can take a while on a fresh CI runner.
+// (Jest ignores `testTimeout` inside a `projects` entry, so it is set here.)
+jest.setTimeout(180_000);
+
 const ADMIN = { email: 'admin@bookshop.test', password: 'admin-password-123' };
 const PASSWORD = 'correct-horse-battery';
 
