@@ -1,12 +1,22 @@
 # Track M — Payment simulation & API (Mahdieh)
 
-> **Status: Draft.** Hossein finalizes file paths and function names at the end of Phase 4 and marks this **Ready** at Milestone M1. Task M0 can start now.
+> **Status: Ready.** M0 can start now. Start implementation at Milestone M1 after Phase 5.
 
 **Goal:** turn the Payment Service from "approves almost everything" into a realistic **payment simulator** that fails on demand. This covers the brief's requirement *"Simulate payment errors for testing"* and powers the circuit-breaker demo (Part 3).
 
-**Where:** `services/payment-service/` (Go). Hossein's Phase 4 core already provides the gRPC server, the database, idempotency, refunds, a `Simulator` interface with a `DefaultSimulator`, one reference REST endpoint (`GET /payments/:id`) and example tests. You extend these; you don't rebuild them.
+**Where:** `services/payment-service/` (Go). Hossein's Phase 4 core already provides the gRPC server, the database, idempotency, refunds, a `Simulator` interface with a `DefaultSimulator`, one reference REST endpoint (`GET /payments/{paymentId}`) and example tests. You extend these; you don't rebuild them.
 
 **Review:** Hossein. **Tools:** Go, Docker, `grpcurl`, Cursor. See [README.md](README.md) for the workflow.
+
+## Reference files and checks
+
+Paths below are relative to `services/payment-service/`. Run `go test -race ./...`, `./coverage.sh` and `golangci-lint run` there. Docker must be running. Run `make up && make verify` at the repository root. See the [service README](../../services/payment-service/README.md) for a working grpcurl session. Use a fresh attempt key when changing the simulator, since completed payments replay.
+
+- **M1** — Copy `DefaultSimulator.Decide` and `TestDefaultSimulator` in `internal/simulation/simulator.go` and `internal/simulation/simulator_test.go`. Add `configurable.go` and `configurable_test.go` beside them. Return an `Outcome` with status SUCCEEDED, DECLINED or FAILED, code, reason and delay. The payment core handles waiting and cancellation. Extend `Load` and `TestLoad` in `internal/config/config.go` and `internal/config/config_test.go`. Compose already forwards the four variables.
+- **M2** — Copy `Handler.GetPayment`, `authenticate`, `Claims.IsAdmin` and `TestGetPayment` from `internal/api/payments.go` and `internal/api/payments_test.go` into new handlers and tests in `internal/api/simulation.go` and `internal/api/simulation_test.go`. Register them in `Router` in `internal/api/router.go`. Use `Handler.Queries` and `Handler.Defaults`. See `TestPaymentRPC` in `internal/grpcserver/server_test.go` for container setup.
+- **M3** — Add `internal/api/list.go` and `internal/api/list_test.go`, reuse `view`, register in `Router`. Add metrics in `internal/observability/metrics.go` and tests in `internal/observability/metrics_test.go`. Set `Metrics.ObservePayment` in `New`. The core calls it once per committed simulation with mode, status, code and elapsed time. Replays are excluded.
+- **M2 and M3** — Add SQL to `internal/store/queries.sql`, run `sqlc generate` and commit the regenerated `internal/store/queries.sql.go`. Export with `go run ./cmd/server openapi > ../../docs/api/openapi/payment.yaml`, then run `make lint-api` at the root. The full planned schemas are available with `git show v0.1.0-design:docs/api/openapi/payment.yaml`.
+- **M4** — Use `coverage/functions.txt` to choose tests. Add the runbook section to `docs/runbooks/setup.md` at the repository root.
 
 ## Background in 5 minutes
 
@@ -68,15 +78,15 @@ Only the last 4 digits are ever stored. The numbers are final (Phase 1): [`docs/
 
 **Goal:** implement the modes, latency/jitter and the full magic-card table.
 
-**Allowed files (provisional):** `services/payment-service/internal/simulation/**`, `services/payment-service/internal/config/**` (only the new env vars).
+**Allowed files:** `services/payment-service/internal/simulation/**`, `services/payment-service/internal/config/**` (only the new env vars).
 
 **Steps**
 
 1. Read `DefaultSimulator` and its table-driven test. Your code follows the same pattern.
 2. Add a `ConfigurableSimulator` that implements the `Simulator` interface using the configuration above.
-3. Make the random parts (failure chance, jitter) **injectable**, for example a random source and a sleep function passed in. Tests must not be random or slow.
+3. Make the random parts (failure chance, jitter) **injectable**, for example a random source passed in. Tests must not be random or slow.
 4. Load defaults from the new env vars, with validation; invalid values fail at startup with a clear message.
-5. Switch the service to use `ConfigurableSimulator`. Hossein confirms the wiring point in the final brief.
+5. Switch the service to use `ConfigurableSimulator`. Return it from `New` in `internal/simulation/simulator.go`.
 6. Write table-driven tests: every mode × the relevant cards, latency applied, `failureRate` 0 / 0.5 / 1 with a fixed random source.
 
 **Acceptance criteria**
@@ -91,8 +101,7 @@ Only the last 4 digits are ever stored. The numbers are final (Phase 1): [`docs/
 Read AGENTS.md, docs/team-tasks/mahdieh-payment.md (section "Simulation design" and task
 M1) and services/payment-service/README.md. Implement task M1 only: a
 ConfigurableSimulator implementing the existing Simulator interface, following the
-pattern of DefaultSimulator and its table-driven test. Make randomness and sleeping
-injectable so tests are deterministic and fast. Only touch the allowed files listed in
+pattern of DefaultSimulator and its table-driven test. Inject randomness and return the delay without sleeping so tests are deterministic and fast. Only touch the allowed files listed in
 M1. Plan first and show me the plan before changing code. I'm new to Go: explain any
 Go pattern you use.
 ```
@@ -101,14 +110,14 @@ Go pattern you use.
 
 **Goal:** an admin can read and change the simulator at runtime, without restarting.
 
-**Allowed files (provisional):** `services/payment-service/internal/api/**` (new admin handlers + tests), `services/payment-service/internal/store/**` (queries for `simulation_config` only), `docs/api/openapi/payment.yaml` (regenerated by the export command, not edited by hand).
+**Allowed files:** `services/payment-service/internal/api/**` (new admin handlers + tests), `services/payment-service/internal/store/**` (queries for `simulation_config` only), `docs/api/openapi/payment.yaml` (regenerated by the export command, not edited by hand).
 
 **Steps**
 
-1. Copy the pattern of the reference endpoint `GET /payments/:id`: handler, Huma input/output types, auth, tests.
+1. Copy the pattern of the reference endpoint `GET /payments/{paymentId}`: handler, Huma input/output types, auth, tests.
 2. `GET /admin/simulation` returns the current config. `PUT /admin/simulation` validates and saves it. Both are **admin only**: 403 for normal users, 401 without a token.
-3. On `PUT`, save to `simulation_config` and update the running simulator safely. Requests in progress must not crash. A mutex or atomic swap is enough; ask Cursor to explain the one it picks.
-4. On startup: use the DB row if it exists, otherwise the env defaults.
+3. On `PUT`, save to `simulation_config` and update the running simulator safely. Requests in progress must not crash. Implement `Queries.SimulationDefaults` in `internal/store/config.go` to read the singleton on every new attempt. This gives every replica the same settings.
+4. Use the DB row when present and fall back to the environment defaults only on a missing row.
 5. Integration tests (Testcontainers Postgres, same style as the existing ones): read the defaults, update, invalid values → 400/422 in `problem+json`, non-admin → 403.
 6. Regenerate `docs/api/openapi/payment.yaml` with the export command from the service README.
 
@@ -122,7 +131,7 @@ Go pattern you use.
 
 ```text
 Read AGENTS.md and task M2 in docs/team-tasks/mahdieh-payment.md. Implement
-GET/PUT /admin/simulation by copying the pattern of the existing GET /payments/:id
+GET/PUT /admin/simulation by copying the pattern of the existing GET /payments/{paymentId}
 endpoint (handler, Huma types, auth, tests). Persist to the simulation_config table and
 swap the running simulator config safely for concurrent requests. Add integration tests
 in the same style as the existing ones. Only touch the allowed files. Plan first.
@@ -132,7 +141,7 @@ in the same style as the existing ones. Only touch the allowed files. Plan first
 
 **Goal:** look up payments by order, and expose simulator numbers to Prometheus.
 
-**Allowed files (provisional):** `services/payment-service/internal/api/**`, `services/payment-service/internal/store/**` (new read query only), `services/payment-service/internal/observability/**` (new metrics only), regenerated `docs/api/openapi/payment.yaml`.
+**Allowed files:** `services/payment-service/internal/api/**`, `services/payment-service/internal/store/**` (new read query only), `services/payment-service/internal/observability/**` (new metrics only), regenerated `docs/api/openapi/payment.yaml`.
 
 **Steps**
 
@@ -145,14 +154,14 @@ in the same style as the existing ones. Only touch the allowed files. Plan first
 
 **Acceptance criteria**
 
-- [ ] `curl localhost:4004/metrics | grep payments_total` shows the counters after a few payments. (After Phase 7, service ports are published only with the `debug` compose profile; the final brief gives the exact command.)
+- [ ] `curl localhost:4004/metrics | grep payments_total` shows the counters after a few payments.
 - [ ] Endpoint tests cover owner, admin, other user, unknown order.
 
 **Agent prompt (Cursor)**
 
 ```text
 Read AGENTS.md and task M3 in docs/team-tasks/mahdieh-payment.md. Add
-GET /payments?orderId= following the GET /payments/:id pattern, and the three metrics
+GET /payments?orderId= following the GET /payments/{paymentId} pattern, and the three metrics
 listed, registered the same way as the existing metrics. Add tests. Only touch the
 allowed files. Plan first.
 ```
@@ -161,11 +170,11 @@ allowed files. Plan first.
 
 **Goal:** prove the service is solid and make the failure demo one command.
 
-**Allowed files (provisional):** `services/payment-service/**/*_test.go`, `services/payment-service/README.md`, `scripts/chaos/payment-*.sh`, `docs/runbooks/` (one new section).
+**Allowed files:** `services/payment-service/**/*_test.go`, `services/payment-service/README.md`, `scripts/chaos/payment-*.sh`, `docs/runbooks/` (one new section).
 
 **Steps**
 
-1. Run coverage (`go test -coverprofile=cover.out ./... && go tool cover -func=cover.out`) and add tests until the service total is **≥ 80%**. Focus on real behaviour, not lines.
+1. Run coverage (`./coverage.sh && cat coverage/functions.txt`) and add tests until the service total is **≥ 80%**. Focus on real behaviour, not lines.
 2. README section **Simulation**: config fields, modes, magic cards, how to switch modes with `curl`, what Order does in each case.
 3. Chaos scripts, plain bash calling the admin API through the gateway, with the admin token taken from an env var:
    - `scripts/chaos/payment-flaky.sh` sets `flaky` with `failureRate` 0.5, places 10 orders and prints how many succeeded or failed.
