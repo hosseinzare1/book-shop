@@ -390,7 +390,7 @@ book-shop/
 ├── docs/team-tasks/                 # step-by-step task briefs for Parisa and Mahdieh (committed)
 ├── ROADMAP.md                       # this file (committed)
 ├── README.md
-└── team-learning/                   # ⚠️ gitignored — onboarding notes for teammates
+└── team-learning/                   # tracked onboarding notes for teammates
 ```
 
 ---
@@ -452,7 +452,7 @@ Free plan: ~2,000 Actions minutes/month and 500 MB package storage (GitHub Pro v
 6. At the end of the session Claude must:
    - tick the phase in [§13](#13-progress-tracker),
    - add ADRs for any new decision,
-   - write `team-learning/phase-XX-<name>.md` (gitignored) — plain language: *what was built, why, how to see it working yourself, what to look for when reviewing the PR, and how you would prompt an AI to build something similar*,
+   - write `team-learning/phase-XX-<name>.md` and commit it — plain language: *what was built, why, how to see it working yourself, what to look for when reviewing the PR, and how you would prompt an AI to build something similar*,
    - if the phase prepares a team track (Phases 4, 5, 8a), finalize that brief in `docs/team-tasks/` with exact file paths and function names,
    - commit with Conventional Commits and open a PR.
 
@@ -523,7 +523,7 @@ Size: **S** short session · **M** one full session · **L** split into a/b sess
 
 - [x] `git init`; create the **private** GitHub repo; add Parisa and Mahdieh.
 - [ ] Protect `main` (needs GitHub Pro on a private repo — free via the GitHub Student Developer Pack); add the instructor.
-- [x] Directory skeleton from [§6](#6-repository-layout); keep `.gitignore` (`team-learning/` stays ignored), `.editorconfig`, `.gitattributes`.
+- [x] Directory skeleton from [§6](#6-repository-layout); keep `.gitignore`, `.editorconfig`, `.gitattributes`.
 - [x] Toolchain pinning: `packageManager` (pnpm), `.nvmrc`, Go version in `services/payment-service/go.mod`; `docs/runbooks/setup.md` (Docker Desktop, Node LTS, pnpm, Go, buf, kubectl, minikube, helm, k6) for macOS/Windows/Linux.
 - [x] `pnpm-workspace.yaml` (apps/web + TS services).
 - [x] Root `Makefile` stubs: `help`, `up`, `down`, `logs`, `seed`, `test`, `lint`, `proto`, `e2e`, `k8s-up`, `k8s-deploy`, `load-test`, `docs-pdf`.
@@ -711,8 +711,9 @@ breakers, the dual-write problem — with everyday analogies).
 
 User, Product, Payment (core) and Order work together over gRPC in Docker Compose. This is the base the teammates build on.
 
-- [ ] Tag `v0.5.0-services`; README quick start updated so a teammate can run the four services with `make up`.
-- [ ] `docs/team-tasks/mahdieh-payment.md` marked **Ready**; Mahdieh notified to start Track M.
+- [x] Published `v0.5.0-services` at the [Phase 5 merge](https://github.com/hosseinzare1/book-shop/pull/8). The [quick start](README.md#quick-start-local-docker-compose) runs all four services.
+- [x] [Mahdieh’s brief](docs/team-tasks/mahdieh-payment.md) is **Ready**. The [team handoff](docs/team-tasks/m1-handoff.md) covers Track M, Parisa’s P0 warm-up and the walkthrough.
+- [ ] Hossein notifies Mahdieh to start Track M and shares the handoff with Parisa.
 - [ ] Short walkthrough with both teammates (30–45 min): run the stack, place an order with `curl`/Swagger, show where their code will go.
 
 ---
@@ -1111,7 +1112,7 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 | Team (updated 2026-12-13) | Hossein (lead) builds most of the system; **Mahdieh** owns Track M (Go payment simulation & API) inside Hossein's Payment core; **Parisa** owns Track P (admin Books & Orders UI) inside Hossein's web foundation. Teammates start after M1 (`v0.5.0-services`; Parisa after Phase 8a), use Cursor with `AGENTS.md`, follow briefs in `docs/team-tasks/`. Hossein reviews and merges all their PRs; they don't review his. |
 | Repo & AI | Private repo shared with instructor; ROADMAP.md and CLAUDE.md committed; AI use disclosed |
 | Team size | 3 members, approved by the instructor |
-| Learning notes | English, in gitignored `team-learning/` |
+| Learning notes | English, committed with each phase in [team-learning/](team-learning/README.md) from M1 onward |
 | Website language (2026-12-14) | Persian, right-to-left; Jalali dates (Asia/Tehran); prices shown in Toman. APIs, gRPC, events, logs stay English; clients translate stable error codes ([ADR-0011](docs/adr/0011-persian-ui-and-localization-boundaries.md)) |
 | Currency (2026-12-14) | Iranian rial only (`IRR`); `amountMinor` holds whole rials; Iranian phone/postal formats |
 | Test payments (2026-12-14) | Checkout sends the test card number; Order passes it to Payment over gRPC and never stores it; Payment stores last 4 only |
@@ -1130,8 +1131,8 @@ Rows are in execution order.
 | 2 | User Service | Hossein | ✅ register/login/me via compose + curl, 51 tests, coverage 97.9% lines, `make verify` 48/48 | Phase 2 PR |
 | 3 | Product Service | Hossein | ✅ catalog seeded from Open Library, search/filter via curl, gRPC via grpcurl, concurrency test (50 orders / 10 copies) green, 77 tests, coverage 96.9% lines, `make verify` 55/55 | Phase 3 PR |
 | 4 | Payment Service core (Go) | Hossein | ✅ gRPC replay, decline and refunds, race tests, 92.8% core coverage, `make verify` 61/61, Track M brief ready | Phase 4 PR |
-| 5 | Order Service + resilience | Hossein | ✅ 37 tests, 97.02% line coverage, `make verify` 65/65, live decline, breaker recovery and 11 confirmed RabbitMQ publishes | Phase 5 PR |
-| M1 | Initial version | Hossein | ⬜ | `v0.5.0-services` |
+| 5 | Order Service + resilience | Hossein | ✅ 37 tests, 97.02% line coverage, `make verify` 65/65, live decline, breaker recovery and 11 confirmed RabbitMQ publishes | [#8](https://github.com/hosseinzare1/book-shop/pull/8) |
+| M1 | Initial version | Hossein | 🟨 Services tagged, 65/65 checks and checkout demo passed. Team notification and walkthrough pending | [`v0.5.0-services`](https://github.com/hosseinzare1/book-shop/tree/v0.5.0-services) |
 | 8a | Web foundation + admin shell | Hossein | ⬜ | |
 | 6 | Notification Service | Hossein | ⬜ | |
 | 7 | Gateway, Compose, E2E, Chaos | Hossein | ⬜ | |

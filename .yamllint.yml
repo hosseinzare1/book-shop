@@ -4,7 +4,6 @@ ignore: |
   node_modules/
   **/node_modules/
   pnpm-lock.yaml
-  team-learning/
 
 rules:
   line-length: disable

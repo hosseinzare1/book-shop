@@ -28,7 +28,7 @@ Layout: see [ROADMAP §6](ROADMAP.md#6-repository-layout). Contracts (Phase 1): 
 3. **Plan first**, show the plan, then implement.
 4. **Verify by running** (tests, `make up`, `make verify`, curl, k6). If it wasn't run, it isn't done. Report failures honestly.
 5. **Never commit secrets.** Only `.env.example` with placeholder values. Real values go in `.env` (gitignored), K8s `secretGenerator` files (gitignored) or GitHub Environment secrets.
-6. **Never commit `team-learning/`** (gitignored). Write the phase note there, but do not stage it.
+6. **Commit the phase note** in [team-learning/](team-learning/README.md) with its phase PR. Keep credentials and personal information out of examples.
 
 ## Conventions
 
@@ -120,7 +120,7 @@ UIs: RabbitMQ <http://localhost:15672>, Mailpit <http://localhost:8025>, Swagger
 2. Tick the phase's tasks and update **ROADMAP §13 Progress Tracker**.
 3. Add ADRs for any new decision and update `docs/adr/README.md`.
 4. Update README / runbooks if setup or behaviour changed. Cite new external sources in `docs/references.md`.
-5. Write **`team-learning/phase-XX-<name>.md`** in plain English for non-developers: what was built, why, how to see it working, what to check when reviewing the PR, and how you would prompt an AI to build something similar. It is gitignored, so don't stage it.
+5. Write **`team-learning/phase-XX-<name>.md`** in plain English for non-developers: what was built, why, how to see it working, what to check when reviewing the PR, and how you would prompt an AI to build something similar. Include it in the phase commit.
 6. If the phase prepares a team track (Phase 4 → Track M, Phase 8a → Track P), finalize that brief in `docs/team-tasks/` with exact paths, names and commands, keep the reference example (`GET /payments/:id`, Admin → Users) simple to copy, and mark the brief **Ready**.
 7. Commit with Conventional Commits and open the PR.
 

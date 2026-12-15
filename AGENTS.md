@@ -28,7 +28,7 @@ Workflow for both: [`docs/team-tasks/README.md`](docs/team-tasks/README.md).
 5. **Verify by running.** Run the task's tests and checks and show the output. Never claim something works without running it. Never weaken or delete a test to make it pass.
 6. **No secrets.** Never write real passwords, tokens or keys into files. Use env vars and `.env.example` placeholders.
 7. **Commits:** Conventional Commits, enforced by a hook, e.g. `feat(payment): add flaky simulation mode`, `feat(web): add admin books list`. Small, meaningful commits; one task = one PR.
-8. **Never stage `team-learning/`** (it is gitignored on purpose).
+8. The [learning notes](team-learning/README.md) are tracked. Include a phase note with each phase PR. Track M and P tasks follow their allowed files.
 
 ## Useful commands
 
