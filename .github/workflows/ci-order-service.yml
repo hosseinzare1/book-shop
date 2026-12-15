@@ -1,0 +1,33 @@
+# order-service CI: runs only when the service (or the shared CI/workspace files) changes.
+name: ci-order-service
+
+on:
+  pull_request:
+    paths:
+      - services/order-service/**
+      - proto/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/node-service.yml
+      - .github/workflows/ci-order-service.yml
+  push:
+    branches: [main]
+    paths:
+      - services/order-service/**
+      - proto/**
+      - pnpm-lock.yaml
+      - .github/workflows/node-service.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-order-service-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  order-service:
+    uses: ./.github/workflows/node-service.yml
+    with:
+      service: order-service
+      docker-targets: migrate

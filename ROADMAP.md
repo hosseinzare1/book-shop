@@ -679,17 +679,17 @@ Go service).
 
 **5a — Core**
 
-- [ ] Copy the NestJS blueprint; Prisma schema per §4.3.
-- [ ] Generated gRPC clients (ts-proto) for Product & Payment.
-- [ ] Saga orchestrator per §2.3 with an explicit state machine (transition table + guard), status history, `Idempotency-Key` handling.
-- [ ] Endpoints: create, list, get (tracking), pay-retry, cancel (release/refund), admin list & status update.
+- [x] Copy the NestJS blueprint; Prisma schema per §4.3.
+- [x] Generated gRPC clients (ts-proto) for Product & Payment.
+- [x] Saga orchestrator per §2.3 with an explicit state machine (transition table + guard), status history, `Idempotency-Key` handling.
+- [x] Endpoints: create, list, get (tracking), pay-retry, cancel (release/refund), admin list & status update.
 
 **5b — Resilience & outbox**
 
-- [ ] cockatiel policies per §5.3 (timeout → retry only on transient codes, exp. backoff + jitter → circuit breaker) per downstream client; breaker-state metric + logs on state change.
-- [ ] Transactional outbox: event rows written in the same Prisma transaction; relay worker (`FOR UPDATE SKIP LOCKED`, safe with multiple replicas) publishes with publisher confirms.
-- [ ] Tests: state machine & saga branches (mocked clients); resilience tests (fake gRPC server that fails N times / hangs → assert retries, breaker opening, fallback); integration with Testcontainers Postgres + RabbitMQ.
-- [ ] Dockerfile, compose, CI job; export OpenAPI.
+- [x] cockatiel policies per §5.3 (timeout → retry only on transient codes, exp. backoff + jitter → circuit breaker) per downstream client; breaker-state metric + logs on state change.
+- [x] Transactional outbox: event rows written in the same Prisma transaction; relay worker (`FOR UPDATE SKIP LOCKED`, safe with multiple replicas) publishes with publisher confirms.
+- [x] Tests: state machine & saga branches (mocked clients); resilience tests (fake gRPC server that fails N times / hangs → assert retries, breaker opening, fallback); integration with Testcontainers Postgres + RabbitMQ.
+- [x] Dockerfile, compose, CI job; export OpenAPI.
 
 **DoD:** checkout success and failure paths work in compose (events visible in RabbitMQ UI); stopping `payment-service` opens the breaker and orders fail fast with 503; restarting closes it.
 
@@ -1130,7 +1130,7 @@ Rows are in execution order.
 | 2 | User Service | Hossein | ✅ register/login/me via compose + curl, 51 tests, coverage 97.9% lines, `make verify` 48/48 | Phase 2 PR |
 | 3 | Product Service | Hossein | ✅ catalog seeded from Open Library, search/filter via curl, gRPC via grpcurl, concurrency test (50 orders / 10 copies) green, 77 tests, coverage 96.9% lines, `make verify` 55/55 | Phase 3 PR |
 | 4 | Payment Service core (Go) | Hossein | ✅ gRPC replay, decline and refunds, race tests, 92.8% core coverage, `make verify` 61/61, Track M brief ready | Phase 4 PR |
-| 5 | Order Service + resilience | Hossein | ⬜ | |
+| 5 | Order Service + resilience | Hossein | ✅ 37 tests, 97.02% line coverage, `make verify` 65/65, live decline, breaker recovery and 11 confirmed RabbitMQ publishes | Phase 5 PR |
 | M1 | Initial version | Hossein | ⬜ | `v0.5.0-services` |
 | 8a | Web foundation + admin shell | Hossein | ⬜ | |
 | 6 | Notification Service | Hossein | ⬜ | |

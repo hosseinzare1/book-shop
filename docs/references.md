@@ -86,7 +86,7 @@ Sources for Phase 2 design details: RabbitMQ publisher confirms <https://www.rab
 |---|---|---|
 | Mongoose 9 | MongoDB models, indexes, atomic updates | <https://mongoosejs.com/docs/> |
 | ioredis | Redis client (cache-aside) | <https://github.com/redis/ioredis> |
-| cockatiel | timeout + circuit breaker around Redis | <https://github.com/connor4312/cockatiel> |
+| cockatiel | Redis timeouts and circuit breaker, Order gRPC retries and circuit breakers | <https://github.com/connor4312/cockatiel> |
 | `@nestjs/microservices`, `@grpc/grpc-js`, `@grpc/proto-loader` | gRPC server (`product.v1.ProductService`) | <https://docs.nestjs.com/microservices/grpc>, <https://github.com/grpc/grpc-node> |
 | grpcurl (Docker image `fullstorydev/grpcurl`) | calling the gRPC API by hand and in `make verify` | <https://github.com/fullstorydev/grpcurl> |
 | Testcontainers (`GenericContainer`) | MongoDB and Redis in integration tests | <https://node.testcontainers.org/> |
@@ -109,7 +109,7 @@ Frameworks and libraries added in later phases (NestJS, Go libraries, Kong, Kube
 
 The university allows AI-assisted development for this assignment. We disclose it as follows.
 
-- **Tools:** OpenAI Codex (Phase 4), Claude Code (Anthropic), used by Hossein (lead) for most of the project; Cursor, used by Mahdieh and Parisa for their team tracks (`docs/team-tasks/`), configured by `AGENTS.md`.
+- **Tools:** OpenAI Codex (Phases 4 and 5), Claude Code (Anthropic), used by Hossein (lead) for most of the project; Cursor, used by Mahdieh and Parisa for their team tracks (`docs/team-tasks/`), configured by `AGENTS.md`.
 - **How it was used:** planning each phase from `ROADMAP.md`; writing code, tests, configuration (Docker, Kubernetes, CI) and documentation drafts; running commands to verify results; explaining concepts for the team-learning notes.
 - **Human responsibility:** the team designed the architecture and agreed on every decision (ROADMAP §12 Decision Log, ADRs). Each member directed their own AI sessions and ran and checked the output. Hossein reviewed and merged every pull request, including the teammates' track work. Teammates also reproduced the system from the documentation. Every result in our reports was produced by running the system, not by asking the AI for it.
 - **Traceability:** the prompts used to start each phase are in `ROADMAP.md` (§8, §9). `CLAUDE.md` is the context file given to the assistant. Commits made with AI assistance carry a `Co-Authored-By` trailer.
@@ -122,3 +122,4 @@ The university allows AI-assisted development for this assignment. We disclose i
 | 2 | User Service code and the NestJS blueprint (auth, errors, logs, metrics, health, events), Prisma schema and migration, unit and Testcontainers tests, Dockerfile, compose and CI workflows, ADR-0012 and docs; running the tests, compose stack and curl checks |
 | 3 | Product Service code (catalog REST API, Redis cache with circuit breaker, gRPC stock reservations, sweeper), Open Library fetch script and seed command, unit, Testcontainers and concurrency tests, Dockerfile, compose and CI, ADR-0013 and docs; running the tests, compose stack, curl and grpcurl checks |
 | 4 | Payment core, Go tests, generated contracts, Compose and CI, ADR-0014, Track M handoff, local race tests, curl and grpcurl verification |
+| 5 | Order checkout and tracking, generated gRPC clients, retries, circuit breakers, transactional outbox, tests, Compose demo, CI and ADR-0015 |
