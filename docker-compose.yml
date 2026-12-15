@@ -236,6 +236,49 @@ services:
       start_period: 15s
     stop_grace_period: 15s
 
+  payment-service-migrate:
+    build:
+      context: .
+      dockerfile: services/payment-service/Dockerfile
+    image: bookshop/payment-service:local
+    command: ["migrate"]
+    environment:
+      PAYMENT_DB_URL: &payment-url postgresql://${PAYMENT_DB_USER}:${PAYMENT_DB_PASSWORD}@postgres:5432/${PAYMENT_DB_NAME}?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  payment-service:
+    image: bookshop/payment-service:local
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      PORT: 4004
+      GRPC_PORT: 5004
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PAYMENT_DB_URL: *payment-url
+      # Forward Track M defaults without requiring a Compose edit in M1.
+      PAYMENT_SIM_MODE: ${PAYMENT_SIM_MODE:-normal}
+      PAYMENT_SIM_FAILURE_RATE: ${PAYMENT_SIM_FAILURE_RATE:-0}
+      PAYMENT_SIM_LATENCY_MS: ${PAYMENT_SIM_LATENCY_MS:-0}
+      PAYMENT_SIM_JITTER_MS: ${PAYMENT_SIM_JITTER_MS:-0}
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt/public.pem
+    volumes:
+      - ./.secrets/jwt/public.pem:/run/secrets/jwt/public.pem:ro
+    ports:
+      - "127.0.0.1:${PAYMENT_SERVICE_PORT:-4004}:4004"
+      - "127.0.0.1:${PAYMENT_GRPC_PORT:-5004}:5004"
+    depends_on:
+      payment-service-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/server", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    stop_grace_period: 15s
+
 volumes:
   postgres_data:
   mongo_data:

@@ -647,16 +647,16 @@ Hossein builds the **core** that Order needs. Mahdieh extends it in [Track M](#t
 
 **Tasks (Hossein)**
 
-- [ ] Go layout: `cmd/server`, `internal/{api,grpcserver,payment,simulation,store,config,observability}`; `slog` JSON logs; env config; graceful shutdown; health + Prometheus metrics (HTTP + gRPC interceptors).
-- [ ] pgx + sqlc + goose migrations per §4.4, **including** the `simulation_config` table (used later by Track M).
-- [ ] gRPC `ProcessPayment` with **idempotency** (same key → same result, no double charge, safe under concurrent duplicates), `RefundPayment` (full refund of a succeeded payment), `GetPayment`; correct gRPC status codes (business vs technical).
-- [ ] `simulation` package: a `Simulator` interface (input: payment request + config; output: outcome + optional delay) and a `DefaultSimulator` that approves everything except one magic card → `card_declined`. Enough for Order's success and failure paths.
-- [ ] REST with chi + Huma (OpenAPI 3.1 generated, exported to `docs/api/openapi/payment.yaml`); JWT verification with the public key; admin role check; **one reference endpoint** `GET /payments/:id` with its tests.
-- [ ] Append-only `payment_events` ledger; never store full card numbers.
-- [ ] Tests: idempotency race test, refund rules, gRPC integration test with Testcontainers Postgres, one table-driven simulator test as the pattern to copy. Core coverage ≥ 70% (Track M raises the service to ≥ 80%).
-- [ ] Distroless multi-arch Dockerfile; compose; CI job `ci-payment-service` (golangci-lint, `go test -race`, coverage artifact, build).
-- [ ] `services/payment-service/README.md`: Go structure walkthrough for a beginner, how to run tests, how to call gRPC with `grpcurl`.
-- [ ] Finalize [`docs/team-tasks/mahdieh-payment.md`](docs/team-tasks/mahdieh-payment.md) with exact file paths, function names and test file names.
+- [x] Go layout: `cmd/server`, `internal/{api,grpcserver,payment,simulation,store,config,observability}`; `slog` JSON logs; env config; graceful shutdown; health + Prometheus metrics (HTTP + gRPC interceptors).
+- [x] pgx + sqlc + goose migrations per §4.4, **including** the `simulation_config` table (used later by Track M).
+- [x] gRPC `ProcessPayment` with **idempotency** (same key → same result, no double charge, safe under concurrent duplicates), `RefundPayment` (full refund of a succeeded payment), `GetPayment`; correct gRPC status codes (business vs technical).
+- [x] `simulation` package: a `Simulator` interface (input: payment request + config; output: outcome + optional delay) and a `DefaultSimulator` that approves everything except one magic card → `card_declined`. Enough for Order's success and failure paths.
+- [x] REST with chi + Huma (OpenAPI 3.1 generated, exported to `docs/api/openapi/payment.yaml`); JWT verification with the public key; admin role check; **one reference endpoint** `GET /payments/:id` with its tests.
+- [x] Append-only `payment_events` ledger; never store full card numbers.
+- [x] Tests: idempotency race test, refund rules, gRPC integration test with Testcontainers Postgres, one table-driven simulator test as the pattern to copy. Core coverage ≥ 70% (Track M raises the service to ≥ 80%).
+- [x] Distroless multi-arch Dockerfile; compose; CI job `ci-payment-service` (golangci-lint, `go test -race`, coverage artifact, build).
+- [x] `services/payment-service/README.md`: Go structure walkthrough for a beginner, how to run tests, how to call gRPC with `grpcurl`.
+- [x] Finalize [`docs/team-tasks/mahdieh-payment.md`](docs/team-tasks/mahdieh-payment.md) with exact file paths, function names and test file names.
 
 **DoD:** `grpcurl` payment calls succeed and decline as designed; idempotency proven by tests; coverage ≥ 70%; CI green; Mahdieh's brief updated.
 
@@ -1129,7 +1129,7 @@ Rows are in execution order.
 | 1 | Design & Contracts | Hossein | ✅ specs/protos lint clean, Swagger UI shows 5 specs, 15 diagrams exported, CI green | #3 · `v0.1.0-design` |
 | 2 | User Service | Hossein | ✅ register/login/me via compose + curl, 51 tests, coverage 97.9% lines, `make verify` 48/48 | Phase 2 PR |
 | 3 | Product Service | Hossein | ✅ catalog seeded from Open Library, search/filter via curl, gRPC via grpcurl, concurrency test (50 orders / 10 copies) green, 77 tests, coverage 96.9% lines, `make verify` 55/55 | Phase 3 PR |
-| 4 | Payment Service core (Go) | Hossein | ⬜ | |
+| 4 | Payment Service core (Go) | Hossein | ✅ gRPC replay, decline and refunds, race tests, 92.8% core coverage, `make verify` 61/61, Track M brief ready | Phase 4 PR |
 | 5 | Order Service + resilience | Hossein | ⬜ | |
 | M1 | Initial version | Hossein | ⬜ | `v0.5.0-services` |
 | 8a | Web foundation + admin shell | Hossein | ⬜ | |

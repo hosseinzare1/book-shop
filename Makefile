@@ -54,6 +54,7 @@ seed: ## Load the book catalog (scripts/seed/*.json) into product_db; safe to re
 
 test: ## Run every service's unit + integration tests with coverage (needs Docker)
 	pnpm -r --if-present test:cov
+	cd services/payment-service && ./coverage.sh
 
 lint: ## Lint Markdown docs and every service's code
 	pnpm exec markdownlint-cli2

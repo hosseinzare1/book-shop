@@ -61,7 +61,7 @@ mongo_as() { # mongo_as <user> <password> <authDb> <js>
 }
 
 echo "1) Container health"
-for svc in postgres mongo redis rabbitmq mailpit swagger-ui user-service product-service; do
+for svc in postgres mongo redis rabbitmq mailpit swagger-ui user-service product-service payment-service; do
   cid=$(docker compose ps -q "$svc" 2>/dev/null)
   status=$( [[ -n "$cid" ]] && docker inspect -f '{{.State.Health.Status}}' "$cid" 2>/dev/null || echo "not running")
   if [[ "$status" == "healthy" ]]; then ok "$svc is healthy"; else bad "$svc is $status"; fi
@@ -157,6 +157,18 @@ expect_ok "product-service gRPC GetBooks answers on the compose network (:5002)"
   sh -c "docker run --rm --network bookshop_default -v '$PWD/proto:/proto:ro' fullstorydev/grpcurl:v1.9.3 \
     -plaintext -import-path /proto -proto product/v1/product.proto -d '{\"book_ids\":[\"$book_id\"]}' \
     product-service:5002 product.v1.ProductService/GetBooks | grep -q '\"amountMinor\"'"
+
+PAY="http://127.0.0.1:${PAYMENT_SERVICE_PORT:-4004}"
+expect_denied "permission denied" "payment ledger rejects updates" \
+  pg_as "$PAYMENT_DB_USER" "$PAYMENT_DB_PASSWORD" "$PAYMENT_DB_NAME" "UPDATE payment_events SET type = type WHERE false"
+expect_denied "permission denied" "payment ledger rejects deletes" \
+  pg_as "$PAYMENT_DB_USER" "$PAYMENT_DB_PASSWORD" "$PAYMENT_DB_NAME" "DELETE FROM payment_events WHERE false"
+expect_ok "payment-service PostgreSQL ready" \
+  sh -c "curl -fsS $PAY/health/ready | grep -q '\"postgres\":\"up\"'"
+expect_ok "payment-service requires a token" \
+  sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' $PAY/payments/0193f8c1-2222-7bbb-8ccc-ddddeeee0002 | grep -q '^401 application/problem+json'"
+expect_ok "payment-service HTTP metrics" \
+  sh -c "curl -fsS $PAY/metrics | grep -q '^http_request_duration_seconds_bucket'"
 
 echo
 echo "Result: $pass passed, $fail failed"

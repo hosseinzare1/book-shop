@@ -99,11 +99,17 @@ Frameworks and libraries added in later phases (NestJS, Go libraries, Kong, Kube
 
 - Open Library (book metadata and covers, Phase 3): <https://openlibrary.org/developers/api>. Fetched once with `scripts/seed/fetch-openlibrary.ts` (Search API, Works API, ISBN API; one request at a time with a pause, descriptive User-Agent), committed as `scripts/seed/books.json`, used under their terms. Open Library data is published as open data; cover images are served from <https://covers.openlibrary.org> and credited by the `openLibraryId` of each book. Prices and stock in the seed file are generated, not from Open Library.
 
+## Payment implementation
+
+- [PostgreSQL transaction advisory locks](https://www.postgresql.org/docs/18/functions-admin.html#FUNCTIONS-ADVISORY-LOCKS), [pgx](https://pkg.go.dev/github.com/jackc/pgx/v5), [sqlc](https://docs.sqlc.dev/), [goose](https://github.com/pressly/goose)
+- [Huma](https://huma.rocks/), [chi](https://github.com/go-chi/chi), [Go JWT](https://pkg.go.dev/github.com/golang-jwt/jwt/v5), [Prometheus Go client](https://github.com/prometheus/client_golang)
+- [gRPC Go](https://grpc.io/docs/languages/go/), [grpcurl](https://github.com/fullstorydev/grpcurl), [Testcontainers PostgreSQL](https://golang.testcontainers.org/modules/postgres/), [distroless](https://github.com/GoogleContainerTools/distroless)
+
 ## AI-usage disclosure
 
 The university allows AI-assisted development for this assignment. We disclose it as follows.
 
-- **Tools:** Claude Code (Anthropic), used by Hossein (lead) for most of the project; Cursor, used by Mahdieh and Parisa for their team tracks (`docs/team-tasks/`), configured by `AGENTS.md`.
+- **Tools:** OpenAI Codex (Phase 4), Claude Code (Anthropic), used by Hossein (lead) for most of the project; Cursor, used by Mahdieh and Parisa for their team tracks (`docs/team-tasks/`), configured by `AGENTS.md`.
 - **How it was used:** planning each phase from `ROADMAP.md`; writing code, tests, configuration (Docker, Kubernetes, CI) and documentation drafts; running commands to verify results; explaining concepts for the team-learning notes.
 - **Human responsibility:** the team designed the architecture and agreed on every decision (ROADMAP §12 Decision Log, ADRs). Each member directed their own AI sessions and ran and checked the output. Hossein reviewed and merged every pull request, including the teammates' track work. Teammates also reproduced the system from the documentation. Every result in our reports was produced by running the system, not by asking the AI for it.
 - **Traceability:** the prompts used to start each phase are in `ROADMAP.md` (§8, §9). `CLAUDE.md` is the context file given to the assistant. Commits made with AI assistance carry a `Co-Authored-By` trailer.
@@ -115,3 +121,4 @@ The university allows AI-assisted development for this assignment. We disclose i
 | 1 | Drafts of the OpenAPI, AsyncAPI and proto contracts, Mermaid diagrams, database design and ADRs 0004–0011 from the lead's decisions (currency, Persian UI, card flow, stub generation); lint/render tooling, Swagger UI, CI workflow; running every check |
 | 2 | User Service code and the NestJS blueprint (auth, errors, logs, metrics, health, events), Prisma schema and migration, unit and Testcontainers tests, Dockerfile, compose and CI workflows, ADR-0012 and docs; running the tests, compose stack and curl checks |
 | 3 | Product Service code (catalog REST API, Redis cache with circuit breaker, gRPC stock reservations, sweeper), Open Library fetch script and seed command, unit, Testcontainers and concurrency tests, Dockerfile, compose and CI, ADR-0013 and docs; running the tests, compose stack, curl and grpcurl checks |
+| 4 | Payment core, Go tests, generated contracts, Compose and CI, ADR-0014, Track M handoff, local race tests, curl and grpcurl verification |

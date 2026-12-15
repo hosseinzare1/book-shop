@@ -82,7 +82,7 @@ git clone <repo-url> book-shop && cd book-shop
 pnpm install          # dev tooling + the git hook that checks commit messages (everyone)
 make up               # creates .env and local JWT keys (.secrets/, gitignored), builds services, starts everything
 make verify           # health, database isolation and service checks; expect "0 failed"
-make test             # every service's unit + integration tests (Docker must be running)
+make test             # all services, requires Docker, pnpm and Go 1.27.4
 ```
 
 ### Troubleshooting
@@ -96,6 +96,8 @@ make test             # every service's unit + integration tests (Docker must be
 | Integration tests hang at the start | Testcontainers needs Docker running. The first run downloads `postgres:18.7-alpine`. |
 | `make: command not found` (Windows) | Use WSL 2, or install Make (`winget install GnuWin32.Make`). |
 | `ERR_PNPM_UNSUPPORTED_ENGINE` | Wrong Node/pnpm version. `nvm use` (reads `.nvmrc`) and `npm i -g pnpm@12.26.0`. |
+
+For Payment Service examples, coverage, grpcurl and OpenAPI export, see the [Go walkthrough](../../services/payment-service/README.md).
 
 ## Verified setups
 
