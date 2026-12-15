@@ -63,6 +63,25 @@ describe('real gRPC transport', () => {
     expect(hits).toHaveLength(1);
   });
 
+  it('waits for a restarted server within the deadline instead of exhausting retries immediately', async () => {
+    const bind = (target: Server, address: string) => new Promise<number>((resolve, reject) =>
+      target.bindAsync(address, ServerCredentials.createInsecure(), (err, port) => err ? reject(err) : resolve(port)));
+    const temporary = new Server();
+    const address = '127.0.0.1:' + await bind(temporary, '127.0.0.1:0');
+    temporary.forceShutdown();
+    const client = new Downstream({ grpc: { protoDir, payment: address, product: address } } as AppConfig, new MetricsService());
+    try {
+      mode = 'decline';
+      const response = expect(client.charge(request, 'restart')).rejects.toMatchObject({ code: status.FAILED_PRECONDITION });
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      await bind(server, address);
+      await response;
+      expect(hits).toEqual(['o:1:restart']);
+    } finally {
+      client.onModuleDestroy();
+    }
+  });
+
   it('cancels a hanging call at each two-second deadline', async () => {
     mode = 'hang';
     await expect(rpc.charge(request, 'r')).rejects.toMatchObject({ code: status.DEADLINE_EXCEEDED });

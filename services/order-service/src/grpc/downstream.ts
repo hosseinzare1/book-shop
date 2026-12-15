@@ -48,14 +48,20 @@ function client(dir: string, url: string, schema: { protobufPackage: string; pro
   return new ClientGrpcProxy({
     url, package: schema.protobufPackage, protoPath: join(dir, schema.protobufFileName),
     loader: { longs: Number, defaults: true },
-    channelOptions: { 'grpc.enable_retries': 0 },
+    // A restarted Compose service may have a new IP. Resolve and reconnect within the probe window.
+    channelOptions: {
+      'grpc.enable_retries': 0,
+      'grpc.initial_reconnect_backoff_ms': 250,
+      'grpc.max_reconnect_backoff_ms': 1000,
+      'grpc.dns_min_time_between_resolutions_ms': 1000,
+    },
   });
 }
 
 // ts-proto declares request and metadata. Nest forwards the optional grpc-js call options too.
 function unary<T, R>(method: (body: T, meta: Metadata, options: CallOptions) => Observable<R>,
   body: T, requestId: string, timeout: number) {
-  const meta = new Metadata();
+  const meta = new Metadata({ waitForReady: true });
   meta.set('x-request-id', requestId);
   return firstValueFrom(method(body, meta, { deadline: Date.now() + timeout }));
 }
