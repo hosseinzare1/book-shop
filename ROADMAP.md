@@ -711,8 +711,9 @@ breakers, the dual-write problem — with everyday analogies).
 
 User, Product, Payment (core) and Order work together over gRPC in Docker Compose. This is the base the teammates build on.
 
-- [ ] Tag `v0.5.0-services`; README quick start updated so a teammate can run the four services with `make up`.
-- [ ] `docs/team-tasks/mahdieh-payment.md` marked **Ready**; Mahdieh notified to start Track M.
+- [x] Published `v0.5.0-services` at the [Phase 5 merge](https://github.com/hosseinzare1/book-shop/pull/8). The [quick start](README.md#quick-start-local-docker-compose) runs all four services.
+- [x] [Mahdieh’s brief](docs/team-tasks/mahdieh-payment.md) is **Ready**. The [team handoff](docs/team-tasks/m1-handoff.md) covers Track M, Parisa’s P0 warm-up and the walkthrough.
+- [ ] Hossein notifies Mahdieh to start Track M and shares the handoff with Parisa.
 - [ ] Short walkthrough with both teammates (30–45 min): run the stack, place an order with `curl`/Swagger, show where their code will go.
 
 ---
@@ -1130,8 +1131,8 @@ Rows are in execution order.
 | 2 | User Service | Hossein | ✅ register/login/me via compose + curl, 51 tests, coverage 97.9% lines, `make verify` 48/48 | Phase 2 PR |
 | 3 | Product Service | Hossein | ✅ catalog seeded from Open Library, search/filter via curl, gRPC via grpcurl, concurrency test (50 orders / 10 copies) green, 77 tests, coverage 96.9% lines, `make verify` 55/55 | Phase 3 PR |
 | 4 | Payment Service core (Go) | Hossein | ✅ gRPC replay, decline and refunds, race tests, 92.8% core coverage, `make verify` 61/61, Track M brief ready | Phase 4 PR |
-| 5 | Order Service + resilience | Hossein | ✅ 37 tests, 97.02% line coverage, `make verify` 65/65, live decline, breaker recovery and 11 confirmed RabbitMQ publishes | Phase 5 PR |
-| M1 | Initial version | Hossein | ⬜ | `v0.5.0-services` |
+| 5 | Order Service + resilience | Hossein | ✅ 37 tests, 97.02% line coverage, `make verify` 65/65, live decline, breaker recovery and 11 confirmed RabbitMQ publishes | [#8](https://github.com/hosseinzare1/book-shop/pull/8) |
+| M1 | Initial version | Hossein | 🟨 Services tagged, 65/65 checks and checkout demo passed. Team notification and walkthrough pending | [`v0.5.0-services`](https://github.com/hosseinzare1/book-shop/tree/v0.5.0-services) |
 | 8a | Web foundation + admin shell | Hossein | ⬜ | |
 | 6 | Notification Service | Hossein | ⬜ | |
 | 7 | Gateway, Compose, E2E, Chaos | Hossein | ⬜ | |

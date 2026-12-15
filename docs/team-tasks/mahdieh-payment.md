@@ -1,6 +1,6 @@
 # Track M — Payment simulation & API (Mahdieh)
 
-> **Status: Ready.** M0 can start now. Start implementation at Milestone M1 after Phase 5.
+> **Status: Ready.** The services tag `v0.5.0-services` is published. Follow the [M1 handoff](m1-handoff.md#mahdieh), finish M0 if needed and start the simulation engine.
 
 **Goal:** turn the Payment Service from "approves almost everything" into a realistic **payment simulator** that fails on demand. This covers the brief's requirement *"Simulate payment errors for testing"* and powers the circuit-breaker demo (Part 3).
 

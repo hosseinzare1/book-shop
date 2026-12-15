@@ -1,10 +1,10 @@
 # Track P — Admin panel: Books & Orders (Parisa)
 
-> **Status: Draft.** Hossein finalizes paths, component names and API-client function names at the end of Phase 8a and marks this **Ready**. Task P0 can start now.
+> **Status: Draft.** Hossein finalizes paths, component names and API-client function names at the end of Phase 8a and marks this **Ready**. Start [P0](m1-handoff.md#parisa) now. Wait for Phase 8a to merge before P1.
 
 **Goal:** build the two admin sections the shop runs on. **Books & stock** manages the catalog; **Orders** moves orders through shipping. They appear in the demo video, where an admin restocks a book and ships an order.
 
-**Where:** `apps/web/` (Next.js, TypeScript, React). Hossein's Phase 8a already provides:
+**Where:** `apps/web/` (Next.js, TypeScript, React). Hossein's Phase 8a will provide the following.
 
 - admin login and the guard that keeps non-admins out of `/admin/**`,
 - the typed API client (functions generated from the services' OpenAPI specs),

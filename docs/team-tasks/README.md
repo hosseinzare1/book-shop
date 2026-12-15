@@ -1,5 +1,7 @@
 # Team tasks — how Parisa and Mahdieh work on BookShop
 
+Start with the [M1 handoff](m1-handoff.md) for your first task and the checkout walkthrough.
+
 Hossein builds most of BookShop with Claude Code. Two parts are owned by teammates:
 
 | Who | Track | Brief | Starts when |
@@ -26,7 +28,7 @@ Each brief has a **Status** line at the top. **Draft** means the paths and names
    make verify    # expect "0 failed"
    ```
 
-5. Read, in this order: the repo `README.md`, `AGENTS.md`, your brief, and the `team-learning/` notes Hossein shares with you.
+5. Read, in this order: the repo `README.md`, `AGENTS.md`, your brief, and the [learning guide](../../team-learning/README.md).
 
 ## 2. The loop for every task
 
@@ -61,7 +63,7 @@ Each brief has a **Status** line at the top. **Draft** means the paths and names
 - Don't change API contracts (`proto/`, `docs/api/`) by hand. Generated OpenAPI files are updated by the export command named in your brief.
 - One task = one PR, ideally under ~400 changed lines.
 - Tests must pass locally before you push. CI must be green before review.
-- Don't commit `team-learning/`.
+- The phase notes are tracked. Hossein updates them with each phase.
 
 ## 4. When you're stuck
 
