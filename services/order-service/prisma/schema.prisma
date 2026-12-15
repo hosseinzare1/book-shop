@@ -1,0 +1,83 @@
+// order_db: owned by order-service only (login role order_svc).
+// Design: docs/database/postgres.md#order_db. Constraints Prisma cannot express
+// (CHECKs, partial unique index) are added by hand in the first migration.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Order {
+  id                 String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId             String         @map("user_id") @db.Uuid
+  customerEmail      String         @map("customer_email") @db.VarChar(254)
+  customerName       String         @map("customer_name") @db.VarChar(100)
+  customerPhone      String?        @map("customer_phone") @db.VarChar(16)
+  status             String         @default("PENDING")
+  totalMinor         BigInt         @map("total_minor")
+  currency           String         @default("IRR") @db.Char(3)
+  shippingAddress    Json           @map("shipping_address")
+  idempotencyKey     String         @map("idempotency_key") @db.VarChar(64)
+  requestHash        String         @map("request_hash") @db.Char(64)
+  paymentId          String?        @map("payment_id") @db.Uuid
+  paymentStatus      String?        @map("payment_status")
+  paymentFailureCode String?        @map("payment_failure_code")
+  paymentAttempts    Int            @default(0) @map("payment_attempts")
+  version            Int            @default(0)
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  items              OrderItem[]
+  history            StatusChange[]
+  events             OutboxEvent[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  orderId        String @map("order_id") @db.Uuid
+  order          Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  bookId         String @map("book_id") @db.Uuid
+  titleSnapshot  String @map("title_snapshot")
+  unitPriceMinor BigInt @map("unit_price_minor")
+  quantity       Int
+
+  @@unique([orderId, bookId])
+  @@map("order_items")
+}
+
+model StatusChange {
+  id         String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  orderId    String   @map("order_id") @db.Uuid
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus String?  @map("from_status")
+  toStatus   String   @map("to_status")
+  reason     String?  @db.VarChar(200)
+  at         DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+
+  @@index([orderId, at])
+  @@map("order_status_history")
+}
+
+model OutboxEvent {
+  id          String    @id @db.Uuid
+  aggregateId String    @map("aggregate_id") @db.Uuid
+  order       Order     @relation(fields: [aggregateId], references: [id])
+  type        String
+  payload     Json
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
+  attempts    Int       @default(0)
+  lastError   String?   @map("last_error")
+
+  @@map("outbox_events")
+}
