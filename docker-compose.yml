@@ -279,6 +279,57 @@ services:
       start_period: 15s
     stop_grace_period: 15s
 
+  # One-shot job: applies order_db migrations, then exits. order-service waits for it.
+  order-service-migrate:
+    build:
+      context: .
+      dockerfile: services/order-service/Dockerfile
+      target: migrate
+    image: bookshop/order-service-migrate:local
+    restart: "no"
+    environment:
+      ORDER_DB_URL: postgresql://${ORDER_DB_USER}:${ORDER_DB_PASSWORD}@postgres:5432/${ORDER_DB_NAME}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Checkout, order tracking and fulfilment (http://localhost:4003/docs).
+  order-service:
+    build:
+      context: .
+      dockerfile: services/order-service/Dockerfile
+    image: bookshop/order-service:local
+    restart: unless-stopped
+    environment:
+      PORT: 4003
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      ORDER_DB_URL: postgresql://${ORDER_DB_USER}:${ORDER_DB_PASSWORD}@postgres:5432/${ORDER_DB_NAME}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      PRODUCT_GRPC_URL: product-service:5002
+      PAYMENT_GRPC_URL: payment-service:5004
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt/public.pem
+    volumes:
+      # Created by scripts/gen-jwt-keys.sh (make up runs it). Gitignored.
+      - ./.secrets/jwt/public.pem:/run/secrets/jwt/public.pem:ro
+    ports:
+      - "127.0.0.1:${ORDER_SERVICE_PORT:-4003}:4003"
+    depends_on:
+      order-service-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      # Not "healthy": the service starts (and works) without the broker.
+      rabbitmq:
+        condition: service_started
+    healthcheck:
+      # The slim image has no curl/wget: use Node's fetch.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4003/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    stop_grace_period: 15s
+
 volumes:
   postgres_data:
   mongo_data:

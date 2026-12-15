@@ -61,7 +61,7 @@ mongo_as() { # mongo_as <user> <password> <authDb> <js>
 }
 
 echo "1) Container health"
-for svc in postgres mongo redis rabbitmq mailpit swagger-ui user-service product-service payment-service; do
+for svc in postgres mongo redis rabbitmq mailpit swagger-ui user-service product-service order-service payment-service; do
   cid=$(docker compose ps -q "$svc" 2>/dev/null)
   status=$( [[ -n "$cid" ]] && docker inspect -f '{{.State.Health.Status}}' "$cid" 2>/dev/null || echo "not running")
   if [[ "$status" == "healthy" ]]; then ok "$svc is healthy"; else bad "$svc is $status"; fi
@@ -157,6 +157,14 @@ expect_ok "product-service gRPC GetBooks answers on the compose network (:5002)"
   sh -c "docker run --rm --network bookshop_default -v '$PWD/proto:/proto:ro' fullstorydev/grpcurl:v1.9.3 \
     -plaintext -import-path /proto -proto product/v1/product.proto -d '{\"book_ids\":[\"$book_id\"]}' \
     product-service:5002 product.v1.ProductService/GetBooks | grep -q '\"amountMinor\"'"
+
+ORDER_SERVICE_PORT="${ORDER_SERVICE_PORT:-4003}"
+expect_ok "order-service /health/ready reports postgres and rabbitmq up (:${ORDER_SERVICE_PORT})" \
+  sh -c "curl -fsS http://127.0.0.1:${ORDER_SERVICE_PORT}/health/ready | grep -q '\"postgres\":\"up\",\"rabbitmq\":\"up\"'"
+expect_ok "order-service /metrics exposes breaker metrics" \
+  sh -c "curl -fsS http://127.0.0.1:${ORDER_SERVICE_PORT}/metrics | grep -q '^circuit_breaker_state'"
+expect_ok "order-service rejects /orders without a token (401 problem+json)" \
+  sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' http://127.0.0.1:${ORDER_SERVICE_PORT}/orders | grep -q '^401 application/problem+json'"
 
 PAY="http://127.0.0.1:${PAYMENT_SERVICE_PORT:-4004}"
 expect_denied "permission denied" "payment ledger rejects updates" \
