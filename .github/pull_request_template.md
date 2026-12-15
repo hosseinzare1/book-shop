@@ -25,4 +25,4 @@ Roadmap: Phase _ — <!-- e.g. Phase 3, tasks "REST CRUD" and "Redis cache" -->
 - [ ] Docs updated (README / runbooks / ADRs / OpenAPI) if behaviour or setup changed
 - [ ] `ROADMAP.md` §13 progress tracker updated
 - [ ] No secrets in the diff (only `.env.example` placeholders)
-- [ ] Team learning note written in `team-learning/` (gitignored, shared separately)
+- [ ] Phase PR includes its learning note in `team-learning/` (or N/A for a team task)

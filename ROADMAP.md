@@ -390,7 +390,7 @@ book-shop/
 ├── docs/team-tasks/                 # step-by-step task briefs for Parisa and Mahdieh (committed)
 ├── ROADMAP.md                       # this file (committed)
 ├── README.md
-└── team-learning/                   # ⚠️ gitignored — onboarding notes for teammates
+└── team-learning/                   # tracked onboarding notes for teammates
 ```
 
 ---
@@ -452,7 +452,7 @@ Free plan: ~2,000 Actions minutes/month and 500 MB package storage (GitHub Pro v
 6. At the end of the session Claude must:
    - tick the phase in [§13](#13-progress-tracker),
    - add ADRs for any new decision,
-   - write `team-learning/phase-XX-<name>.md` (gitignored) — plain language: *what was built, why, how to see it working yourself, what to look for when reviewing the PR, and how you would prompt an AI to build something similar*,
+   - write `team-learning/phase-XX-<name>.md` and commit it — plain language: *what was built, why, how to see it working yourself, what to look for when reviewing the PR, and how you would prompt an AI to build something similar*,
    - if the phase prepares a team track (Phases 4, 5, 8a), finalize that brief in `docs/team-tasks/` with exact file paths and function names,
    - commit with Conventional Commits and open a PR.
 
@@ -523,7 +523,7 @@ Size: **S** short session · **M** one full session · **L** split into a/b sess
 
 - [x] `git init`; create the **private** GitHub repo; add Parisa and Mahdieh.
 - [ ] Protect `main` (needs GitHub Pro on a private repo — free via the GitHub Student Developer Pack); add the instructor.
-- [x] Directory skeleton from [§6](#6-repository-layout); keep `.gitignore` (`team-learning/` stays ignored), `.editorconfig`, `.gitattributes`.
+- [x] Directory skeleton from [§6](#6-repository-layout); keep `.gitignore`, `.editorconfig`, `.gitattributes`.
 - [x] Toolchain pinning: `packageManager` (pnpm), `.nvmrc`, Go version in `services/payment-service/go.mod`; `docs/runbooks/setup.md` (Docker Desktop, Node LTS, pnpm, Go, buf, kubectl, minikube, helm, k6) for macOS/Windows/Linux.
 - [x] `pnpm-workspace.yaml` (apps/web + TS services).
 - [x] Root `Makefile` stubs: `help`, `up`, `down`, `logs`, `seed`, `test`, `lint`, `proto`, `e2e`, `k8s-up`, `k8s-deploy`, `load-test`, `docs-pdf`.
@@ -1111,7 +1111,7 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 | Team (updated 2026-12-13) | Hossein (lead) builds most of the system; **Mahdieh** owns Track M (Go payment simulation & API) inside Hossein's Payment core; **Parisa** owns Track P (admin Books & Orders UI) inside Hossein's web foundation. Teammates start after M1 (`v0.5.0-services`; Parisa after Phase 8a), use Cursor with `AGENTS.md`, follow briefs in `docs/team-tasks/`. Hossein reviews and merges all their PRs; they don't review his. |
 | Repo & AI | Private repo shared with instructor; ROADMAP.md and CLAUDE.md committed; AI use disclosed |
 | Team size | 3 members, approved by the instructor |
-| Learning notes | English, in gitignored `team-learning/` |
+| Learning notes | English, committed with each phase in [team-learning/](team-learning/README.md) from M1 onward |
 | Website language (2026-12-14) | Persian, right-to-left; Jalali dates (Asia/Tehran); prices shown in Toman. APIs, gRPC, events, logs stay English; clients translate stable error codes ([ADR-0011](docs/adr/0011-persian-ui-and-localization-boundaries.md)) |
 | Currency (2026-12-14) | Iranian rial only (`IRR`); `amountMinor` holds whole rials; Iranian phone/postal formats |
 | Test payments (2026-12-14) | Checkout sends the test card number; Order passes it to Payment over gRPC and never stores it; Payment stores last 4 only |
