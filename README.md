@@ -1,6 +1,6 @@
 # BookShop — Microservices Online Book Shop
 
-> MSc *Scalable Systems*, practical assignment: design, develop and deploy a microservice-based application.
+> We’re designing, building and deploying BookShop together for our MSc *Scalable Systems* course.
 > **M1 services are available** at [`v0.5.0-services`](https://github.com/hosseinzare1/book-shop/tree/v0.5.0-services). Start with the [team handoff](docs/team-tasks/m1-handoff.md), [learning guide](team-learning/README.md) or [progress tracker](ROADMAP.md#13-progress-tracker). The original contracts remain at `v0.1.0-design`.
 
 Customers browse and search books, register, order, pay (simulated) and get an email confirmation. Admins manage the catalog, update order status and can make the payment simulator fail on purpose for demos. The website and emails are in **Persian** (right-to-left); prices are in Iranian rials; APIs and code are in English.
@@ -90,17 +90,19 @@ Port already in use on your machine? Change the matching `*_PORT` in `.env`.
 
 ## Contributing
 
-Branch from `main`, use [Conventional Commits](https://www.conventionalcommits.org/) (`feat(order): add outbox relay`; checked by commitlint) and open a PR using the template. Fill in **How to test**. CI must be green.
+We branch from `main`, follow [Conventional Commits](https://www.conventionalcommits.org/) and use the pull request template. We include **How to test** instructions so teammates can reproduce our results. All CI checks must pass before we merge.
 
 ## Team
 
-| Member | Role |
-|---|---|
-| Hossein | Lead, full-stack: architecture, services, web, platform, reports |
-| Mahdieh | Payment simulation & API — [Track M](docs/team-tasks/mahdieh-payment.md) |
-| Parisa | Admin panel: Books & Orders — [Track P](docs/team-tasks/parisa-admin-panel.md) |
+We’re three MSc students working together on BookShop. Each of us focuses on a different part of the project.
 
-How the work is split: [ROADMAP §7](ROADMAP.md#7-team-organization--workflow). Teammates' AI agent rules: [`AGENTS.md`](AGENTS.md).
+| Team member | Areas of contribution |
+|---|---|
+| Hossein | System architecture, backend services, frontend and infrastructure |
+| Mahdieh | Payment simulation, payment APIs and resilience testing — [Track M](docs/team-tasks/mahdieh-payment.md) |
+| Parisa | Admin panel, book management and order management — [Track P](docs/team-tasks/parisa-admin-panel.md) |
+
+Our [team workflow](ROADMAP.md#7-team-organization--workflow) explains how we coordinate changes. We use [`AGENTS.md`](AGENTS.md) to guide AI coding assistants.
 
 ## References & AI usage
 
