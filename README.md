@@ -57,7 +57,7 @@ make lint-api # lint the API specs; make proto lints the gRPC contracts
 make down     # stop (keeps data) — `make clean` also deletes the data
 ```
 
-Phase 4 runs the infrastructure, API docs, User Service, Product Service and Payment Service.
+Phase 5 runs the infrastructure, API docs, User, Product, Order and Payment services. Follow the [checkout and outage demo](services/order-service/README.md) to see a decline, stock restoration and circuit recovery.
 
 | What | URL / port | Login |
 |---|---|---|
@@ -66,6 +66,7 @@ Phase 4 runs the infrastructure, API docs, User Service, Product Service and Pay
 | Swagger UI (API specs of all 5 services) | <http://localhost:8081> | — |
 | User Service API + live docs | <http://localhost:4001/docs> | admin: `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env` |
 | Product Service API + live docs (gRPC on `localhost:5002`) | <http://localhost:4002/docs> | admin writes need a token from the User Service |
+| [Order Service](services/order-service/README.md) | <http://localhost:4003/docs> | customer or admin token from User Service |
 | [Payment Service](services/payment-service/README.md) | <http://localhost:4004/health/ready> · gRPC `localhost:5004` | owner or admin token for payment lookup |
 | PostgreSQL | `localhost:5432` | one role per service, see `.env` |
 | MongoDB | `localhost:27017` | one user per service, see `.env` |

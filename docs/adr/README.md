@@ -19,5 +19,6 @@ New ADRs copy [`template.md`](template.md) and take the next number. An accepted
 | [0012](0012-nestjs-service-blueprint.md) | Build every NestJS service from the user-service blueprint | Accepted | 2 |
 | [0013](0013-product-service-stock-and-cache.md) | Reserve stock with guarded single-document updates and cache the catalog by generation | Accepted | 3 |
 | [0014](0014-payment-core.md) | Serialize simulated payment attempts in PostgreSQL | Accepted | 4 |
+| [0015](0015-order-checkout.md) | Guard checkout attempts and compensate failed stock commits | Accepted | 5 |
 
-Planned (from [ROADMAP](../../ROADMAP.md)): 0015 cloud provider (Phase 9b).
+Planned (from [ROADMAP](../../ROADMAP.md)): 0016 cloud provider (Phase 9b).

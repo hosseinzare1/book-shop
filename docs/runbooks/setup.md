@@ -97,6 +97,8 @@ make test             # all services, requires Docker, pnpm and Go 1.27.4
 | `make: command not found` (Windows) | Use WSL 2, or install Make (`winget install GnuWin32.Make`). |
 | `ERR_PNPM_UNSUPPORTED_ENGINE` | Wrong Node/pnpm version. `nvm use` (reads `.nvmrc`) and `npm i -g pnpm@12.26.0`. |
 
+For checkout, declined payments and the local outage demo, see the [Order walkthrough](../../services/order-service/README.md).
+
 For Payment Service examples, coverage, grpcurl and OpenAPI export, see the [Go walkthrough](../../services/payment-service/README.md).
 
 ## Verified setups
