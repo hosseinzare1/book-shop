@@ -33,4 +33,4 @@ func (DefaultSimulator) Decide(r Request, _ Config) Outcome {
 	return Outcome{Status: "SUCCEEDED"}
 }
 
-func New() Simulator { return DefaultSimulator{} }
+func New() Simulator { return NewConfigurable(nil) }
