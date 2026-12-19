@@ -74,6 +74,10 @@ func Router(h Handler, ping func(context.Context) error, m *observability.Metric
 	api := humachi.New(r, cfg)
 	huma.Register(api, huma.Operation{Method: "GET", Path: "/payments/{paymentId}", OperationID: "getPayment", Summary: "Get one payment as its owner or an admin", Tags: []string{"payments"},
 		Security: []map[string][]string{{"bearerAuth": {}}}, Errors: []int{401, 404, 422, 500}, SkipValidateParams: true}, h.GetPayment)
+	huma.Register(api, huma.Operation{Method: "GET", Path: "/admin/simulation", OperationID: "getSimulationConfig", Summary: "Get the simulator configuration", Tags: []string{"admin"},
+		Security: []map[string][]string{{"bearerAuth": {}}}, Errors: []int{401, 403, 500}, SkipValidateParams: true}, h.GetSimulation)
+	huma.Register(api, huma.Operation{Method: "PUT", Path: "/admin/simulation", OperationID: "putSimulationConfig", Summary: "Change the simulator configuration", Tags: []string{"admin"},
+		Security: []map[string][]string{{"bearerAuth": {}}}, Errors: []int{400, 401, 403, 422, 500}, SkipValidateParams: true}, h.PutSimulation)
 	huma.Register(api, huma.Operation{Method: "GET", Path: "/health/live", OperationID: "healthLive", Summary: "Liveness probe", Tags: []string{"ops"}}, func(context.Context, *struct{}) (*Probe, error) {
 		return &Probe{200, Health{Status: "ok"}}, nil
 	})

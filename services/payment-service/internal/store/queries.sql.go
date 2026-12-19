@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const appendEvent = `-- name: AppendEvent :exec
@@ -164,6 +165,26 @@ func (q *Queries) GetPayment(ctx context.Context, id uuid.UUID) (Payment, error)
 	return i, err
 }
 
+const getSimulationConfig = `-- name: GetSimulationConfig :one
+SELECT id, mode, failure_rate, latency_ms, jitter_ms, updated_by, updated_at
+FROM simulation_config WHERE id = 1
+`
+
+func (q *Queries) GetSimulationConfig(ctx context.Context) (SimulationConfig, error) {
+	row := q.db.QueryRow(ctx, getSimulationConfig)
+	var i SimulationConfig
+	err := row.Scan(
+		&i.ID,
+		&i.Mode,
+		&i.FailureRate,
+		&i.LatencyMs,
+		&i.JitterMs,
+		&i.UpdatedBy,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const refund = `-- name: Refund :one
 UPDATE payments SET status = 'REFUNDED', refunded_at = statement_timestamp(), updated_at = statement_timestamp()
 WHERE id = $1 AND status = 'SUCCEEDED' RETURNING id, order_id, user_id, idempotency_key, request_hash, amount_minor, currency, status, method, card_last4, failure_code, failure_reason, created_at, updated_at, refunded_at
@@ -201,4 +222,46 @@ func (q *Queries) TryClaim(ctx context.Context, key string) (bool, error) {
 	var column_1 bool
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const upsertSimulationConfig = `-- name: UpsertSimulationConfig :one
+INSERT INTO simulation_config (id, mode, failure_rate, latency_ms, jitter_ms, updated_by, updated_at)
+VALUES (1, $1, $2, $3, $4, $5, now())
+ON CONFLICT (id) DO UPDATE SET
+    mode = EXCLUDED.mode,
+    failure_rate = EXCLUDED.failure_rate,
+    latency_ms = EXCLUDED.latency_ms,
+    jitter_ms = EXCLUDED.jitter_ms,
+    updated_by = EXCLUDED.updated_by,
+    updated_at = now()
+RETURNING id, mode, failure_rate, latency_ms, jitter_ms, updated_by, updated_at
+`
+
+type UpsertSimulationConfigParams struct {
+	Mode        string
+	FailureRate pgtype.Numeric
+	LatencyMs   int32
+	JitterMs    int32
+	UpdatedBy   pgtype.UUID
+}
+
+func (q *Queries) UpsertSimulationConfig(ctx context.Context, arg UpsertSimulationConfigParams) (SimulationConfig, error) {
+	row := q.db.QueryRow(ctx, upsertSimulationConfig,
+		arg.Mode,
+		arg.FailureRate,
+		arg.LatencyMs,
+		arg.JitterMs,
+		arg.UpdatedBy,
+	)
+	var i SimulationConfig
+	err := row.Scan(
+		&i.ID,
+		&i.Mode,
+		&i.FailureRate,
+		&i.LatencyMs,
+		&i.JitterMs,
+		&i.UpdatedBy,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
