@@ -7,6 +7,10 @@ SELECT * FROM payments WHERE idempotency_key = $1 FOR UPDATE;
 -- name: GetPayment :one
 SELECT * FROM payments WHERE id = $1;
 
+-- name: ListPaymentsByOrder :many
+SELECT id, order_id, user_id, idempotency_key, request_hash, amount_minor, currency, status, method, card_last4, failure_code, failure_reason, created_at, updated_at, refunded_at
+FROM payments WHERE order_id = $1 ORDER BY created_at ASC, id ASC;
+
 -- name: CreatePayment :one
 INSERT INTO payments (order_id, user_id, idempotency_key, request_hash, amount_minor, currency, status, card_last4)
 VALUES ($1, $2, $3, $4, $5, 'IRR', 'PROCESSING', $6) RETURNING *;

@@ -72,6 +72,8 @@ func Router(h Handler, ping func(context.Context) error, m *observability.Metric
 	cfg.Servers = []*huma.Server{{URL: "http://localhost:8000/api"}, {URL: "http://localhost:4004"}}
 	cfg.Components.SecuritySchemes = map[string]*huma.SecurityScheme{"bearerAuth": {Type: "http", Scheme: "bearer", BearerFormat: "JWT"}}
 	api := humachi.New(r, cfg)
+	huma.Register(api, huma.Operation{Method: "GET", Path: "/payments", OperationID: "listPaymentsByOrder", Summary: "List the payments of one order as its owner or an admin", Tags: []string{"payments"},
+		Security: []map[string][]string{{"bearerAuth": {}}}, Errors: []int{401, 404, 422, 500}, SkipValidateParams: true}, h.ListPayments)
 	huma.Register(api, huma.Operation{Method: "GET", Path: "/payments/{paymentId}", OperationID: "getPayment", Summary: "Get one payment as its owner or an admin", Tags: []string{"payments"},
 		Security: []map[string][]string{{"bearerAuth": {}}}, Errors: []int{401, 404, 422, 500}, SkipValidateParams: true}, h.GetPayment)
 	huma.Register(api, huma.Operation{Method: "GET", Path: "/admin/simulation", OperationID: "getSimulationConfig", Summary: "Get the simulator configuration", Tags: []string{"admin"},
