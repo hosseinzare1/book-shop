@@ -1150,7 +1150,7 @@ Rows are in execution order.
 | Task | Title | Owner | Status | PR |
 |---|---|---|---|---|
 | M0 | Warm-up | Mahdieh | ⬜ | |
-| M1 | Simulation engine | Mahdieh | ⬜ | |
+| M1 | Simulation engine | Mahdieh | ✅ five modes, magic cards, latency/jitter, validated env config; CI race tests green, coverage 93.3%; live orders: decline 402, technical 503, `down` 503 fast | [#18](https://github.com/hosseinzare1/book-shop/pull/18) |
 | M2 | Admin simulation API | Mahdieh | ⬜ | |
 | M3 | Payment queries & metrics | Mahdieh | ⬜ | |
 | M4 | Coverage, docs, chaos scripts | Mahdieh | ⬜ | |
