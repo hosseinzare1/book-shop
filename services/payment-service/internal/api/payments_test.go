@@ -84,3 +84,10 @@ func TestNotReady(t *testing.T) {
 	require.Equal(t, 503, w.Code)
 	require.JSONEq(t, `{"status":"down","checks":{"postgres":"down"}}`, w.Body.String())
 }
+
+func TestProblemError(t *testing.T) {
+	p := newProblem(401, "unauthorized", "/payments", "req-1")
+	require.Equal(t, "Unauthorized", p.Error())
+	require.Equal(t, 401, p.GetStatus())
+	require.Equal(t, "application/problem+json", p.ContentType(""))
+}

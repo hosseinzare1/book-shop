@@ -101,6 +101,28 @@ For checkout, declined payments and the local outage demo, see the [Order walkth
 
 For Payment Service examples, coverage, grpcurl and OpenAPI export, see the [Go walkthrough](../../services/payment-service/README.md).
 
+## Payment simulation demo
+
+After `make up`, an admin can fail payments on purpose without restarting Payment Service. Get an admin token from User Service (`ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`; do not commit the token).
+
+```bash
+export ADMIN_TOKEN=<admin access token>
+# Current Compose stack has no Kong yet. Point the scripts at the service ports:
+export GATEWAY_URL=
+export PAYMENT_URL=http://127.0.0.1:4004
+export ORDER_URL=http://127.0.0.1:4003
+export USER_URL=http://127.0.0.1:4001
+export PRODUCT_URL=http://127.0.0.1:4002
+./scripts/chaos/payment-flaky.sh      # 10 checkouts at failureRate 0.5; expect a mix of 201 and 503
+./scripts/chaos/payment-down-mode.sh  # down mode opens Order's breaker, then normal restores checkout
+```
+
+Both scripts restore `mode=normal` on exit (including Ctrl-C). They need `curl` and Python 3. Through the gateway, omit the per-service URLs and set `GATEWAY_URL=http://127.0.0.1:8000/api`. Modes, magic cards, metrics and curl examples: [Payment Service README](../../services/payment-service/README.md#simulation).
+
+```bash
+curl -fsS localhost:4004/metrics | grep -E '^(payments_total|payment_simulated_failures_total|payment_processing_seconds)'
+```
+
 ## Verified setups
 
 Each team member adds a row after `make up && make verify` passes on their machine (warm-up tasks M0 / P0). This is our reproducibility evidence.

@@ -207,3 +207,21 @@ func TestAdminSimulation(t *testing.T) {
 		require.Contains(t, w.Body.String(), `"source":"admin"`)
 	})
 }
+
+func TestSimulationErrors(t *testing.T) {
+	require.Empty(t, simulationErrors(simulation.Config{Mode: "normal"}))
+
+	got := simulationErrors(simulation.Config{
+		Mode:        "sideways",
+		FailureRate: 1.2,
+		LatencyMs:   -1,
+		JitterMs:    5001,
+	})
+
+	require.Equal(t, []FieldError{
+		{"mode", "invalid_value", "must be one of normal, always_fail, timeout, flaky, down"},
+		{"failureRate", "too_large", "must be at most 1"},
+		{"latencyMs", "too_small", "must be at least 0"},
+		{"jitterMs", "too_large", "must be at most 5000"},
+	}, got)
+}
