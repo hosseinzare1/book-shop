@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"strconv"
 	"time"
 
 	"bookshop/payment-service/internal/simulation"
@@ -83,7 +84,7 @@ func (h Handler) PutSimulation(ctx context.Context, in *PutSimulationInput) (*Si
 		return nil, problem(401, "unauthorized")
 	}
 	var rate pgtype.Numeric
-	if err := rate.Scan(cfg.FailureRate); err != nil {
+	if err := rate.Scan(strconv.FormatFloat(cfg.FailureRate, 'f', -1, 64)); err != nil {
 		return nil, problem(500, "internal-error")
 	}
 	_, err = h.Queries.UpsertSimulationConfig(ctx, store.UpsertSimulationConfigParams{
