@@ -1,7 +1,7 @@
 # BookShop — local stack.
 # Phase 0: infrastructure. Phase 1: Swagger UI for the API design specs.
-# Phase 2: user-service (+ its one-shot migration job). Phase 3: product-service.
-# Other services follow in Phases 4–7.
+# Phases 2–5: user-, product-, payment- and order-service. Phase 8a: web app.
+# Notification Service and Kong follow in Phases 6 and 7.
 #
 #   make up        # = docker compose up -d (creates .env from .env.example first)
 #   make ps        # health of every container
@@ -324,6 +324,38 @@ services:
     healthcheck:
       # The slim image has no curl/wget: use Node's fetch.
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4003/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    stop_grace_period: 15s
+
+  # ------------------------------------------------------------------------ web app
+  # Persian admin panel (Phase 8a) and storefront (8b): http://localhost:3000
+  # Its server side (BFF) calls the services directly until Kong exists (Phase 7).
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: bookshop/web:local
+    restart: unless-stopped
+    environment:
+      USER_SERVICE_URL: http://user-service:4001
+      PRODUCT_SERVICE_URL: http://product-service:4002
+      ORDER_SERVICE_URL: http://order-service:4003
+      PAYMENT_SERVICE_URL: http://payment-service:4004
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt/public.pem
+    volumes:
+      # Only the PUBLIC key: the web app verifies tokens, it never signs them.
+      - ./.secrets/jwt/public.pem:/run/secrets/jwt/public.pem:ro
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      # Not "healthy": the site opens without the services and shows an error message.
+      user-service:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 6
