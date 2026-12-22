@@ -1,0 +1,25 @@
+export const adminUsers = {
+  title: 'کاربران',
+  description: 'جست‌وجوی کاربران و تغییر نقش آن‌ها',
+  searchPlaceholder: 'جست‌وجوی نام یا ایمیل',
+  empty: 'کاربری با این مشخصات پیدا نشد.',
+  filterRole: 'نقش',
+  columns: {
+    fullName: 'نام',
+    email: 'ایمیل',
+    phone: 'موبایل',
+    role: 'نقش',
+    createdAt: 'تاریخ عضویت',
+  },
+  you: 'شما',
+  makeAdmin: 'مدیر کردن',
+  makeCustomer: 'برداشتن نقش مدیر',
+  confirm: {
+    titleAdmin: 'این کاربر مدیر شود؟',
+    titleCustomer: 'نقش مدیر از این کاربر برداشته شود؟',
+    descriptionAdmin: 'مدیر به همهٔ بخش‌های پنل دسترسی دارد.',
+    descriptionCustomer: 'کاربر دیگر به پنل مدیریت دسترسی نخواهد داشت.',
+    delay: 'تغییر حداکثر تا ۱۵ دقیقهٔ دیگر برای او اعمال می‌شود.',
+  },
+  roleChanged: 'نقش کاربر تغییر کرد.',
+};
