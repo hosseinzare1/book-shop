@@ -1,0 +1,8 @@
+{{#> layout}}
+<p style="margin:0 0 12px;">{{#if byCustomer}}سفارش شما طبق درخواست خودتان لغو شد.{{else}}متأسفانه سفارش شما از طرف فروشگاه لغو شد.{{/if}} {{#if refunded}}مبلغ پرداختی به کارت شما برگردانده شد.{{else}}مبلغی از شما دریافت نشده است.{{/if}}</p>
+{{#if reason}}
+<p style="margin:0 0 12px;">دلیل: <bdi>{{reason}}</bdi></p>
+{{/if}}
+{{> items}}
+{{> button url=shopUrl label="رفتن به فروشگاه"}}
+{{/layout}}

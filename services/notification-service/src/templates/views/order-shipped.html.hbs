@@ -1,0 +1,8 @@
+{{#> layout}}
+<p style="margin:0 0 12px;">سفارش شما ارسال شد و در راه است.</p>
+{{#if note}}
+<p style="margin:0 0 12px;">توضیح فروشگاه: <bdi>{{note}}</bdi></p>
+{{/if}}
+{{> items}}
+{{> button url=orderUrl label="پیگیری سفارش"}}
+{{/layout}}
