@@ -1,0 +1,83 @@
+# web CI: runs only when the web app, the API specs it uses or shared workspace files change.
+# Same steps as node-service.yml, which only handles services/ (NestJS).
+name: ci-web
+
+on:
+  pull_request:
+    paths:
+      - apps/web/**
+      - docs/api/openapi/**
+      - docs/api/README.md # the tests check that every error code has a Persian message
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .dockerignore
+      - .github/workflows/ci-web.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/web/**
+      - docs/api/openapi/**
+      - docs/api/README.md
+      - pnpm-lock.yaml
+      - .github/workflows/ci-web.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1 # version from "packageManager" in package.json
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install (web only)
+        working-directory: .
+        env:
+          HUSKY: 0
+        run: pnpm install --frozen-lockfile --filter @bookshop/web
+      - name: Lint
+        run: pnpm run lint
+      - name: Typecheck
+        run: pnpm run typecheck
+      - name: Tests with coverage
+        run: pnpm run test:cov
+      - name: Build
+        run: pnpm run build
+      - name: Coverage report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage-web
+          path: apps/web/coverage/lcov-report
+          retention-days: 7
+          if-no-files-found: ignore
+
+  docker:
+    name: docker build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: docker/setup-buildx-action@v4.4.1
+      - name: Build the image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: false
+          tags: bookshop/web:ci
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
