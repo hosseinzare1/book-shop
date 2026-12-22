@@ -1,7 +1,7 @@
 # BookShop — local stack.
 # Phase 0: infrastructure. Phase 1: Swagger UI for the API design specs.
-# Phases 2–5: user-, product-, payment- and order-service. Phase 8a: web app.
-# Notification Service and Kong follow in Phases 6 and 7.
+# Phases 2–6: user-, product-, payment-, order- and notification-service. Phase 8a: web app.
+# Kong follows in Phase 7.
 #
 #   make up        # = docker compose up -d (creates .env from .env.example first)
 #   make ps        # health of every container
@@ -324,6 +324,46 @@ services:
     healthcheck:
       # The slim image has no curl/wget: use Node's fetch.
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4003/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    stop_grace_period: 15s
+
+  # Consumes RabbitMQ events and sends Persian emails and SMS (http://localhost:4005/docs).
+  # Emails go to Mailpit unless SMTP_* in .env names a real provider.
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    image: bookshop/notification-service:local
+    restart: unless-stopped
+    environment:
+      PORT: 4005
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      NOTIFICATION_DB_URL: mongodb://${NOTIFICATION_DB_USER}:${NOTIFICATION_DB_PASSWORD}@mongo:27017/${NOTIFICATION_DB_NAME}?authSource=${NOTIFICATION_DB_NAME}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-no-reply@bookshop.local}
+      SHOP_URL: ${SHOP_URL:-http://localhost:${WEB_PORT:-3000}}
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt/public.pem
+    volumes:
+      # Only the PUBLIC key: this service verifies tokens, it never signs them.
+      - ./.secrets/jwt/public.pem:/run/secrets/jwt/public.pem:ro
+    ports:
+      - "127.0.0.1:${NOTIFICATION_SERVICE_PORT:-4005}:4005"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      # Ready needs the broker. SMTP is not listed: failed emails wait in the retry queue.
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4005/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 6

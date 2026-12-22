@@ -8,6 +8,7 @@
 #      Swagger UI serves the five API specs (Phase 1)
 #   6. application services answer their health and metrics endpoints (Phase 2 on),
 #      product-service serves the seeded catalog over REST and gRPC (Phase 3)
+#      notification-service consumes its queue and the retry and dead-letter queues exist (Phase 6)
 #   7. the web app is Persian and RTL, reaches the services and guards /admin (Phase 8a)
 #
 # Usage: ./scripts/dev/verify-infra.sh   (or: make verify)
@@ -62,7 +63,7 @@ mongo_as() { # mongo_as <user> <password> <authDb> <js>
 }
 
 echo "1) Container health"
-for svc in postgres mongo redis rabbitmq mailpit swagger-ui user-service product-service order-service payment-service web; do
+for svc in postgres mongo redis rabbitmq mailpit swagger-ui user-service product-service order-service payment-service notification-service web; do
   cid=$(docker compose ps -q "$svc" 2>/dev/null)
   status=$( [[ -n "$cid" ]] && docker inspect -f '{{.State.Health.Status}}' "$cid" 2>/dev/null || echo "not running")
   if [[ "$status" == "healthy" ]]; then ok "$svc is healthy"; else bad "$svc is $status"; fi
@@ -178,6 +179,17 @@ expect_ok "payment-service requires a token" \
   sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' $PAY/payments/0193f8c1-2222-7bbb-8ccc-ddddeeee0002 | grep -q '^401 application/problem+json'"
 expect_ok "payment-service HTTP metrics" \
   sh -c "curl -fsS $PAY/metrics | grep -q '^http_request_duration_seconds_bucket'"
+
+N="http://127.0.0.1:${NOTIFICATION_SERVICE_PORT:-4005}"
+expect_ok "notification-service /health/ready reports mongo and rabbitmq up (:${NOTIFICATION_SERVICE_PORT:-4005})" \
+  sh -c "curl -fsS $N/health/ready | grep -q '\"mongo\":\"up\",\"rabbitmq\":\"up\"'"
+expect_ok "notification-service /metrics exposes breaker metrics" \
+  sh -c "curl -fsS $N/metrics | grep -q '^circuit_breaker_state'"
+expect_ok "notification-service rejects /admin/notifications without a token (401 problem+json)" \
+  sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' $N/admin/notifications | grep -q '^401 application/problem+json'"
+# "name consumers" per queue, read inside the broker container.
+expect_ok "RabbitMQ: notification.q has a consumer; the retry and dead-letter queues exist" \
+  sh -c 'q=$(docker compose exec -T rabbitmq rabbitmqctl -q list_queues --no-table-headers name consumers | tr "\t" " "); echo "$q" | grep -qE "^notification\.q [1-9]" && echo "$q" | grep -q "^notification\.retry " && echo "$q" | grep -q "^notification\.dlq "'
 
 echo "7) Web app"
 WEB="http://127.0.0.1:${WEB_PORT:-3000}"
