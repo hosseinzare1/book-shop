@@ -1,16 +1,15 @@
 # Track P — Admin panel: Books & Orders (Parisa)
 
-> **Status: Draft.** Hossein finalizes paths, component names and API-client function names at the end of Phase 8a and marks this **Ready**. Start [P0](m1-handoff.md#parisa) now. Wait for Phase 8a to merge before P1.
+> **Status: Ready.** The web foundation (Phase 8a) is finished. Do [P0](#p0--warm-up-any-time) first if you haven't, then start P1 from the latest `main`, once the Phase 8a pull request is merged.
 
 **Goal:** build the two admin sections the shop runs on. **Books & stock** manages the catalog; **Orders** moves orders through shipping. They appear in the demo video, where an admin restocks a book and ships an order.
 
-**Where:** `apps/web/` (Next.js, TypeScript, React). Hossein's Phase 8a will provide the following.
+**Where:** `apps/web/` (Next.js, TypeScript, React). These parts are ready for you:
 
-- admin login and the guard that keeps non-admins out of `/admin/**`,
-- the typed API client (functions generated from the services' OpenAPI specs),
-- shared components: `DataTable`, form fields (react-hook-form + zod), `StatusBadge`, `ConfirmDialog`, toasts, loading/empty/error states, a helper that turns API errors (`problem+json`) into messages, a money formatter,
-- the admin layout with sidebar and placeholder pages for your sections,
-- a finished reference page, **Admin → Users**, plus "How to add an admin page" in `apps/web/README.md`.
+- login, and the guard that keeps non-admins out of `/admin/**`,
+- the sidebar with links to your two sections, and a placeholder page in each,
+- API functions, shared components and form fields ([the toolbox](#your-toolbox) below),
+- a finished example, **Admin → Users**, and the guide [How to add an admin page](../../apps/web/README.md#how-to-add-an-admin-page). Read both before P1.
 
 You build pages from these parts. You don't write auth, API plumbing or new base components; if you need a new shared component, ask Hossein.
 
@@ -19,27 +18,62 @@ You build pages from these parts. You don't write auth, API plumbing or new base
 ## Background in 5 minutes
 
 - The admin UI never talks to databases. It calls **APIs**: Product Service for books, Order Service for orders, through the web app's server side (the "BFF").
-- Money is sent in **Iranian rials**, for example `{ "amountMinor": 4500000, "currency": "IRR" }` = 4,500,000 rials. The site **shows prices in Toman** (rials ÷ 10, so 450,000 Toman) with Persian digits. Always display money with the money formatter, and convert what the admin types (Toman) back to rials (× 10) before sending.
-- The site is **Persian and right-to-left**. Labels and messages come from the shared translation files; dates are shown in the Jalali calendar. Book titles and authors stay in English (they come from Open Library).
-- API errors come back as `problem+json` with English text and **stable codes** (`type`, and a `code` on each field error, e.g. `too_large`). Never show the English text: the shared error helper turns the codes into Persian messages. The full list is in [`docs/api/README.md`](../api/README.md#errors-rfc-9457-problem-details).
+- Money is sent in **Iranian rials**, for example `{ "amountMinor": 4500000, "currency": "IRR" }` = 4,500,000 rials. The site **shows prices in Toman** (rials ÷ 10, so 450,000 Toman) with Persian digits. Always display money with `formatMoney()`, and convert what the admin types (Toman) with `tomanToMoney()` before sending.
+- The site is **Persian and right-to-left**. Your labels go in `src/messages/fa/admin-books.ts` and `admin-orders.ts`; dates are shown in the Jalali calendar. Book titles and authors stay in English (they come from Open Library).
+- API errors come back as `problem+json` with English text and **stable codes** (`type`, and a `code` on each field error, e.g. `too_large`). Never show the English text: `getErrorMessage()` and `applyFieldErrors()` turn the codes into Persian messages. The full list is in [`docs/api/README.md`](../api/README.md#errors-rfc-9457-problem-details).
 - Orders follow fixed **status rules**: `CONFIRMED → SHIPPED → DELIVERED`, and `CANCELLED` is allowed only from certain states. The server enforces them. The UI shows only the buttons that make sense and displays the server's error if one comes back.
-- Run everything against the real services: `make up`, then the web app (exact command in `apps/web/README.md`). Log in with the seeded admin account from `.env`.
+- Run everything against the real services, as shown in [Run and check](#run-and-check).
 
-## APIs you'll use (confirmed in Phase 8a)
+## Run and check
 
-| Purpose | Endpoint |
-|---|---|
-| List / search books | `GET /books?q=&category=&page=&limit=&sort=` |
-| Categories for filters | `GET /categories` |
-| Get one book | `GET /books/:id` |
-| Create book | `POST /books` |
-| Update book | `PATCH /books/:id` |
-| Delete book (soft) | `DELETE /books/:id` |
-| Adjust stock | `PATCH /books/:id/stock` |
-| List orders | `GET /admin/orders?status=&page=&limit=` |
-| Order detail + tracking history | `GET /orders/:id` |
-| Change status | `PATCH /admin/orders/:id/status` |
-| Cancel order | `POST /orders/:id/cancel` |
+```bash
+make up                          # databases and services
+docker compose stop web          # frees port 3000 for the next command
+pnpm install
+pnpm --filter web dev            # http://localhost:3000, updates when you save
+```
+
+Log in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`, in Chrome, Edge or Firefox. Before every PR:
+
+```bash
+pnpm --filter web lint && pnpm --filter web typecheck && pnpm --filter web test
+```
+
+## Your toolbox
+
+All paths are inside `apps/web/src/`.
+
+**API functions** (`lib/api/books.ts`, `lib/api/orders.ts`). They return the data or throw an `ApiError`.
+
+| Purpose | Function | Endpoint |
+|---|---|---|
+| List / search books | `listBooks({ q, category, sort, page, limit })` | `GET /books` |
+| Categories for filters | `listCategories()` | `GET /categories` |
+| Get one book | `getBook(bookId)` | `GET /books/:id` |
+| Create book | `createBook(input)` | `POST /books` |
+| Update book | `updateBook(bookId, input)` | `PATCH /books/:id` |
+| Delete book (soft) | `deleteBook(bookId)` | `DELETE /books/:id` |
+| Adjust stock | `adjustBookStock(bookId, { delta, reason })` | `PATCH /books/:id/stock` |
+| List orders | `adminListOrders({ status, q, page, limit })` | `GET /admin/orders` |
+| Order detail + tracking history | `getOrder(orderId)` | `GET /orders/:id` |
+| Change status | `adminUpdateOrderStatus(orderId, status, reason?)` | `PATCH /admin/orders/:id/status` |
+| Cancel order | `cancelOrder(orderId, reason?)` | `POST /orders/:id/cancel` |
+
+**Types** (`lib/api/types.ts`): `Book`, `Category`, `CreateBookInput`, `UpdateBookInput`, `StockAdjustmentInput`, `Order`, `OrderSummary`, `OrderStatus`, `Money`.
+
+| Need | Use | From |
+|---|---|---|
+| Table with sorting, pages and all states | `DataTable`, `Column` | `components/shared/data-table` |
+| Search box, filter, URL state | `SearchInput`, `FilterSelect`, `useListParams` | `components/shared/search-input`, `components/shared/filter-select`, `hooks/use-list-params` |
+| Heading with buttons | `PageHeader` | `components/shared/page-header` |
+| Status, cover image | `StatusBadge`, `BookCover` | `components/shared/status-badge`, `components/shared/book-cover` |
+| Loading, empty, error | `LoadingState`, `EmptyState`, `ErrorState` | `components/shared/states` |
+| Confirm a dangerous action | `ConfirmDialog` | `components/shared/confirm-dialog` |
+| Form fields | `TextField`, `TextareaField`, `NumberField`, `MoneyField`, `SelectField`, `CheckboxGroupField` | `components/form` |
+| Buttons, badges, a dialog with a form | `Button`, `Badge`, `Dialog` | `components/ui/…` |
+| Money, numbers, dates | `formatMoney`, `tomanToMoney`, `rialsToToman`, `formatNumber`, `formatDate`, `formatDateTime` | `lib/format` |
+| Error texts | `getErrorMessage`, `applyFieldErrors`, `getFieldErrorMessage` | `lib/problem` |
+| Toast | `toast.success(…)`, `toast.error(…)` | the `sonner` package |
 
 ---
 
@@ -56,15 +90,18 @@ You build pages from these parts. You don't write auth, API plumbing or new base
 
 ## P1 — Books list
 
-**Allowed files (provisional):** `apps/web/src/app/admin/books/**`, `apps/web/src/features/admin-books/**`.
+**Allowed files:** `apps/web/src/app/admin/books/**`, `apps/web/src/features/admin-books/**`, `apps/web/src/messages/fa/admin-books.ts`, `apps/web/test/admin-books*.test.tsx`.
 
-**Build:** a table of books with columns cover thumbnail, title, authors, category, price, stock (red badge when 0); search box; category filter; pagination; sort by title or price. Search, filter and page are kept in the URL, so a refresh keeps them. A row click opens the edit page.
+**Copy from:** `app/admin/users/page.tsx`, `features/admin-users/queries.ts`, `features/admin-users/users-list.tsx`. Replace the placeholder in `app/admin/books/page.tsx`.
+
+**Build:** a table of books with columns cover thumbnail, title, authors, category, price, stock (red badge when 0); search box; category filter; pagination; sort by title or price (column ids `title` and `price`, so the sort values are `title_asc`, `price_desc`, …). Search, filter, sort and page are kept in the URL, so a refresh keeps them. Show the category's Persian name from `listCategories()`, not its slug. A row click opens the edit page `/admin/books/<id>` (you build it in P2).
 
 **Acceptance criteria**
 
 - [ ] Search "harry" narrows the list; clearing it restores it.
 - [ ] Filters and page survive a browser refresh.
-- [ ] Loading, empty ("No books match") and error states are shown, using the shared components.
+- [ ] Loading, empty (a Persian "no books match" text) and error states are shown, using the shared components.
+- [ ] One test, copied from `apps/web/test/admin-users.test.tsx`, checks that a search changes the URL and the request.
 
 **Agent prompt (Cursor)**
 
@@ -81,7 +118,9 @@ the plan.
 
 **Allowed files:** same as P1.
 
-**Build:** one form used for both "New book" and "Edit book": title, authors (several), ISBN, description, categories, publisher, year, language, pages, price (entered in Toman, sent as whole rials = Toman × 10), cover URL. Validation rules match the API (required fields, ISBN format, price > 0). Delete shows a confirmation dialog first (soft delete), then a toast and a return to the list. API validation errors appear next to the right field.
+**Pages:** `app/admin/books/new/page.tsx` and `app/admin/books/[bookId]/page.tsx`. **Form example:** `features/auth/login-form.tsx`.
+
+**Build:** one form used for both "New book" and "Edit book": title, authors (several), ISBN, description, categories, publisher, year, language, pages, price (entered in Toman, sent as whole rials = Toman × 10), cover URL. Use one author per line in a `TextareaField` and split the text before sending. A new book also has a starting stock (`initialStock`). Validation rules match the API (required fields, ISBN format, price > 0). The API calls the price `price.amountMinor`, so pass that name to `applyFieldErrors` (example in the web README). Delete shows a confirmation dialog first (soft delete), then a toast and a return to the list. API validation errors appear next to the right field.
 
 **Acceptance criteria**
 
@@ -108,7 +147,7 @@ the allowed files. Plan first.
 **Acceptance criteria**
 
 - [ ] Adding 5 copies updates the stock column immediately.
-- [ ] Removing more copies than are available shows the server's error message.
+- [ ] Removing more copies than are available shows the Persian message for the server's `insufficient-stock` error.
 
 **Agent prompt (Cursor)**
 
@@ -121,9 +160,9 @@ errors as toasts. Only touch the allowed files. Plan first.
 
 ## P4 — Orders list
 
-**Allowed files (provisional):** `apps/web/src/app/admin/orders/**`, `apps/web/src/features/admin-orders/**`.
+**Allowed files:** `apps/web/src/app/admin/orders/**`, `apps/web/src/features/admin-orders/**`, `apps/web/src/messages/fa/admin-orders.ts`, `apps/web/test/admin-orders*.test.tsx`.
 
-**Build:** a table of orders with columns order number (short id), date, customer email, item count, total, status (`StatusBadge`). Status filter, newest first, pagination, state kept in the URL. A row click opens the order detail.
+**Build:** a table of orders with columns order number (short id), date, customer email, item count, total, status (`StatusBadge`). Status filter, newest first (the API always sorts this way, so no column is sortable), pagination, state kept in the URL. A row click opens the order detail.
 
 **Acceptance criteria**
 
@@ -151,7 +190,7 @@ URL state, StatusBadge, money formatter). Only touch the allowed files. Plan fir
 | `PAYMENT_FAILED` | Cancel |
 | others | none |
 
-Each action asks for confirmation, calls the API, then refreshes the timeline. If the server rejects a change (for example someone else already changed it), show its message as a toast.
+Use `adminUpdateOrderStatus` for shipped and delivered, and `cancelOrder` for cancel. Each action asks for confirmation, calls the API, then refreshes the timeline. If the server rejects a change (for example someone else already changed it), show `getErrorMessage(error)` as a toast.
 
 **Acceptance criteria**
 

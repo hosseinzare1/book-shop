@@ -1,0 +1,180 @@
+# Web app
+
+The BookShop website: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui and TanStack Query. Persian and right-to-left. Phase 8a contains the login, the admin panel frame and **Admin → Users**. The storefront follows in Phase 8b.
+
+Design decisions: [ADR-0016](../../docs/adr/0016-web-foundation-and-bff.md). Persian and English boundaries: [ADR-0011](../../docs/adr/0011-persian-ui-and-localization-boundaries.md).
+
+## Run it
+
+**With everything else (production build):**
+
+```bash
+make up       # from the repo root; the site is on http://localhost:3000
+make verify   # includes four web checks
+```
+
+**While you change code (updates in the browser when you save):**
+
+```bash
+make up                        # databases and services
+docker compose stop web        # frees port 3000
+pnpm install                   # first time only
+pnpm --filter web dev          # http://localhost:3000
+```
+
+The dev server needs no `.env` file. It uses the local services on ports 4001–4004 and the public key in `.secrets/jwt/` that `make up` created.
+
+Log in as admin with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from the root `.env`. If your `.env` does not have them, the defaults are in `docker-compose.yml`.
+
+- Open `http://localhost:3000`, not `127.0.0.1`. Cookies belong to one name.
+- Use Chrome, Edge or Firefox. Safari does not store `Secure` cookies on `http://localhost`.
+- Port 3000 in use? Put `WEB_PORT=3100` in `.env` and run `make up` again. For the dev server: `pnpm --filter web exec next dev -p 3100`.
+
+| Command | What it does |
+|---|---|
+| `pnpm --filter web lint` | code style and common mistakes |
+| `pnpm --filter web typecheck` | TypeScript check |
+| `pnpm --filter web test` | tests (`test:cov` adds coverage, as in CI) |
+| `pnpm --filter web build` | production build |
+| `pnpm --filter web api:generate` | new API types after a file in `docs/api/openapi/` changed |
+
+## Folders
+
+```text
+src/
+  app/                    pages (a folder = a URL) and server routes
+    admin/<section>/      one folder per admin section
+    bff/                  the server side the browser talks to
+  features/<section>/     the code of one section: list, forms, queries
+  components/ui/          shadcn/ui base components
+  components/shared/      DataTable, StatusBadge, ConfirmDialog, SearchInput, …
+  components/form/        form fields
+  components/admin/       sidebar and page frame
+  hooks/                  useListParams
+  lib/api/                API functions and types; generated/ is never edited by hand
+  lib/format/             money, numbers, Jalali dates
+  lib/problem/            API error → Persian message
+  messages/fa/            every Persian text
+  server/                 server-only code: tokens, cookies, service URLs
+  proxy.ts                runs before each request: token refresh and admin guard
+test/                     tests
+```
+
+## How login and API calls work
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant W as Web server (BFF)
+    participant S as Service
+    B->>W: GET /bff/api/admin/users (cookies)
+    Note over W: proxy.ts: token expired? refresh it at User Service
+    Note over W: route: is this path allowed? is this user an admin?
+    W->>S: GET /admin/users (Authorization: Bearer …)
+    S-->>W: JSON or problem+json
+    W-->>B: the same answer, plus new cookies after a refresh
+```
+
+- `POST /bff/auth/login` stores both tokens in `httpOnly`, `Secure`, `SameSite=Lax` cookies. Page JavaScript can never read them.
+- `/bff/api/<path>` forwards to the service that owns `<path>`. The list of allowed paths and who may use them is [`src/server/bff/routes.ts`](src/server/bff/routes.ts). A new API path must be added there.
+- The admin rule is checked in `proxy.ts`, in the admin layout, in the BFF route and again by each service.
+- The web app adds two error types of its own: `service-unavailable` (503, a service did not answer) and `network-error` (only in the browser, no connection).
+
+Environment variables (set in `docker-compose.yml`): `USER_SERVICE_URL`, `PRODUCT_SERVICE_URL`, `ORDER_SERVICE_URL`, `PAYMENT_SERVICE_URL`, `JWT_PUBLIC_KEY_FILE`. Health: `/health/live`, `/health/ready`.
+
+## How to add an admin page
+
+Copy **Admin → Users**. It has five small files:
+
+| File | Job |
+|---|---|
+| [`app/admin/users/page.tsx`](src/app/admin/users/page.tsx) | the URL, the browser title and the page heading; nothing else |
+| [`features/admin-users/queries.ts`](src/features/admin-users/queries.ts) | loading data and saving changes |
+| [`features/admin-users/users-list.tsx`](src/features/admin-users/users-list.tsx) | filters, columns and the table |
+| [`features/admin-users/change-role-button.tsx`](src/features/admin-users/change-role-button.tsx) | an action: button → confirm → save → toast |
+| [`messages/fa/admin-users.ts`](src/messages/fa/admin-users.ts) | the texts |
+
+### 1. Names
+
+- URL and folder: plural, kebab-case (`admin/books`, `features/admin-books`). A detail page is `app/admin/books/[bookId]/page.tsx`.
+- Files: kebab-case (`books-list.tsx`). Components: PascalCase (`BooksList`). Hooks: `useBooks`, `useCreateBook`.
+- Code and comments are English. Every text a user can see is in `messages/fa/`.
+
+### 2. Load data
+
+Import functions from `@/lib/api/…` and types from `@/lib/api/types`. Never call `fetch` yourself.
+
+```ts
+const booksKey = ['admin-books'];
+
+export function useBooks(params: ListBooksParams) {
+  return useQuery({
+    queryKey: [...booksKey, params], // a new key = a new request
+    queryFn: () => listBooks(params),
+    placeholderData: keepPreviousData,
+  });
+}
+```
+
+After a change, `queryClient.invalidateQueries({ queryKey: booksKey })` reloads every list of the section.
+
+### 3. Show a list
+
+- `useListParams()` keeps search, filters, sort and page in the URL. Use `get('q')`, `page` and `setParams({ q: value })`. An empty value removes the filter, and every change except `page` goes back to page 1.
+- `<DataTable query={books} …>` shows the loading, empty and error states and the page buttons for you.
+- For a sortable column set `sortable: true`, give it the API's name as `id` (`title` sorts by `title_asc` and `title_desc`), and pass `sort={get('sort')}` and `onSortChange={(sort) => setParams({ sort })}`. The server sorts. If the API has no sort option, the column cannot be sortable.
+- `onRowClick` opens a detail page. Buttons inside the row still work on their own. Also make the title a `<Link>`, so the keyboard can open it.
+
+### 4. Build a form
+
+[`features/auth/login-form.tsx`](src/features/auth/login-form.tsx) is the example: react-hook-form for the values, zod for the rules, `useMutation` for saving.
+
+| Field (from `@/components/form`) | Value in the form |
+|---|---|
+| `TextField`, `TextareaField` | text |
+| `NumberField` | number, or `null` when empty |
+| `MoneyField` | price **in Toman**, or `null` when empty |
+| `SelectField` | one of `options` |
+| `CheckboxGroupField` | list of texts, e.g. category slugs |
+
+- Use `dir="ltr"` on fields for English text (title, ISBN, URL, email).
+- Take messages from `getFieldErrorMessage('required')`, so your form and the API use the same words.
+- Money: `tomanToMoney(values.priceToman)` before sending, `rialsToToman(book.price.amountMinor)` to fill the form.
+
+### 5. Show errors
+
+Never show `title`, `detail` or `message` from the API. They are English and meant for developers.
+
+```ts
+onError: (error) => {
+  // `price.amountMinor` is the API's name for our field `priceToman`.
+  const shown = applyFieldErrors(error, form, { 'price.amountMinor': 'priceToman' });
+  if (!shown) toast.error(getErrorMessage(error));
+},
+```
+
+For an action without a form, `toast.error(getErrorMessage(error))` is enough. For a page that loads one thing, use `<LoadingState />` and `<ErrorState error={error} onRetry={refetch} />`.
+
+### 6. Ask before a dangerous action
+
+Use `<ConfirmDialog>`, with `destructive` for delete and cancel. It stays open while `isPending` is true. Close it in `onSettled`. Decide what the dialog will do when it opens, not from data that can change while it is open (see `change-role-button.tsx`).
+
+### 7. Show values
+
+| Value | Use |
+|---|---|
+| Price | `formatMoney(book.price)` → ۴۵۰٬۰۰۰ تومان |
+| Number | `formatNumber(12)` → ۱۲ |
+| Date, date and time | `formatDate(iso)`, `formatDateTime(iso)` (Jalali, Tehran) |
+| Status | `<StatusBadge type="order" status={order.status} />` |
+| Cover | `<BookCover url={book.coverUrl} />` |
+| English text such as a title or email | `<bdi>{book.title}</bdi>`, so it does not mix up the Persian around it |
+
+For spacing use `ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-` and `text-start`, never `ml-`, `left-` or `text-left`. They turn around by themselves in a right-to-left page.
+
+### 8. Check it
+
+1. `pnpm --filter web lint`, `typecheck` and `test` pass. Copy [`test/admin-users.test.tsx`](test/admin-users.test.tsx) for your list and one action.
+2. In the browser: search, change page, refresh. The list stays the same.
+3. `docker compose stop product-service`: the page shows a Persian error with a retry button. `docker compose start product-service`, then retry.
+4. A narrow window (375 px): only the table scrolls sideways, not the page.
