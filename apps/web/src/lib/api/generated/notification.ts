@@ -4,69 +4,6 @@
  */
 
 export interface paths {
-    "/notifications/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List my notifications
-         * @description Newest first.
-         */
-        get: operations["listMyNotifications"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List all notifications
-         * @description Newest first, with filters.
-         */
-        get: operations["adminListNotifications"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/notifications/{notificationId}/resend": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                notificationId: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Resend a failed notification
-         * @description Only `FAILED` notifications (e.g. after the message went to the dead-letter queue). Sets the status to
-         *     `RETRYING` and sends again in the background; the result is visible in the list a moment later.
-         */
-        post: operations["adminResendNotification"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/health/live": {
         parameters: {
             query?: never;
@@ -124,36 +61,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my notifications
+         * @description Newest first.
+         */
+        get: operations["listMyNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List all notifications
+         * @description Newest first, with filters.
+         */
+        get: operations["adminListNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/notifications/{notificationId}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend a failed notification
+         * @description Only `FAILED` notifications (e.g. after the message went to the dead-letter queue); otherwise 409 `notification-not-resendable`. Sets the status to `RETRYING` and tries once more in the background; the result is visible in the list a moment later. The old copy in the dead-letter queue is not removed.
+         */
+        post: operations["adminResendNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @enum {string} */
-        Channel: "email" | "sms";
-        /**
-         * @description `SENT`; `RETRYING` (waiting in the retry queue or resending); `FAILED` (gave up after 5 attempts, message in the DLQ).
-         * @enum {string}
-         */
-        NotificationStatus: "SENT" | "RETRYING" | "FAILED";
-        /** @enum {string} */
-        EventType: "user.registered" | "order.confirmed" | "order.payment_failed" | "order.shipped" | "order.delivered" | "order.cancelled";
-        Notification: {
-            /** Format: uuid */
+        NotificationDto: {
+            /**
+             * Format: uuid
+             * @example 0193f8e0-3333-7ccc-8ddd-eeeeffff0003
+             */
             id: string;
             /**
              * Format: uuid
              * @description ID of the event that caused this notification.
              */
             eventId: string;
-            eventType: components["schemas"]["EventType"];
+            /** @enum {string} */
+            eventType: "user.registered" | "order.confirmed" | "order.payment_failed" | "order.shipped" | "order.delivered" | "order.cancelled";
             /** Format: uuid */
             userId: string;
             /**
              * Format: uuid
              * @description Set for order events.
              */
-            orderId?: string | null;
-            channel: components["schemas"]["Channel"];
+            orderId: string | null;
+            /** @enum {string} */
+            channel: "email" | "sms";
             /**
              * @description Email address or phone number.
              * @example sara@example.com
@@ -166,228 +159,235 @@ export interface components {
              * @example سفارش شما ثبت شد
              */
             subject: string | null;
-            status: components["schemas"]["NotificationStatus"];
+            /**
+             * @description `SENT`; `RETRYING` (being sent, waiting in the retry queue or resending); `FAILED` (gave up after 5 attempts, message in the DLQ).
+             * @enum {string}
+             */
+            status: "SENT" | "RETRYING" | "FAILED";
+            /** @description Send attempts so far: up to 5, plus one per admin resend. */
             attempts: number;
             /**
              * @description Last error (English), if any.
              * @example SMTP connection timeout
              */
             error: string | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @example 2026-12-08T14:05:13.010Z
+             */
             sentAt: string | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @example 2026-12-08T14:05:13.010Z
+             */
             createdAt: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @example 2026-12-08T14:05:13.010Z
+             */
             updatedAt: string;
         };
-        NotificationPage: {
-            items: components["schemas"]["Notification"][];
+        NotificationPageDto: {
+            items: components["schemas"]["NotificationDto"][];
             page: number;
             limit: number;
             total: number;
         };
-        /** @description RFC 9457 Problem Details. `type` slugs are listed in docs/api/README.md. */
-        Problem: {
+        FieldErrorDto: {
+            /** @example phone */
+            field: string;
+            /** @enum {string} */
+            code: "required" | "invalid_type" | "invalid_format" | "invalid_value" | "too_short" | "too_long" | "too_small" | "too_large" | "not_unique" | "incorrect";
+            /** @example must be an Iranian mobile number in E.164 format (+989xxxxxxxxx) */
+            message: string;
+        };
+        ProblemDto: {
             /**
              * Format: uri
              * @example https://bookshop.example/problems/not-found
              */
             type: string;
-            /** @description Short English summary (for developers; clients translate `type`). */
+            /** @example Not found */
             title: string;
+            /** @example 404 */
             status: number;
             detail?: string;
             /** @description Request path. */
             instance?: string;
             requestId?: string;
-        };
-        ValidationProblem: components["schemas"]["Problem"] & {
-            errors: components["schemas"]["FieldError"][];
-        };
-        FieldError: {
-            /**
-             * @description JSON path of the invalid field.
-             * @example limit
-             */
-            field: string;
-            /**
-             * @description Stable code that clients translate.
-             * @enum {string}
-             */
-            code: "required" | "invalid_type" | "invalid_format" | "invalid_value" | "too_short" | "too_long" | "too_small" | "too_large" | "not_unique" | "incorrect";
-            /** @description English explanation for developers. */
-            message: string;
-        };
-        Health: {
-            /** @enum {string} */
-            status: "ok" | "down";
-            /**
-             * @example {
-             *       "mongo": "up",
-             *       "rabbitmq": "up"
-             *     }
-             */
-            checks?: {
-                [key: string]: "up" | "down";
-            };
+            /** @description Only on 400/422. */
+            errors?: components["schemas"]["FieldErrorDto"][];
         };
     };
-    responses: {
-        /** @description One or more fields are invalid (`validation-error`). */
-        ValidationError: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/problem+json": components["schemas"]["ValidationProblem"];
-            };
-        };
-        /** @description Missing, invalid or expired access token (`unauthorized`). */
-        Unauthorized: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/problem+json": components["schemas"]["Problem"];
-            };
-        };
-        /** @description Valid token but the role is not allowed (`forbidden`). */
-        Forbidden: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/problem+json": components["schemas"]["Problem"];
-            };
-        };
-        /** @description Not found (`not-found`). */
-        NotFound: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/problem+json": components["schemas"]["Problem"];
-            };
-        };
-        /** @description Unexpected error (`internal-error`). Details are only in the logs, findable by `requestId`. */
-        InternalError: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/problem+json": components["schemas"]["Problem"];
-            };
-        };
-        /** @description Healthy. */
-        HealthOk: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Health"];
-            };
-        };
-        /** @description A dependency is down. */
-        HealthDown: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Health"];
-            };
-        };
-        /** @description Metrics in Prometheus text format. */
-        Metrics: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "text/plain": string;
-            };
-        };
-    };
-    parameters: {
-        /** @description Correlation ID. Generated if missing; echoed in the response and in logs. */
-        RequestId: string;
-        Page: number;
-        Limit: number;
-    };
+    responses: never;
+    parameters: never;
     requestBodies: never;
     headers: never;
     pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    listMyNotifications: {
+    healthLive: {
         parameters: {
-            query?: {
-                page?: components["parameters"]["Page"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: {
-                /** @description Correlation ID. Generated if missing; echoed in the response and in logs. */
-                "X-Request-ID"?: components["parameters"]["RequestId"];
-            };
+            query?: never;
+            header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description One page of my notifications. */
+            /** @description The process is up. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    healthReady: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MongoDB and RabbitMQ are reachable. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MongoDB or RabbitMQ is not reachable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    metrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Metrics in Prometheus text format. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NotificationPage"];
+                    "text/plain": unknown;
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            422: components["responses"]["ValidationError"];
-            500: components["responses"]["InternalError"];
+        };
+    };
+    listMyNotifications: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPageDto"];
+                };
+            };
+            /** @description `unauthorized` (or the specific auth problem of this operation). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description `validation-error` with `errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
         };
     };
     adminListNotifications: {
         parameters: {
             query?: {
-                status?: components["schemas"]["NotificationStatus"];
-                channel?: components["schemas"]["Channel"];
-                eventType?: components["schemas"]["EventType"];
+                page?: number;
+                limit?: number;
+                /** @description `SENT`; `RETRYING` (being sent, waiting in the retry queue or resending); `FAILED` (gave up after 5 attempts, message in the DLQ). */
+                status?: "SENT" | "RETRYING" | "FAILED";
+                channel?: "email" | "sms";
+                eventType?: "user.registered" | "order.confirmed" | "order.payment_failed" | "order.shipped" | "order.delivered" | "order.cancelled";
                 userId?: string;
-                page?: components["parameters"]["Page"];
-                limit?: components["parameters"]["Limit"];
             };
-            header?: {
-                /** @description Correlation ID. Generated if missing; echoed in the response and in logs. */
-                "X-Request-ID"?: components["parameters"]["RequestId"];
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description One page of notifications. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NotificationPage"];
+                    "application/json": components["schemas"]["NotificationPageDto"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
-            500: components["responses"]["InternalError"];
+            /** @description `unauthorized` (or the specific auth problem of this operation). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description `forbidden`: the role is not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description `validation-error` with `errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
         };
     };
     adminResendNotification: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Correlation ID. Generated if missing; echoed in the response and in logs. */
-                "X-Request-ID"?: components["parameters"]["RequestId"];
-            };
+            header?: never;
             path: {
                 notificationId: string;
             };
@@ -401,59 +401,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Notification"];
+                    "application/json": components["schemas"]["NotificationDto"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            /** @description The notification is not `FAILED` (`notification-not-resendable`). */
+            /** @description `unauthorized` (or the specific auth problem of this operation). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description `forbidden`: the role is not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description `not-found`: does not exist or belongs to someone else. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Conflict (see the operation description for the slug). */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["ProblemDto"];
                 };
             };
-            500: components["responses"]["InternalError"];
-        };
-    };
-    healthLive: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["HealthOk"];
-        };
-    };
-    healthReady: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["HealthOk"];
-            503: components["responses"]["HealthDown"];
-        };
-    };
-    metrics: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["Metrics"];
+            /** @description `validation-error` with `errors`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
         };
     };
 }
