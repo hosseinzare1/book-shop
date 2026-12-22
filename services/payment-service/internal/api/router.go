@@ -40,6 +40,15 @@ func init() {
 	huma.NewError = func(code int, msg string, _ ...error) huma.StatusError {
 		return newProblem(code, "internal-error", "", "")
 	}
+	// Handlers validate fields themselves, so Huma only rejects requests it cannot read.
+	huma.NewErrorWithContext = func(ctx huma.Context, code int, _ string, _ ...error) huma.StatusError {
+		slug := "internal-error"
+		if code == 400 || code == 422 {
+			code, slug = 400, "malformed-request"
+		}
+		u := ctx.URL()
+		return newProblem(code, slug, u.Path, ctx.Header("X-Request-ID"))
+	}
 }
 
 type Health struct {
@@ -77,7 +86,7 @@ func Router(h Handler, ping func(context.Context) error, m *observability.Metric
 	huma.Register(api, huma.Operation{Method: "GET", Path: "/admin/simulation", OperationID: "getSimulationConfig", Summary: "Get the simulator configuration", Tags: []string{"admin"},
 		Security: []map[string][]string{{"bearerAuth": {}}}, Errors: []int{401, 403, 500}, SkipValidateParams: true}, h.GetSimulation)
 	huma.Register(api, huma.Operation{Method: "PUT", Path: "/admin/simulation", OperationID: "putSimulationConfig", Summary: "Change the simulator configuration", Tags: []string{"admin"},
-		Security: []map[string][]string{{"bearerAuth": {}}}, Errors: []int{400, 401, 403, 422, 500}, SkipValidateParams: true}, h.PutSimulation)
+		Security: []map[string][]string{{"bearerAuth": {}}}, Errors: []int{400, 401, 403, 422, 500}, SkipValidateBody: true, SkipValidateParams: true}, h.PutSimulation)
 	huma.Register(api, huma.Operation{Method: "GET", Path: "/health/live", OperationID: "healthLive", Summary: "Liveness probe", Tags: []string{"ops"}}, func(context.Context, *struct{}) (*Probe, error) {
 		return &Probe{200, Health{Status: "ok"}}, nil
 	})

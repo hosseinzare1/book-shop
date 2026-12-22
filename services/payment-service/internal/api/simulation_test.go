@@ -146,17 +146,39 @@ func TestAdminSimulation(t *testing.T) {
 	})
 
 	t.Run("invalid values", func(t *testing.T) {
-		for _, body := range []string{
-			`{"mode":"sideways"}`,
-			`{"mode":"flaky","failureRate":1.1}`,
-			`{"mode":"normal","latencyMs":10001}`,
-			`{"mode":"normal","jitterMs":-1}`,
-			`not-json`,
+		customer := token(uuid.New(), "customer")
+		for _, tc := range []struct {
+			name, auth, body string
+			code             int
+			slug             string
+			field, fieldCode string
+		}{
+			{"unknown mode", admin, `{"mode":"sideways"}`, 422, "validation-error", "mode", "invalid_value"},
+			{"missing mode", admin, `{}`, 422, "validation-error", "mode", "required"},
+			{"rate too large", admin, `{"mode":"flaky","failureRate":1.1}`, 422, "validation-error", "failureRate", "too_large"},
+			{"latency too large", admin, `{"mode":"normal","latencyMs":10001}`, 422, "validation-error", "latencyMs", "too_large"},
+			{"jitter too small", admin, `{"mode":"normal","jitterMs":-1}`, 422, "validation-error", "jitterMs", "too_small"},
+			{"not json", admin, `not-json`, 400, "malformed-request", "", ""},
+			{"wrong type", admin, `{"mode":5}`, 400, "malformed-request", "", ""},
+			{"customer is refused before validation", customer, `{"mode":"sideways"}`, 403, "forbidden", "", ""},
 		} {
-			w := call(http.MethodPut, admin, body)
-			require.GreaterOrEqual(t, w.Code, 400, body+" "+w.Body.String())
-			require.Less(t, w.Code, 500, body+" "+w.Body.String())
-			require.Contains(t, w.Header().Get("Content-Type"), "application/problem+json")
+			t.Run(tc.name, func(t *testing.T) {
+				w := call(http.MethodPut, tc.auth, tc.body)
+				require.Equal(t, tc.code, w.Code, w.Body.String())
+				require.Contains(t, w.Header().Get("Content-Type"), "application/problem+json")
+				var got Problem
+				require.NoError(t, json.Unmarshal(w.Body.Bytes(), &got))
+				require.Equal(t, "https://bookshop.example/problems/"+tc.slug, got.Type)
+				require.Equal(t, "/admin/simulation", got.Instance)
+				require.Equal(t, "sim-id", got.RequestID)
+				if tc.field == "" {
+					require.Empty(t, got.Errors)
+					return
+				}
+				require.Len(t, got.Errors, 1)
+				require.Equal(t, tc.field, got.Errors[0].Field)
+				require.Equal(t, tc.fieldCode, got.Errors[0].Code)
+			})
 		}
 	})
 

@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
 	"time"
 
@@ -135,17 +136,20 @@ func simulationErrors(cfg simulation.Config) []FieldError {
 	var fields []FieldError
 	switch cfg.Mode {
 	case "normal", "always_fail", "timeout", "flaky", "down":
+	case "":
+		fields = append(fields, FieldError{"mode", "required", "is required"})
 	default:
 		fields = append(fields, FieldError{"mode", "invalid_value", "must be one of normal, always_fail, timeout, flaky, down"})
 	}
-	if cfg.FailureRate < 0 || cfg.FailureRate > 1 {
-		fields = append(fields, FieldError{"failureRate", "invalid_value", "must be between 0 and 1"})
+	limit := func(name string, value, max float64) {
+		if value < 0 {
+			fields = append(fields, FieldError{name, "too_small", "must be at least 0"})
+		} else if value > max {
+			fields = append(fields, FieldError{name, "too_large", fmt.Sprintf("must be at most %g", max)})
+		}
 	}
-	if cfg.LatencyMs < 0 || cfg.LatencyMs > 10000 {
-		fields = append(fields, FieldError{"latencyMs", "invalid_value", "must be an integer from 0 to 10000"})
-	}
-	if cfg.JitterMs < 0 || cfg.JitterMs > 5000 {
-		fields = append(fields, FieldError{"jitterMs", "invalid_value", "must be an integer from 0 to 5000"})
-	}
+	limit("failureRate", cfg.FailureRate, 1)
+	limit("latencyMs", float64(cfg.LatencyMs), 10000)
+	limit("jitterMs", float64(cfg.JitterMs), 5000)
 	return fields
 }
