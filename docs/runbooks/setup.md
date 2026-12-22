@@ -94,6 +94,8 @@ make test             # all services, requires Docker, pnpm and Go 1.27.4
 | Changed a DB init script but nothing happened | Init scripts only run on an empty volume. `make clean && make up` (deletes local data). |
 | A service is unhealthy / keeps restarting | `make logs s=user-service`. A config error lists every bad variable on the last line. Missing JWT keys: `make keys`. |
 | Integration tests hang at the start | Testcontainers needs Docker running. The first run downloads `postgres:18.7-alpine`. |
+| Port 3000 is in use (website) | Add `WEB_PORT=3100` to `.env`, run `make up` and open <http://localhost:3100>. |
+| Login on the website returns to the login page | Use Chrome, Edge or Firefox and open `localhost`, not `127.0.0.1`. Safari does not store `Secure` cookies on `http://localhost`. |
 | `make: command not found` (Windows) | Use WSL 2, or install Make (`winget install GnuWin32.Make`). |
 | `ERR_PNPM_UNSUPPORTED_ENGINE` | Wrong Node/pnpm version. `nvm use` (reads `.nvmrc`) and `npm i -g pnpm@12.26.0`. |
 
