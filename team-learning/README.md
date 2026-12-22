@@ -45,7 +45,7 @@ Imagine a real bookshop that grew too big for one person:
 
 ## 2. Follow one order through the system
 
-This describes the planned system. At M1 you can run steps 3–7 through the Order API. The web app, gateway, notification delivery and dashboards come later.
+This describes the planned system. Today you can run steps 3–8 through the Order API and read the emails in Mailpit. The storefront, gateway and dashboards come later.
 
 1. You click **"Buy"** in the browser. The request goes to **Kong**, which checks your token (your "membership card", a JWT).
 2. Kong forwards it to the **Order Service**.
@@ -140,7 +140,7 @@ Approve when everything holds; otherwise leave a comment. Questions are a valid 
 
 | When | Read / do | Hands-on exercise |
 |---|---|---|
-| Now (Phases 0–5) | Sections 1–5 of this guide; `phase-00` … `phase-05` notes as they appear | Warm-up task M0 / P0: install tools + Cursor, `make up`, first PR. Open Swagger UI and explain one endpoint in your own words |
+| Now (Phases 0–6) | Sections 1–5 of this guide; `phase-00` … `phase-06` notes as they appear | Warm-up task M0 / P0: install tools + Cursor, `make up`, first PR. Open Swagger UI and explain one endpoint in your own words |
 | Phase 4 note (both, **Mahdieh especially**) | `phase-04-payment-service.md`, `services/payment-service/README.md` | Call `ProcessPayment` with `grpcurl` using a success card and the decline card; explain the two results |
 | M1 walkthrough (both) | 30–45 min session with Hossein | Place an order through the API and follow it across services |
 | **Mahdieh:** Track M | your brief, tasks M1 → M4 | One task per PR; finish with the chaos scripts that make the circuit breaker open |

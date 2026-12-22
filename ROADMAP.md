@@ -306,7 +306,7 @@ Ports: HTTP `40xx`, gRPC `50xx`. All services expose `GET /health/live`, `GET /h
 | GET | `/admin/notifications` | admin | filter by status/channel |
 | POST | `/admin/notifications/:id/resend` | admin | manual retry of a `FAILED` notification |
 
-**Schema:** `notifications { _id, eventId, eventType, userId, orderId, channel (email|sms), recipient, template, subject, status (SENT|FAILED|RETRYING), attempts, error, sentAt, createdAt }` (unique `(eventId, channel)`, TTL index on `createdAt`, 90 days).
+**Schema:** `notifications { _id, eventId, eventType, userId, orderId, channel (email|sms), recipient, template, subject, status (SENT|FAILED|RETRYING), attempts, error, sentAt, createdAt, updatedAt }` plus two internal fields, `lockedUntil` and `event` ([ADR-0017](docs/adr/0017-notification-delivery.md)) (unique `(eventId, channel)`, TTL index on `createdAt`, 90 days).
 
 ### 4.6 Web — Next.js · `:3000`
 
@@ -722,14 +722,14 @@ User, Product, Payment (core) and Order work together over gRPC in Docker Compos
 
 **Tasks**
 
-- [ ] Copy the NestJS blueprint; Mongoose model per §4.5.
-- [ ] RabbitMQ topology declared in code (exchange, main queue, one retry queue with TTL, DLQ).
-- [ ] Consumer: manual ack, prefetch limit, dedupe by `(eventId, channel)`, attempt counting via headers, DLQ after 5 attempts.
-- [ ] `EmailChannel`: Nodemailer over SMTP (config-only switch between Mailpit and a real provider), Handlebars templates per event. `SmsChannel` interface + `MockSmsProvider` (logged + stored).
-- [ ] REST history endpoints + admin resend; export OpenAPI.
-- [ ] Metrics: consumed/failed/retried, send latency (DLQ depth comes from RabbitMQ's exporter).
-- [ ] Tests: unit (templates, dedupe, retry routing), integration with Testcontainers RabbitMQ + Mongo + Mailpit (assert email arrived via Mailpit API).
-- [ ] Dockerfile, compose, CI job.
+- [x] Copy the NestJS blueprint; Mongoose model per §4.5.
+- [x] RabbitMQ topology declared in code (exchange, main queue, one retry queue with TTL, DLQ).
+- [x] Consumer: manual ack, prefetch limit, dedupe by `(eventId, channel)`, attempt counting via headers, DLQ after 5 attempts.
+- [x] `EmailChannel`: Nodemailer over SMTP (config-only switch between Mailpit and a real provider), Handlebars templates per event. `SmsChannel` interface + `MockSmsProvider` (logged + stored).
+- [x] REST history endpoints + admin resend; export OpenAPI.
+- [x] Metrics: consumed/failed/retried, send latency (DLQ depth comes from RabbitMQ's exporter).
+- [x] Tests: unit (templates, dedupe, retry routing), integration with Testcontainers RabbitMQ + Mongo + Mailpit (assert email arrived via Mailpit API).
+- [x] Dockerfile, compose, CI job.
 
 **DoD:** placing an order in compose produces a confirmation email in Mailpit (`http://localhost:8025`) and an SMS log entry; a poisoned message ends in the DLQ; a duplicate event sends one email.
 
@@ -1135,7 +1135,7 @@ Rows are in execution order.
 | 5 | Order Service + resilience | Hossein | ✅ 37 tests, 97.02% line coverage, `make verify` 65/65, live decline, breaker recovery and 11 confirmed RabbitMQ publishes | [#8](https://github.com/hosseinzare1/book-shop/pull/8) |
 | M1 | Initial version | Hossein | 🟨 Services tagged, 65/65 checks and checkout demo passed. Team notification and walkthrough pending | [`v0.5.0-services`](https://github.com/hosseinzare1/book-shop/tree/v0.5.0-services) |
 | 8a | Web foundation + admin shell | Hossein | ✅ admin login, search, paging and role change checked in the browser, customers and visitors blocked, 88 tests, `make verify` 70/70, Track P brief ready | Phase 8a PR |
-| 6 | Notification Service | Hossein | ⬜ | |
+| 6 | Notification Service | Hossein | ✅ 77 tests, 96.29% line coverage, `make verify` 75/75, live Persian emails for all six events, duplicates sent once, delivery after a Mailpit outage, DLQ and admin resend | Phase 6 PR |
 | 7 | Gateway, Compose, E2E, Chaos | Hossein | ⬜ | |
 | 8b | Storefront | Hossein | ⬜ | |
 | 8c | Account + remaining admin | Hossein | ⬜ | |
