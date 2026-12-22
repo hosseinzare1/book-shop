@@ -1,0 +1,30 @@
+# notification-service CI: runs only when the service (or what its image and tests use) changes.
+name: ci-notification-service
+
+on:
+  pull_request:
+    paths:
+      - services/notification-service/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/node-service.yml
+      - .github/workflows/ci-notification-service.yml
+  push:
+    branches: [main]
+    paths:
+      - services/notification-service/**
+      - pnpm-lock.yaml
+      - .github/workflows/node-service.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-notification-service-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  notification-service:
+    uses: ./.github/workflows/node-service.yml
+    with:
+      service: notification-service
