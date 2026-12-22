@@ -349,8 +349,8 @@ importers:
         specifier: 6.3.1
         version: 6.3.1
       mongoose:
-        specifier: 9.13.2
-        version: 9.13.2
+        specifier: 9.13.6
+        version: 9.13.6
       nestjs-pino:
         specifier: 5.3.2
         version: 5.3.2(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.6.3)(@nestjs/microservices@12.6.3)(@nestjs/platform-express@12.6.3)(ioredis@6.1.1(supports-color@10.2.2))(pino-http@11.0.0)(pino@10.4.0)(rxjs@7.8.2)(supports-color@10.2.2)
@@ -594,8 +594,8 @@ importers:
         specifier: 6.3.1
         version: 6.3.1
       mongoose:
-        specifier: 9.13.2
-        version: 9.13.2
+        specifier: 9.13.6
+        version: 9.13.6
       nestjs-pino:
         specifier: 5.3.2
         version: 5.3.2(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.6.3)(@nestjs/microservices@12.6.3)(@nestjs/platform-express@12.6.3)(ioredis@6.1.1(supports-color@8.1.1))(pino-http@11.0.0)(pino@10.4.0)(rxjs@7.8.2)(supports-color@8.1.1)
@@ -5450,8 +5450,8 @@ packages:
       socks:
         optional: true
 
-  mongoose@9.13.2:
-    resolution: {integrity: sha512-feQdih/gpEsJmbsI/DkC8hHj6Fmh+HAh4ll7nezQx4eiKctKl8Yr6aQnDyQpsWDxCwbA3r/V5mr5vHEWfuwtqA==}
+  mongoose@9.13.6:
+    resolution: {integrity: sha512-rvMnIP0Vrt17B+9HebV2SBI0KefT/3jlQpwIe5MDSWdVkpyKvS6eMWt+YA4bGdiYJYGVCR6ja/vDd9Udj0wE9w==}
     engines: {node: '>=20.19.0'}
 
   mpath@0.9.0:
@@ -12526,7 +12526,7 @@ snapshots:
       bson: 7.3.4
       mongodb-connection-string-url: 7.0.3
 
-  mongoose@9.13.2:
+  mongoose@9.13.6:
     dependencies:
       '@standard-schema/spec': 1.1.0
       kareem: 3.4.1
