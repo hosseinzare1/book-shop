@@ -57,7 +57,7 @@ make lint-api # lint the API specs; make proto lints the gRPC contracts
 make down     # stop (keeps data) — `make clean` also deletes the data
 ```
 
-The stack runs the infrastructure, API docs, the User, Product, Order and Payment services, and the website with its admin panel. Follow the [checkout and outage demo](services/order-service/README.md) to see a decline, stock restoration and circuit recovery.
+The stack runs the infrastructure, API docs, the User, Product, Order, Payment and Notification services, and the website with its admin panel. Follow the [checkout and outage demo](services/order-service/README.md) to see a decline, stock restoration and circuit recovery. The [Notification README](services/notification-service/README.md) shows the Persian emails, an email outage and a resend.
 
 | What | URL / port | Login |
 |---|---|---|
@@ -69,6 +69,7 @@ The stack runs the infrastructure, API docs, the User, Product, Order and Paymen
 | Product Service API + live docs (gRPC on `localhost:5002`) | <http://localhost:4002/docs> | admin writes need a token from the User Service |
 | [Order Service](services/order-service/README.md) | <http://localhost:4003/docs> | customer or admin token from User Service |
 | [Payment Service](services/payment-service/README.md) | <http://localhost:4004/health/ready> · gRPC `localhost:5004` | owner or admin token for payment lookup |
+| [Notification Service](services/notification-service/README.md) | <http://localhost:4005/docs> | customer or admin token from User Service |
 | PostgreSQL | `localhost:5432` | one role per service, see `.env` |
 | MongoDB | `localhost:27017` | one user per service, see `.env` |
 | Redis | `localhost:6379` | `REDIS_PASSWORD` |

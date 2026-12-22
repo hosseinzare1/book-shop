@@ -83,7 +83,7 @@ Allow 35 minutes. Start the Docker build before the meeting.
 |---|---|---|
 | 0–5 | Run `make verify` and open [Swagger UI](http://localhost:8081) | All four services answer |
 | 5–15 | Follow [the Swagger exercise](#place-an-order-in-swagger) | One checkout, replay, refund and decline |
-| 15–20 | Open [RabbitMQ](http://localhost:15672/#/queues/%2F/notification.q) with local credentials from `.env` | Order events wait for the Phase 6 consumer |
+| 15–20 | Open [RabbitMQ](http://localhost:15672/#/queues/%2F/notification.q) with local credentials from `.env` | Order events pass through here to Notification Service (they waited here until Phase 6) |
 | 20–30 | Find Mahdieh's simulator and Parisa's future Books and Orders endpoints | Each teammate can explain the boundary of the first PR |
 | 30–35 | Agree on the first branches and review steps | Each teammate knows what evidence to attach |
 
