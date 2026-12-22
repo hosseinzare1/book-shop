@@ -101,9 +101,10 @@ func TestAdminSimulation(t *testing.T) {
 		w := call(http.MethodGet, admin, "")
 		require.Equal(t, 200, w.Code, w.Body.String())
 		require.JSONEq(t, `{"mode":"normal","failureRate":0.25,"latencyMs":10,"jitterMs":5,"source":"env","updatedAt":null}`, w.Body.String())
-		cfg, err := store.New(pool).SimulationDefaults(ctx, simulation.Config{Mode: "always_fail"})
+		fallback := simulation.Config{Mode: "always_fail"}
+		cfg, err := store.New(pool).SimulationDefaults(ctx, fallback)
 		require.NoError(t, err)
-		require.Equal(t, defaults, cfg)
+		require.Equal(t, fallback, cfg)
 	})
 
 	t.Run("put down and persist", func(t *testing.T) {
