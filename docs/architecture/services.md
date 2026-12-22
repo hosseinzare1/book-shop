@@ -56,7 +56,7 @@ What each service does, what data it owns, what it publishes and consumes, and w
 - **Responsibilities:** consume events, render **Persian** templates (RTL HTML emails, Jalali dates in Tehran time, prices in Toman), send email over SMTP (Mailpit locally) and SMS through a mock adapter, idempotent processing, one retry queue + DLQ, notification history, admin resend.
 - **Owned data:** `notifications` in `notification_db` (unique `(eventId, channel)`, deleted after 90 days).
 - **Consumes:** `user.registered`, `order.confirmed`, `order.payment_failed`, `order.shipped`, `order.delivered`, `order.cancelled` from `notification.q`.
-- **Depends on:** MongoDB and RabbitMQ (ready check). SMTP is protected by a 5 s timeout, the retry queue and a circuit breaker.
+- **Depends on:** MongoDB and RabbitMQ (ready check). SMTP is protected by a 5 s timeout, the retry queue and a circuit breaker. Delivery rules: [ADR-0017](../adr/0017-notification-delivery.md).
 - **Contract:** [notification.yaml](../api/openapi/notification.yaml), [asyncapi.yaml](../api/asyncapi.yaml).
 
 ## Web app

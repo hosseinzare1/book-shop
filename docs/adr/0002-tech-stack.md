@@ -127,6 +127,16 @@ Exact versions in [`services/user-service/package.json`](../../services/user-ser
 | Lint | `eslint` / `typescript-eslint` | 10.17.0 / 8.76.0 |
 | CI actions | `docker/setup-buildx-action` / `docker/build-push-action` / `actions/upload-artifact` | v4.4.1 / v7.4.0 / v7.0.2 |
 
+### Pinned in Phase 6 (notification-service)
+
+Exact versions in [`services/notification-service/package.json`](../../services/notification-service/package.json). Everything not listed is the same as in the Phase 2 blueprint.
+
+| Area | Library | Version |
+|---|---|---|
+| Email | `nodemailer` | 10.6.7 (11.x came out during this phase, so we stay on the proven line) |
+| Templates | `handlebars` | 4.7.10 |
+| Mongo ODM / resilience | `mongoose` / `cockatiel` | 9.13.2 / 4.0.0 |
+
 ### Pinned in Phase 8a (web)
 
 Exact versions in [`apps/web/package.json`](../../apps/web/package.json). Reasons for the choices: [ADR-0016](0016-web-foundation-and-bff.md).

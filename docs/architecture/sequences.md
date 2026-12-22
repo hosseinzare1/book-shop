@@ -246,18 +246,20 @@ sequenceDiagram
 
     X->>Q: order.confirmed (routing key matches order.*)
     Q->>N: deliver (manual ack, prefetch 10), x-attempt missing = 1
-    N->>DB: find (eventId, channel=email)
+    N->>DB: claim (eventId, channel=email): RETRYING + 20 s lease
     alt already SENT (duplicate delivery)
         N->>Q: ack, do nothing
+    else another worker holds the lease
+        N->>R: republish with the same x-attempt, then ack
     else new or retrying
         N->>S: send Persian email (5 s timeout)
         alt sent
             S-->>N: 250 OK
-            N->>DB: upsert status SENT, sentAt
+            N->>DB: status SENT, sentAt
             N->>Q: ack
         else SMTP error, attempt < 5
             S--xN: timeout
-            N->>DB: status RETRYING, attempts+1, error
+            N->>DB: status RETRYING, error
             N->>R: republish with x-attempt + 1
             N->>Q: ack
             Note over R: after 30 s the message dead-letters<br/>back to notification.q
