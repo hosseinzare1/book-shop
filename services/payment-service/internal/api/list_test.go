@@ -95,7 +95,8 @@ func TestListPayments(t *testing.T) {
 		{"owner", path, token(owner, "customer"), 200, `"cardLast4":"4242"`},
 		{"admin", path, token(uuid.New(), "admin"), 200, `"items"`},
 		{"other", path, token(uuid.New(), "customer"), 404, "not-found"},
-		{"unknown", "/payments?orderId=" + uuid.NewString(), token(owner, "customer"), 200, `"items":[]`},
+		{"unknown as customer", "/payments?orderId=" + uuid.NewString(), token(owner, "customer"), 404, "not-found"},
+		{"unknown as admin", "/payments?orderId=" + uuid.NewString(), token(uuid.New(), "admin"), 200, `"items":[]`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, tc.path, nil)

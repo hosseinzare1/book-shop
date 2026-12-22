@@ -34,7 +34,8 @@ func (h Handler) ListPayments(ctx context.Context, in *ListPaymentsInput) (*List
 	if err != nil {
 		return nil, problem(500, "internal-error")
 	}
-	if len(rows) > 0 && !caller.IsAdmin() && rows[0].UserID.String() != caller.Subject {
+	// An unknown order looks the same as another user's order, so neither is revealed.
+	if !caller.IsAdmin() && (len(rows) == 0 || rows[0].UserID.String() != caller.Subject) {
 		return nil, problem(404, "not-found")
 	}
 	items := make([]Payment, 0, len(rows))
