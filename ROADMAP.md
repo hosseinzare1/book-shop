@@ -1150,10 +1150,10 @@ Rows are in execution order.
 | Task | Title | Owner | Status | PR |
 |---|---|---|---|---|
 | M0 | Warm-up | Mahdieh | ⬜ | |
-| M1 | Simulation engine | Mahdieh | ⬜ | |
-| M2 | Admin simulation API | Mahdieh | ⬜ | |
-| M3 | Payment queries & metrics | Mahdieh | ⬜ | |
-| M4 | Coverage, docs, chaos scripts | Mahdieh | ⬜ | |
+| M1 | Simulation engine | Mahdieh | ✅ five modes, magic cards, latency/jitter, validated env config; CI race tests green, coverage 93.3%; live orders: decline 402, technical 503, `down` 503 fast | [#18](https://github.com/hosseinzare1/book-shop/pull/18) |
+| M2 | Admin simulation API | Mahdieh | ✅ `GET/PUT /admin/simulation`, admin only; live: `down` → order 503, survives restart, `normal` → 201 without a restart | [#19](https://github.com/hosseinzare1/book-shop/pull/19) |
+| M3 | Payment queries & metrics | Mahdieh | ✅ `GET /payments?orderId=` for owner and admin, 404 for others; three payment metrics checked on `/metrics` | [#20](https://github.com/hosseinzare1/book-shop/pull/20) |
+| M4 | Coverage, docs, chaos scripts | Mahdieh | ✅ 93.4% coverage in CI, README Simulation section; both chaos scripts run live on the service ports, breaker opened and recovered (open: run through Kong after Phase 7) | [#21](https://github.com/hosseinzare1/book-shop/pull/21) |
 | P0 | Warm-up | Parisa | ⬜ | |
 | P1 | Admin books list | Parisa | ⬜ | |
 | P2 | Book create / edit / delete | Parisa | ⬜ | |
