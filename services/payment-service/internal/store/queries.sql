@@ -21,3 +21,19 @@ WHERE id = $1 AND status = 'SUCCEEDED' RETURNING *;
 
 -- name: AppendEvent :exec
 INSERT INTO payment_events (payment_id, type, data) VALUES ($1, $2, $3);
+
+-- name: GetSimulationConfig :one
+SELECT id, mode, failure_rate, latency_ms, jitter_ms, updated_by, updated_at
+FROM simulation_config WHERE id = 1;
+
+-- name: UpsertSimulationConfig :one
+INSERT INTO simulation_config (id, mode, failure_rate, latency_ms, jitter_ms, updated_by, updated_at)
+VALUES (1, $1, $2, $3, $4, $5, now())
+ON CONFLICT (id) DO UPDATE SET
+    mode = EXCLUDED.mode,
+    failure_rate = EXCLUDED.failure_rate,
+    latency_ms = EXCLUDED.latency_ms,
+    jitter_ms = EXCLUDED.jitter_ms,
+    updated_by = EXCLUDED.updated_by,
+    updated_at = now()
+RETURNING id, mode, failure_rate, latency_ms, jitter_ms, updated_by, updated_at;
