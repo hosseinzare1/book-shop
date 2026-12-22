@@ -17,7 +17,7 @@ The script uses the default localhost ports. If you changed them, export the mat
 
 - The first checkout returns **201 CONFIRMED**. Replaying the same key returns **200** with the same ID.
 - Cancellation returns **200 CANCELLED** with a refunded payment. A declined test card returns **402 payment-declined**. Both return the copies to stock.
-- In the [RabbitMQ queue](http://localhost:15672/#/queues/%2F/notification.q), log in with the RabbitMQ values in `.env`. Check the ready count. To inspect an event, use **Get messages** with requeue enabled. The consumer arrives in Phase 6.
+- In the [RabbitMQ queue](http://localhost:15672/#/queues/%2F/notification.q), log in with the RabbitMQ values in `.env`. The messages leave quickly, because [Notification Service](../notification-service/README.md) consumes them. The emails are in [Mailpit](http://localhost:8025).
 
 ## Stop Payment and watch recovery
 

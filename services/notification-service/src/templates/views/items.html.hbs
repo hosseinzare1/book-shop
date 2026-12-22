@@ -1,0 +1,8 @@
+<p style="margin:16px 0 6px;font-size:13px;color:#7d746a;">شماره سفارش: <bdi dir="ltr">{{orderId}}</bdi></p>
+<table width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="border-collapse:collapse;font-size:14px;">
+<tr style="color:#7d746a;"><th align="right" style="padding:8px 0;border-bottom:1px solid #ece6da;">کتاب</th><th align="center" style="padding:8px;border-bottom:1px solid #ece6da;">تعداد</th><th align="left" style="padding:8px 0;border-bottom:1px solid #ece6da;">قیمت</th></tr>
+{{#each items}}
+<tr><td align="right" style="padding:8px 0;border-bottom:1px solid #ece6da;"><bdi>{{this.title}}</bdi></td><td align="center" style="padding:8px;border-bottom:1px solid #ece6da;">{{this.quantity}}</td><td align="left" style="padding:8px 0;border-bottom:1px solid #ece6da;white-space:nowrap;">{{this.price}}</td></tr>
+{{/each}}
+<tr style="font-weight:bold;"><td align="right" colspan="2" style="padding:10px 0;">جمع کل</td><td align="left" style="padding:10px 0;white-space:nowrap;">{{total}}</td></tr>
+</table>

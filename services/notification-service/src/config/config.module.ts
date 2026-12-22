@@ -1,0 +1,10 @@
+import { Global, Module } from '@nestjs/common';
+import { APP_CONFIG, loadConfig } from './config';
+
+/** Provides the validated AppConfig everywhere: `@Inject(APP_CONFIG) config: AppConfig`. */
+@Global()
+@Module({
+  providers: [{ provide: APP_CONFIG, useFactory: () => loadConfig(process.env) }],
+  exports: [APP_CONFIG],
+})
+export class ConfigModule {}

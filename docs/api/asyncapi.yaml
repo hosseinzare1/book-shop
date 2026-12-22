@@ -19,6 +19,8 @@ info:
     - **Retry:** on a failure the consumer acks the message and republishes it to `notification.retry` with header
       `x-attempt` + 1. That queue has a 30 s message TTL and dead-letters back to `notification.q`. When attempt 5
       fails, the message goes to `notification.dlq` and the notification is marked `FAILED`.
+      A copy keeps its `x-attempt` when nothing was tried: MongoDB is down, or another worker is sending the same
+      notification at that moment.
       Messages that cannot be parsed are rejected (`requeue=false`) and dead-lettered straight to `notification.dlq`.
 
     Every message has the same envelope (CloudEvents-style): `id`, `type`, `source`, `time`, `correlationId`, `data`.
@@ -271,7 +273,7 @@ operations:
   scheduleRetry:
     action: send
     title: Notification Service schedules a retry
-    description: Republishes a failed message with `x-attempt` + 1 (attempts 2–5).
+    description: Republishes a failed message with `x-attempt` + 1 (attempts 2–5), or a postponed one with the same `x-attempt`.
     channel:
       $ref: '#/channels/notificationRetryQueue'
     tags:

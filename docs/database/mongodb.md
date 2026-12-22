@@ -136,6 +136,8 @@ erDiagram
         date sentAt "nullable"
         date createdAt "TTL 90 days"
         date updatedAt
+        date lockedUntil "internal lease, nullable"
+        object event "internal, removed when SENT"
     }
 ```
 
@@ -155,7 +157,8 @@ erDiagram
   "error": null,
   "sentAt": { "$date": "2026-12-08T14:05:13.010Z" },
   "createdAt": { "$date": "2026-12-08T14:05:12.900Z" },
-  "updatedAt": { "$date": "2026-12-08T14:05:13.010Z" }
+  "updatedAt": { "$date": "2026-12-08T14:05:13.010Z" },
+  "lockedUntil": null
 }
 ```
 
@@ -166,7 +169,10 @@ erDiagram
 | `{ status: 1, channel: 1, createdAt: -1 }` | admin filters |
 | `{ createdAt: 1 }` TTL `expireAfterSeconds: 7776000` | delete records after 90 days |
 
-The message body is not stored (it can be re-rendered from the event); only the subject, for the history list.
+The message body is not stored; only the subject, for the history list. Two fields are internal and never returned by the API ([ADR-0017](../adr/0017-notification-delivery.md)):
+
+- `lockedUntil`: until when one worker owns the notification. It stops two copies of an event from being sent at the same time.
+- `event`: the original event, so that an admin can resend. It is removed as soon as the notification is `SENT`.
 
 ## Redis cache keys
 

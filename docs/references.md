@@ -119,6 +119,11 @@ Frameworks and libraries added in later phases (Kong, Kubernetes tooling, Promet
 - [Huma](https://huma.rocks/), [chi](https://github.com/go-chi/chi), [Go JWT](https://pkg.go.dev/github.com/golang-jwt/jwt/v5), [Prometheus Go client](https://github.com/prometheus/client_golang)
 - [gRPC Go](https://grpc.io/docs/languages/go/), [grpcurl](https://github.com/fullstorydev/grpcurl), [Testcontainers PostgreSQL](https://golang.testcontainers.org/modules/postgres/), [distroless](https://github.com/GoogleContainerTools/distroless)
 
+## Notification implementation
+
+- RabbitMQ: [consumer acknowledgements and publisher confirms](https://www.rabbitmq.com/docs/confirms), [dead letter exchanges](https://www.rabbitmq.com/docs/dlx), [TTL](https://www.rabbitmq.com/docs/ttl); [amqplib](https://amqp-node.github.io/amqplib/)
+- [Nodemailer](https://nodemailer.com/), [Handlebars](https://handlebarsjs.com/), [cockatiel](https://github.com/connor4312/cockatiel), [Mailpit API](https://mailpit.axllent.org/docs/api-v1/)
+
 ## AI-usage disclosure
 
 The university allows AI-assisted development for this assignment. We disclose it as follows.
@@ -137,4 +142,5 @@ The university allows AI-assisted development for this assignment. We disclose i
 | 3 | Product Service code (catalog REST API, Redis cache with circuit breaker, gRPC stock reservations, sweeper), Open Library fetch script and seed command, unit, Testcontainers and concurrency tests, Dockerfile, compose and CI, ADR-0013 and docs; running the tests, compose stack, curl and grpcurl checks |
 | 4 | Payment core, Go tests, generated contracts, Compose and CI, ADR-0014, Track M handoff, local race tests, curl and grpcurl verification |
 | 5 | Order checkout and tracking, generated gRPC clients, retries, circuit breakers, transactional outbox, tests, Compose demo, CI and ADR-0015 |
+| 6 | Notification Service code (RabbitMQ consumer, retry and dead-letter handling, Persian templates, SMTP and mock SMS, history API), unit and Testcontainers tests, Dockerfile, Compose and CI, ADR-0017 and docs; running the tests, the stack and the failure checks |
 | 8a | Web foundation (BFF login, token refresh, admin guard, shared components, Admin → Users page), Persian texts, tests, Dockerfile, Compose and CI, ADR-0016, Track P brief; running the tests, the stack and the browser checks |
