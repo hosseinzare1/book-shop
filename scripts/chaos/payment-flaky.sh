@@ -2,8 +2,11 @@
 # Set the payment simulator to flaky (50%) and place 10 checkouts.
 # Expected: a mix of CONFIRMED (201) and payment-unavailable (503) is likely, but
 # Order retries technical failures, so a run of 10 can still be all successes.
-# Requires: curl and either jq or python. ADMIN_TOKEN is an admin access token from User Service.
+# Requires: curl and Python 3. ADMIN_TOKEN is an admin access token from User Service.
 set -euo pipefail
+
+PY=$(command -v python3 || command -v python || true)
+: "${PY:?install Python 3 to run this script}"
 
 : "${ADMIN_TOKEN:?set ADMIN_TOKEN to a User Service admin access token}"
 
@@ -20,12 +23,12 @@ uuid() {
   if command -v uuidgen >/dev/null 2>&1; then
     uuidgen
   else
-    python -c 'import uuid; print(uuid.uuid4())'
+    "$PY" -c 'import uuid; print(uuid.uuid4())'
   fi
 }
 
 json_get() {
-  python -c '
+  "$PY" -c '
 import json, sys
 data = json.load(open(sys.argv[1], encoding="utf-8"))
 cur = data
@@ -84,7 +87,7 @@ email="$(uuid | tr '[:upper:]' '[:lower:]' | tr -d '-')@example.com"
 password="$(uuid)"
 code=$(json -X POST "$USER_URL/auth/register" \
   -H "Content-Type: application/json" \
-  -d "$(python -c 'import json,sys; print(json.dumps({"email":sys.argv[1],"password":sys.argv[2],"fullName":"Chaos Customer","phone":"+989121234567"}))' "$email" "$password")" \
+  -d "$("$PY" -c 'import json,sys; print(json.dumps({"email":sys.argv[1],"password":sys.argv[2],"fullName":"Chaos Customer","phone":"+989121234567"}))' "$email" "$password")" \
   "$workdir/user.json")
 if [ "$code" != "201" ]; then
   echo "customer register failed: HTTP $code" >&2
@@ -100,7 +103,7 @@ if [ "$code" != "200" ]; then
   exit 1
 fi
 book=$(json_get "$workdir/book.json" "items.0.id")
-body=$(python -c 'import json,sys; print(json.dumps({
+body=$("$PY" -c 'import json,sys; print(json.dumps({
   "items":[{"bookId":sys.argv[1],"quantity":1}],
   "shippingAddress":{"recipientName":"Sara","phone":"+989121234567","province":"Tehran","city":"Tehran","line1":"Azadi","postalCode":"1458889694"},
   "payment":{"method":"card","cardNumber":"4242424242424242"}
@@ -117,7 +120,7 @@ while [ "$i" -lt 10 ]; do
     -H "Content-Type: application/json" \
     -H "Idempotency-Key: $key" \
     -d "$body" "$workdir/order.json")
-  status=$(python -c 'import json,sys
+  status=$("$PY" -c 'import json,sys
 d=json.load(open(sys.argv[1],encoding="utf-8"))
 print(d.get("type") or d.get("status") or "")
 ' "$workdir/order.json")

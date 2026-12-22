@@ -220,8 +220,8 @@ func TestSimulationErrors(t *testing.T) {
 
 	require.Equal(t, []FieldError{
 		{"mode", "invalid_value", "must be one of normal, always_fail, timeout, flaky, down"},
-		{"failureRate", "invalid_value", "must be between 0 and 1"},
-		{"latencyMs", "invalid_value", "must be an integer from 0 to 10000"},
-		{"jitterMs", "invalid_value", "must be an integer from 0 to 5000"},
+		{"failureRate", "too_large", "must be at most 1"},
+		{"latencyMs", "too_small", "must be at least 0"},
+		{"jitterMs", "too_large", "must be at most 5000"},
 	}, got)
 }

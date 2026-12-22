@@ -117,7 +117,7 @@ export PRODUCT_URL=http://127.0.0.1:4002
 ./scripts/chaos/payment-down-mode.sh  # down mode opens Order's breaker, then normal restores checkout
 ```
 
-Both scripts restore `mode=normal` on exit (including Ctrl-C). They need `curl` and either `jq` or `python`. Through the gateway, omit the per-service URLs and set `GATEWAY_URL=http://127.0.0.1:8000/api`. Modes, magic cards, metrics and curl examples: [Payment Service README](../../services/payment-service/README.md#simulation).
+Both scripts restore `mode=normal` on exit (including Ctrl-C). They need `curl` and Python 3. Through the gateway, omit the per-service URLs and set `GATEWAY_URL=http://127.0.0.1:8000/api`. Modes, magic cards, metrics and curl examples: [Payment Service README](../../services/payment-service/README.md#simulation).
 
 ```bash
 curl -fsS localhost:4004/metrics | grep -E '^(payments_total|payment_simulated_failures_total|payment_processing_seconds)'
