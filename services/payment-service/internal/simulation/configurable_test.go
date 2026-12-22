@@ -38,6 +38,8 @@ func TestConfigurableSimulator(t *testing.T) {
 		{name: "jitter zero", card: okCard, cfg: Config{Mode: "normal", LatencyMs: 10, JitterMs: 100}, random: []float64{0}, status: "SUCCEEDED", delay: 10 * time.Millisecond},
 		{name: "jitter middle", card: okCard, cfg: Config{Mode: "normal", JitterMs: 100}, random: []float64{0.5}, status: "SUCCEEDED", delay: 50 * time.Millisecond},
 		{name: "jitter top", card: okCard, cfg: Config{Mode: "normal", JitterMs: 100}, random: []float64{0.999}, status: "SUCCEEDED", delay: 100 * time.Millisecond},
+		{name: "jitter clamps above max", card: okCard, cfg: Config{Mode: "normal", JitterMs: 100}, random: []float64{1}, status: "SUCCEEDED", delay: 100 * time.Millisecond},
+		{name: "jitter clamps negative", card: okCard, cfg: Config{Mode: "normal", JitterMs: 100}, random: []float64{-1}, status: "SUCCEEDED"},
 
 		{name: "always fail success card", card: okCard, cfg: Config{Mode: "always_fail"}, status: "DECLINED", code: "card_declined", reason: reasonDeclined},
 		{name: "always fail funds card", card: fundsCard, cfg: Config{Mode: "always_fail"}, status: "DECLINED", code: "card_declined", reason: reasonDeclined},

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Set the payment simulator to flaky (50%) and place 10 checkouts.
-# Expected: a mix of CONFIRMED (201) and payment-unavailable (503) or similar failures.
-# Requires: curl, jq, uuidgen. ADMIN_TOKEN must be an admin access token from User Service.
+# Expected: a mix of CONFIRMED (201) and payment-unavailable (503) is likely, but
+# Order retries technical failures, so a run of 10 can still be all successes.
+# Requires: curl and either jq or python. ADMIN_TOKEN is an admin access token from User Service.
 set -euo pipefail
 
 : "${ADMIN_TOKEN:?set ADMIN_TOKEN to a User Service admin access token}"
@@ -12,59 +13,114 @@ ORDER_URL="${ORDER_URL:-$GATEWAY_URL}"
 USER_URL="${USER_URL:-$GATEWAY_URL}"
 PRODUCT_URL="${PRODUCT_URL:-$GATEWAY_URL}"
 
-json() {
-  curl -sS -o "$2" -w "%{http_code}" "$@"
+workdir=$(mktemp -d)
+restored=0
+
+uuid() {
+  if command -v uuidgen >/dev/null 2>&1; then
+    uuidgen
+  else
+    python -c 'import uuid; print(uuid.uuid4())'
+  fi
 }
 
-echo "Setting simulator to flaky with failureRate 0.5 (expect about half of payments to fail technically)."
+json_get() {
+  python -c '
+import json, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+cur = data
+for part in sys.argv[2].split("."):
+    if part == "":
+        continue
+    cur = cur[int(part)] if isinstance(cur, list) else cur.get(part)
+    if cur is None:
+        print("")
+        raise SystemExit(0)
+print(cur)
+' "$1" "$2"
+}
+
+json() {
+  local out="${*: -1}"
+  local args=("${@:1:$#-1}")
+  curl -sS -o "$out" -w "%{http_code}" "${args[@]}"
+}
+
+restore() {
+  if [ "$restored" -eq 1 ]; then
+    return 0
+  fi
+  local code
+  code=$(json -X PUT "$PAYMENT_URL/admin/simulation" \
+    -H "Authorization: Bearer $ADMIN_TOKEN" \
+    -H "Content-Type: application/json" \
+    -d '{"mode":"normal"}' "$workdir/restore.json" || true)
+  if [ "$code" = "200" ]; then
+    restored=1
+    echo "Restored mode=normal."
+    return 0
+  fi
+  echo "failed to restore normal mode: HTTP ${code:-000}" >&2
+  cat "$workdir/restore.json" 2>/dev/null >&2 || true
+  return 1
+}
+
+trap 'restore || true; rm -rf "$workdir"' EXIT
+
+echo "Setting simulator to flaky with failureRate 0.5."
+echo "Expect about half of *simulation attempts* to fail technically (gRPC UNAVAILABLE)."
+echo "Order retries those failures, so HTTP 201 can be more than half of 10 checkouts."
 code=$(json -X PUT "$PAYMENT_URL/admin/simulation" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"mode":"flaky","failureRate":0.5}' /tmp/bookshop-sim.json)
+  -d '{"mode":"flaky","failureRate":0.5}' "$workdir/sim.json")
 if [ "$code" != "200" ]; then
   echo "PUT /admin/simulation failed: HTTP $code" >&2
-  cat /tmp/bookshop-sim.json >&2
+  cat "$workdir/sim.json" >&2
   exit 1
 fi
 
-email="$(uuidgen | tr '[:upper:]' '[:lower:]' | tr -d '-')@example.com"
-password="$(uuidgen)"
+email="$(uuid | tr '[:upper:]' '[:lower:]' | tr -d '-')@example.com"
+password="$(uuid)"
 code=$(json -X POST "$USER_URL/auth/register" \
   -H "Content-Type: application/json" \
-  -d "$(jq -nc --arg email "$email" --arg password "$password" '{email:$email,password:$password,fullName:"Chaos Customer"}')" \
-  /tmp/bookshop-user.json)
+  -d "$(python -c 'import json,sys; print(json.dumps({"email":sys.argv[1],"password":sys.argv[2],"fullName":"Chaos Customer","phone":"+989121234567"}))' "$email" "$password")" \
+  "$workdir/user.json")
 if [ "$code" != "201" ]; then
   echo "customer register failed: HTTP $code" >&2
-  cat /tmp/bookshop-user.json >&2
+  cat "$workdir/user.json" >&2
   exit 1
 fi
-token=$(jq -er .accessToken /tmp/bookshop-user.json)
+token=$(json_get "$workdir/user.json" "accessToken")
 
-code=$(json "$PRODUCT_URL/books?inStock=true&limit=1" /tmp/bookshop-book.json)
+code=$(json "$PRODUCT_URL/books?inStock=true&limit=1" "$workdir/book.json")
 if [ "$code" != "200" ]; then
   echo "book list failed: HTTP $code" >&2
-  cat /tmp/bookshop-book.json >&2
+  cat "$workdir/book.json" >&2
   exit 1
 fi
-book=$(jq -er '.items[0].id' /tmp/bookshop-book.json)
-body=$(jq -nc --arg id "$book" '{
-  items:[{bookId:$id,quantity:1}],
-  shippingAddress:{recipientName:"Sara",phone:"+989121234567",province:"Tehran",city:"Tehran",line1:"Azadi",postalCode:"1458889694"},
-  payment:{method:"card",cardNumber:"4242424242424242"}
-}')
+book=$(json_get "$workdir/book.json" "items.0.id")
+body=$(python -c 'import json,sys; print(json.dumps({
+  "items":[{"bookId":sys.argv[1],"quantity":1}],
+  "shippingAddress":{"recipientName":"Sara","phone":"+989121234567","province":"Tehran","city":"Tehran","line1":"Azadi","postalCode":"1458889694"},
+  "payment":{"method":"card","cardNumber":"4242424242424242"}
+}))' "$book")
 
 ok=0
 fail=0
 i=0
 while [ "$i" -lt 10 ]; do
   i=$((i + 1))
-  key="$(uuidgen)"
+  key="$(uuid | tr -d '\r')"
   code=$(json -X POST "$ORDER_URL/orders" \
     -H "Authorization: Bearer $token" \
     -H "Content-Type: application/json" \
     -H "Idempotency-Key: $key" \
-    -d "$body" /tmp/bookshop-order.json)
-  status=$(jq -r '.status // .type // empty' /tmp/bookshop-order.json)
+    -d "$body" "$workdir/order.json")
+  status=$(python -c 'import json,sys
+d=json.load(open(sys.argv[1],encoding="utf-8"))
+print(d.get("type") or d.get("status") or "")
+' "$workdir/order.json")
   echo "order $i HTTP $code $status"
   if [ "$code" = "201" ] || [ "$code" = "200" ]; then
     ok=$((ok + 1))
@@ -75,16 +131,7 @@ done
 
 echo
 echo "Results: $ok succeeded, $fail failed out of 10."
-echo "Expect a mix: flaky mode fails about half of payments technically (Order then returns 503 payment-unavailable after retries)."
-echo "A run of 10 can still be all successes or all failures; that is the point of a 0.5 rate."
+echo "A 0.5 failureRate is probabilistic. All-success or all-failure runs can happen."
+echo "Technical failures show as 503 payment-unavailable after Order retries."
 
-code=$(json -X PUT "$PAYMENT_URL/admin/simulation" \
-  -H "Authorization: Bearer $ADMIN_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"mode":"normal"}' /tmp/bookshop-sim.json)
-if [ "$code" != "200" ]; then
-  echo "failed to restore normal mode: HTTP $code" >&2
-  cat /tmp/bookshop-sim.json >&2
-  exit 1
-fi
-echo "Restored mode=normal."
+restore

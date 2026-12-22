@@ -87,7 +87,23 @@ curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application
 
 `{"mode":"down"}` makes the next checkout fail fast with **503 payment-unavailable** at Order Service. Setting `normal` restores the magic-card table without restarting Payment. Missing tokens return 401; a customer token returns 403. Errors use `application/problem+json`.
 
-Circuit-breaker demos: [`scripts/chaos/payment-down-mode.sh`](../../scripts/chaos/payment-down-mode.sh) and [`scripts/chaos/payment-flaky.sh`](../../scripts/chaos/payment-flaky.sh).
+### Prometheus metrics
+
+`GET /metrics` is not behind the gateway. After committed simulations (not HTTP/gRPC replays of a stored SUCCEEDED or DECLINED payment):
+
+| Metric | Type | Labels | Meaning |
+|---|---|---|---|
+| `payments_total` | counter | `status` = `success`, `declined`, `failed` | One increment per committed simulation |
+| `payment_simulated_failures_total` | counter | `mode`, `reason` | Incremented for `DECLINED` and `FAILED` (`card_declined`, `insufficient_funds`, `processing_error`, `simulated_outage`, …) |
+| `payment_processing_seconds` | histogram | — | Time to commit that simulation (`_bucket`, `_count`, `_sum`) |
+
+A replay of a stored success or decline does not increment these. A `FAILED` row may be simulated again (that is Order's retry); each new commit counts.
+
+```bash
+curl -fsS localhost:4004/metrics | grep -E '^(payments_total|payment_simulated_failures_total|payment_processing_seconds)'
+```
+
+Circuit-breaker demos: [`scripts/chaos/payment-down-mode.sh`](../../scripts/chaos/payment-down-mode.sh) and [`scripts/chaos/payment-flaky.sh`](../../scripts/chaos/payment-flaky.sh). Both restore `mode=normal` on exit, including Ctrl-C.
 
 ## How a request moves through Go
 
@@ -108,7 +124,7 @@ go test -race -v ./internal/grpcserver -run TestPaymentRPC
 golangci-lint run
 ```
 
-The integration test starts a disposable PostgreSQL container and a real localhost gRPC server. The coverage script measures all internal packages except generated protobuf code, including sqlc queries called from other packages. CI requires at least 70% for the core; Track M raises the service total toward 80%. Inspect `coverage/functions.txt` for gaps.
+The integration test starts a disposable PostgreSQL container and a real localhost gRPC server. The coverage script measures all internal packages except generated protobuf code, including sqlc queries called from other packages. CI still gates the core at 70%; Track M acceptance is a **service total ≥ 80%** on `./coverage.sh`. Inspect `coverage/functions.txt` for gaps.
 
 After editing `internal/store/queries.sql`, run `sqlc generate` (1.31.1). Never edit generated Go files. Regenerate protobuf code from the repository root with `buf generate --template proto/buf.gen.payment.yaml`. To export Huma OpenAPI without a running database, from the service directory run:
 

@@ -101,9 +101,10 @@ func TestAdminSimulation(t *testing.T) {
 		w := call(http.MethodGet, admin, "")
 		require.Equal(t, 200, w.Code, w.Body.String())
 		require.JSONEq(t, `{"mode":"normal","failureRate":0.25,"latencyMs":10,"jitterMs":5,"source":"env","updatedAt":null}`, w.Body.String())
-		cfg, err := store.New(pool).SimulationDefaults(ctx, simulation.Config{Mode: "always_fail"})
+		fallback := simulation.Config{Mode: "always_fail"}
+		cfg, err := store.New(pool).SimulationDefaults(ctx, fallback)
 		require.NoError(t, err)
-		require.Equal(t, defaults, cfg)
+		require.Equal(t, fallback, cfg)
 	})
 
 	t.Run("put down and persist", func(t *testing.T) {
@@ -183,4 +184,22 @@ func TestAdminSimulation(t *testing.T) {
 		require.Equal(t, 200, w.Code, w.Body.String())
 		require.Contains(t, w.Body.String(), `"source":"admin"`)
 	})
+}
+
+func TestSimulationErrors(t *testing.T) {
+	require.Empty(t, simulationErrors(simulation.Config{Mode: "normal"}))
+
+	got := simulationErrors(simulation.Config{
+		Mode:        "sideways",
+		FailureRate: 1.2,
+		LatencyMs:   -1,
+		JitterMs:    5001,
+	})
+
+	require.Equal(t, []FieldError{
+		{"mode", "invalid_value", "must be one of normal, always_fail, timeout, flaky, down"},
+		{"failureRate", "invalid_value", "must be between 0 and 1"},
+		{"latencyMs", "invalid_value", "must be an integer from 0 to 10000"},
+		{"jitterMs", "invalid_value", "must be an integer from 0 to 5000"},
+	}, got)
 }

@@ -25,8 +25,14 @@ func TestObservePayment(t *testing.T) {
 	require.Contains(t, body, `payments_total{service="payment-service",status="failed"} 1`)
 	require.Contains(t, body, `payment_simulated_failures_total{mode="normal",reason="card_declined",service="payment-service"} 1`)
 	require.Contains(t, body, `payment_simulated_failures_total{mode="down",reason="simulated_outage",service="payment-service"} 1`)
-	require.Contains(t, body, "payment_processing_seconds")
+	require.Contains(t, body, `payment_processing_seconds_bucket{service="payment-service",le="+Inf"} 4`)
+	require.Contains(t, body, `payment_processing_seconds_count{service="payment-service"} 4`)
+	require.Contains(t, body, `payment_processing_seconds_sum{service="payment-service"}`)
 	require.NotContains(t, body, `payments_total{service="payment-service",status="success"} 3`)
+	m.ObservePayment("flaky", "FAILED", "", time.Millisecond)
+	w = httptest.NewRecorder()
+	m.Handler().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	require.Contains(t, w.Body.String(), `payment_simulated_failures_total{mode="flaky",reason="unknown",service="payment-service"} 1`)
 }
 
 func TestObservePaymentReplayExcluded(t *testing.T) {
