@@ -18,11 +18,13 @@ import (
 )
 
 type Metrics struct {
-	// Track M3 sets this callback in New after registering business metrics.
 	ObservePayment       func(mode, status, code string, elapsed time.Duration)
 	Registry             *prometheus.Registry
 	httpCalls, grpcCalls *prometheus.CounterVec
 	httpTime, grpcTime   *prometheus.HistogramVec
+	payments             *prometheus.CounterVec
+	simulated            *prometheus.CounterVec
+	processing           prometheus.Histogram
 }
 
 func New() *Metrics {
@@ -36,7 +38,31 @@ func New() *Metrics {
 	}
 	m.httpCalls, m.httpTime = metrics("http", "method", "route", "status")
 	m.grpcCalls, m.grpcTime = metrics("grpc", "method", "status")
+	m.payments = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "payments_total", Help: "Committed simulated payments by outcome."}, []string{"status"})
+	m.simulated = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "payment_simulated_failures_total", Help: "Committed simulated payment failures."}, []string{"mode", "reason"})
+	m.processing = prometheus.NewHistogram(prometheus.HistogramOpts{Name: "payment_processing_seconds", Help: "Time to commit a simulated payment."})
+	reg.MustRegister(m.payments, m.simulated, m.processing)
+	m.ObservePayment = m.observePayment
 	return m
+}
+
+func (m *Metrics) observePayment(mode, status, code string, elapsed time.Duration) {
+	label := "failed"
+	switch status {
+	case "SUCCEEDED":
+		label = "success"
+	case "DECLINED":
+		label = "declined"
+	}
+	m.payments.WithLabelValues(label).Inc()
+	if status == "DECLINED" || status == "FAILED" {
+		reason := code
+		if reason == "" {
+			reason = "unknown"
+		}
+		m.simulated.WithLabelValues(mode, reason).Inc()
+	}
+	m.processing.Observe(elapsed.Seconds())
 }
 
 func (m *Metrics) Handler() http.Handler {

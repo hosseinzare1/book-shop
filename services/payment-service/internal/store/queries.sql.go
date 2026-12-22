@@ -185,6 +185,47 @@ func (q *Queries) GetSimulationConfig(ctx context.Context) (SimulationConfig, er
 	return i, err
 }
 
+const listPaymentsByOrder = `-- name: ListPaymentsByOrder :many
+SELECT id, order_id, user_id, idempotency_key, request_hash, amount_minor, currency, status, method, card_last4, failure_code, failure_reason, created_at, updated_at, refunded_at
+FROM payments WHERE order_id = $1 ORDER BY created_at ASC, id ASC
+`
+
+func (q *Queries) ListPaymentsByOrder(ctx context.Context, orderID uuid.UUID) ([]Payment, error) {
+	rows, err := q.db.Query(ctx, listPaymentsByOrder, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Payment
+	for rows.Next() {
+		var i Payment
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrderID,
+			&i.UserID,
+			&i.IdempotencyKey,
+			&i.RequestHash,
+			&i.AmountMinor,
+			&i.Currency,
+			&i.Status,
+			&i.Method,
+			&i.CardLast4,
+			&i.FailureCode,
+			&i.FailureReason,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.RefundedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const refund = `-- name: Refund :one
 UPDATE payments SET status = 'REFUNDED', refunded_at = statement_timestamp(), updated_at = statement_timestamp()
 WHERE id = $1 AND status = 'SUCCEEDED' RETURNING id, order_id, user_id, idempotency_key, request_hash, amount_minor, currency, status, method, card_last4, failure_code, failure_reason, created_at, updated_at, refunded_at
