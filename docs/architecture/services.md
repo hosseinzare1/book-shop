@@ -63,7 +63,7 @@ What each service does, what data it owns, what it publishes and consumes, and w
 
 - **Responsibilities:** Persian, right-to-left storefront and admin panel; Route Handlers as a small BFF that stores tokens in httpOnly cookies; maps API problem types and field error codes to Persian messages; formats dates (Jalali, Asia/Tehran) and prices (Toman, Persian digits).
 - **Owned data:** none (cart in the browser's local storage).
-- **Calls:** every REST API through Kong (directly by env URL until Phase 7).
+- **Calls:** every REST API through Kong (directly by env URL until Phase 7). The browser uses `/bff/*` on the web app, never `/api/*` ([ADR-0016](../adr/0016-web-foundation-and-bff.md)).
 - **Team:** built by Hossein (Phase 8); admin Books & Orders by Parisa ([Track P](../team-tasks/parisa-admin-panel.md)).
 
 ## Gateway routes
