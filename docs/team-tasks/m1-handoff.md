@@ -44,7 +44,7 @@ Request Hossein's review. Continue with M2, M3 and M4 in separate PRs after the 
 
 ## Parisa
 
-**Start [P0 — Warm-up](parisa-admin-panel.md#p0--warm-up-any-time) now.** For your verified setup row, use `git switch -c docs/parisa-verified-setup`. The current stack runs without the website.
+**Start [P0 — Warm-up](parisa-admin-panel.md#p0--warm-up-any-time) now.** For your verified setup row, use `git switch -c docs/parisa-verified-setup`. The stack now also starts the website on <http://localhost:3000>.
 
 - Read [Product](../../team-learning/phase-03-product-service.md) and [Order](../../team-learning/phase-05-order-service.md). In [Product Swagger](http://localhost:4002/docs), try `GET /books` with `q=harry`. Find the available stock and price in rials.
 - In [Order Swagger](http://localhost:4003/docs), look at the admin list and status operations. Identify which two status changes an admin can make. You can inspect the schemas without signing in.

@@ -7,7 +7,7 @@ Hossein builds most of BookShop with Claude Code. Two parts are owned by teammat
 | Who | Track | Brief | Starts when |
 |---|---|---|---|
 | **Mahdieh** | Track M — Payment simulation & API (Go) | [mahdieh-payment.md](mahdieh-payment.md) | Milestone M1 (`v0.5.0-services`) |
-| **Parisa** | Track P — Admin panel: Books & Orders (Next.js) | [parisa-admin-panel.md](parisa-admin-panel.md) | Phase 8a merged |
+| **Parisa** | Track P — Admin panel: Books & Orders (Next.js) | [parisa-admin-panel.md](parisa-admin-panel.md) | **Ready**, once the Phase 8a PR is merged |
 
 Both tracks build on code that already works and already contains an example to copy. You never start from an empty folder. Background on why the work is split this way: [ROADMAP §7](../../ROADMAP.md#7-team-organization--workflow).
 

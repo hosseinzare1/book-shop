@@ -777,14 +777,14 @@ Not graded directly, but it makes the demo video convincing and the system real.
 
 **8a — Web foundation + admin shell** (runs right after M1, before Phase 6, so Parisa can start early)
 
-- [ ] Next.js App Router, TypeScript, Tailwind + shadcn/ui, TanStack Query; typed API client generated from the exported OpenAPI specs (`openapi-typescript`).
-- [ ] BFF auth: Route Handlers call User Service, store tokens in httpOnly `Secure` `SameSite=Lax` cookies, silent refresh; middleware protects routes; admin-only guard for `/admin/**`. Until Phase 7 adds Kong, the BFF calls services directly via env URLs.
-- [ ] Design system: theme, and shared components — `DataTable` (sorting, pagination), form fields with react-hook-form + zod, `StatusBadge`, `ConfirmDialog`, toasts, empty/loading/error states, a `problem+json` error helper.
-- [ ] Admin shell: layout with sidebar navigation (Books, Orders, Users, Notifications, Payments), placeholder pages for Parisa's sections.
-- [ ] **Reference page: Admin → Users** (list with search and pagination, change role) built with the shared components — the pattern Parisa copies.
-- [ ] `apps/web/README.md` section "How to add an admin page" (folder layout, data fetching, forms, errors, naming).
-- [ ] `output: 'standalone'` multi-arch Dockerfile; compose entry.
-- [ ] Finalize [`docs/team-tasks/parisa-admin-panel.md`](docs/team-tasks/parisa-admin-panel.md) with exact paths, component names and API client functions; mark it **Ready**.
+- [x] Next.js App Router, TypeScript, Tailwind + shadcn/ui, TanStack Query; typed API client generated from the exported OpenAPI specs (`openapi-typescript`).
+- [x] BFF auth: Route Handlers call User Service, store tokens in httpOnly `Secure` `SameSite=Lax` cookies, silent refresh; `proxy.ts` (Next.js 16's middleware) protects routes; admin-only guard for `/admin/**`. Until Phase 7 adds Kong, the BFF calls services directly via env URLs.
+- [x] Design system: theme, and shared components — `DataTable` (sorting, pagination), form fields with react-hook-form + zod, `StatusBadge`, `ConfirmDialog`, toasts, empty/loading/error states, a `problem+json` error helper.
+- [x] Admin shell: layout with sidebar navigation (Books, Orders, Users, Notifications, Payments), placeholder pages for Parisa's sections.
+- [x] **Reference page: Admin → Users** (list with search and pagination, change role) built with the shared components — the pattern Parisa copies.
+- [x] `apps/web/README.md` section "How to add an admin page" (folder layout, data fetching, forms, errors, naming).
+- [x] `output: 'standalone'` multi-arch Dockerfile; compose entry.
+- [x] Finalize [`docs/team-tasks/parisa-admin-panel.md`](docs/team-tasks/parisa-admin-panel.md) with exact paths, component names and API client functions; mark it **Ready**.
 
 **8b — Storefront** (after Phase 7)
 
@@ -1116,6 +1116,7 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 | Website language (2026-12-14) | Persian, right-to-left; Jalali dates (Asia/Tehran); prices shown in Toman. APIs, gRPC, events, logs stay English; clients translate stable error codes ([ADR-0011](docs/adr/0011-persian-ui-and-localization-boundaries.md)) |
 | Currency (2026-12-14) | Iranian rial only (`IRR`); `amountMinor` holds whole rials; Iranian phone/postal formats |
 | Test payments (2026-12-14) | Checkout sends the test card number; Order passes it to Payment over gRPC and never stores it; Payment stores last 4 only |
+| Browser sessions (2026-12-22) | The browser calls only the web app's `/bff/*` routes, which hold the tokens in cookies ([ADR-0016](docs/adr/0016-web-foundation-and-bff.md)) |
 | gRPC stubs (2026-12-14) | Generated per consumer service and committed (no buf needed by teammates or Docker builds) |
 
 ---
@@ -1133,7 +1134,7 @@ Rows are in execution order.
 | 4 | Payment Service core (Go) | Hossein | ✅ gRPC replay, decline and refunds, race tests, 92.8% core coverage, `make verify` 61/61, Track M brief ready | Phase 4 PR |
 | 5 | Order Service + resilience | Hossein | ✅ 37 tests, 97.02% line coverage, `make verify` 65/65, live decline, breaker recovery and 11 confirmed RabbitMQ publishes | [#8](https://github.com/hosseinzare1/book-shop/pull/8) |
 | M1 | Initial version | Hossein | 🟨 Services tagged, 65/65 checks and checkout demo passed. Team notification and walkthrough pending | [`v0.5.0-services`](https://github.com/hosseinzare1/book-shop/tree/v0.5.0-services) |
-| 8a | Web foundation + admin shell | Hossein | ⬜ | |
+| 8a | Web foundation + admin shell | Hossein | ✅ admin login, search, paging and role change checked in the browser, customers and visitors blocked, 88 tests, `make verify` 70/70, Track P brief ready | Phase 8a PR |
 | 6 | Notification Service | Hossein | ⬜ | |
 | 7 | Gateway, Compose, E2E, Chaos | Hossein | ⬜ | |
 | 8b | Storefront | Hossein | ⬜ | |

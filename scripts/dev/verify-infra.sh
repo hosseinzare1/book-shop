@@ -8,6 +8,7 @@
 #      Swagger UI serves the five API specs (Phase 1)
 #   6. application services answer their health and metrics endpoints (Phase 2 on),
 #      product-service serves the seeded catalog over REST and gRPC (Phase 3)
+#   7. the web app is Persian and RTL, reaches the services and guards /admin (Phase 8a)
 #
 # Usage: ./scripts/dev/verify-infra.sh   (or: make verify)
 # Exit code 0 = all checks passed. Works with macOS' default bash 3.2.
@@ -61,7 +62,7 @@ mongo_as() { # mongo_as <user> <password> <authDb> <js>
 }
 
 echo "1) Container health"
-for svc in postgres mongo redis rabbitmq mailpit swagger-ui user-service product-service order-service payment-service; do
+for svc in postgres mongo redis rabbitmq mailpit swagger-ui user-service product-service order-service payment-service web; do
   cid=$(docker compose ps -q "$svc" 2>/dev/null)
   status=$( [[ -n "$cid" ]] && docker inspect -f '{{.State.Health.Status}}' "$cid" 2>/dev/null || echo "not running")
   if [[ "$status" == "healthy" ]]; then ok "$svc is healthy"; else bad "$svc is $status"; fi
@@ -177,6 +178,17 @@ expect_ok "payment-service requires a token" \
   sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' $PAY/payments/0193f8c1-2222-7bbb-8ccc-ddddeeee0002 | grep -q '^401 application/problem+json'"
 expect_ok "payment-service HTTP metrics" \
   sh -c "curl -fsS $PAY/metrics | grep -q '^http_request_duration_seconds_bucket'"
+
+echo "7) Web app"
+WEB="http://127.0.0.1:${WEB_PORT:-3000}"
+expect_ok "web serves a Persian, right-to-left login page (:${WEB_PORT:-3000})" \
+  sh -c "curl -fsS $WEB/login | grep -q '<html lang=\"fa\" dir=\"rtl\"'"
+expect_ok "web BFF reaches product-service (/bff/api/books)" \
+  sh -c "curl -fsS '$WEB/bff/api/books?limit=1' | grep -q '\"title\"'"
+expect_ok "web sends a signed-out visitor from /admin/users to /login" \
+  sh -c "curl -sS -o /dev/null -D - $WEB/admin/users | tr -d '\r' | grep -qiE '^location: (http://[^/]+)?/login\?next='"
+expect_ok "web BFF rejects /bff/api/admin/users without a session (401 problem+json)" \
+  sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' $WEB/bff/api/admin/users | grep -q '^401 application/problem+json'"
 
 echo
 echo "Result: $pass passed, $fail failed"

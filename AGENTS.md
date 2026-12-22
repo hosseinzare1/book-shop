@@ -19,7 +19,7 @@ Workflow for both: [`docs/team-tasks/README.md`](docs/team-tasks/README.md).
 2. **Only edit the task's "Allowed files".** Do not edit, even to "fix" something:
    - `proto/`, `docs/api/` by hand (generated OpenAPI files are updated only by the export command in the service README)
    - database migrations of existing tables, `docker-compose.yml`, `deploy/`, `.github/`, `Makefile`
-   - shared web code: auth/BFF, the generated API client, `components/ui` and other shared components
+   - shared web code in `apps/web/src`: `server/`, `app/bff/`, `proxy.ts`, `lib/`, `hooks/`, `components/` and shared messages
    - other services or other admin sections
 
    If the task seems to need one of these, stop and say so. The owner asks Hossein.
@@ -36,5 +36,5 @@ Workflow for both: [`docs/team-tasks/README.md`](docs/team-tasks/README.md).
 make up && make verify                 # start the local stack and check it
 make help                              # all shortcuts
 cd services/payment-service && go test -race ./...    # payment tests
-pnpm --filter web lint && pnpm --filter web typecheck  # web checks (final names in apps/web/README.md)
+pnpm --filter web lint && pnpm --filter web typecheck  # web checks
 ```

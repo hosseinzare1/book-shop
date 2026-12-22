@@ -93,7 +93,7 @@ CloudEvents-style envelope `{ id, type, source, time, correlationId, data }`, do
 ```bash
 make up        # creates .env + JWT keys if missing, builds services, starts everything, waits for healthchecks, seeds the catalog
 make seed      # (re)load the book catalog into product_db; idempotent, never resets stock
-make verify    # health + per-service DB isolation + Redis auth + RabbitMQ/Mailpit/Swagger UI + service endpoints
+make verify    # health + per-service DB isolation + Redis auth + RabbitMQ/Mailpit/Swagger UI + service endpoints + web
 make test      # every service's unit + Testcontainers integration tests with coverage (needs Docker)
 make lint-api  # Redocly (OpenAPI) + AsyncAPI validation (Docker)
 make proto     # buf lint + format check (Docker or local buf); make proto-breaking vs main
@@ -102,6 +102,8 @@ make help      # all targets (later phases fill in the stubs)
 make clean     # wipe volumes (needed after changing DB init scripts)
 pnpm exec markdownlint-cli2   # docs lint (same as CI)
 ```
+
+Web app: <http://localhost:3000> (`WEB_PORT`). Run, folder layout and "How to add an admin page": [`apps/web/README.md`](apps/web/README.md). The browser calls `/bff/*` on the web app, never a service ([ADR-0016](docs/adr/0016-web-foundation-and-bff.md)).
 
 UIs: RabbitMQ <http://localhost:15672>, Mailpit <http://localhost:8025>, Swagger UI <http://localhost:8081>. Credentials are in `.env`.
 

@@ -1,0 +1,28 @@
+import type { OrderStatus, PaymentStatus, UserRole } from '@/lib/api/types';
+
+export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+type StatusMap<T extends string> = Record<T, { label: string; tone: Tone }>;
+
+/** Label and colour of every status shown with <StatusBadge>. */
+export const statuses = {
+  order: {
+    PENDING: { label: 'در انتظار', tone: 'neutral' },
+    STOCK_RESERVED: { label: 'موجودی رزرو شد', tone: 'info' },
+    PAYMENT_FAILED: { label: 'پرداخت ناموفق', tone: 'danger' },
+    CONFIRMED: { label: 'تأییدشده', tone: 'info' },
+    SHIPPED: { label: 'ارسال‌شده', tone: 'warning' },
+    DELIVERED: { label: 'تحویل‌شده', tone: 'success' },
+    REJECTED: { label: 'ردشده', tone: 'danger' },
+    CANCELLED: { label: 'لغوشده', tone: 'neutral' },
+  } satisfies StatusMap<OrderStatus>,
+  payment: {
+    SUCCEEDED: { label: 'موفق', tone: 'success' },
+    DECLINED: { label: 'پذیرفته نشد', tone: 'danger' },
+    FAILED: { label: 'خطای پرداخت', tone: 'danger' },
+    REFUNDED: { label: 'وجه برگشت داده شد', tone: 'neutral' },
+  } satisfies StatusMap<PaymentStatus>,
+  role: {
+    admin: { label: 'مدیر', tone: 'info' },
+    customer: { label: 'مشتری', tone: 'neutral' },
+  } satisfies StatusMap<UserRole>,
+};

@@ -93,7 +93,21 @@ Sources for Phase 2 design details: RabbitMQ publisher confirms <https://www.rab
 
 Sources for Phase 3 design details: MongoDB atomicity of single-document updates <https://www.mongodb.com/docs/manual/core/write-operations-atomicity/>; text indexes, weights and `language_override` <https://www.mongodb.com/docs/manual/core/indexes/index-types/index-text/>; schema validation <https://www.mongodb.com/docs/manual/core/schema-validation/>; cache-aside pattern <https://learn.microsoft.com/azure/architecture/patterns/cache-aside>; gRPC metadata (trailers) <https://grpc.io/docs/guides/metadata/>.
 
-Frameworks and libraries added in later phases (NestJS, Go libraries, Kong, Kubernetes tooling, Prometheus/Grafana, k6, …) are listed here when they are introduced. Versions: [ADR-0002](adr/0002-tech-stack.md).
+## Frameworks and libraries (Phase 8a, web)
+
+| Library | Use | Link |
+|---|---|---|
+| Next.js, React | website and its server side | <https://nextjs.org/docs>, <https://react.dev/> |
+| Tailwind CSS, shadcn/ui, Radix UI, Lucide, Sonner | styles, components, icons, toasts | <https://tailwindcss.com/>, <https://ui.shadcn.com/>, <https://www.radix-ui.com/>, <https://lucide.dev/>, <https://sonner.emilkowal.ski/> |
+| TanStack Query | loading and refreshing data in the browser | <https://tanstack.com/query/> |
+| openapi-typescript, openapi-fetch | typed API client from our OpenAPI files | <https://openapi-ts.dev/> |
+| react-hook-form, zod | forms and validation | <https://react-hook-form.com/>, <https://zod.dev/> |
+| Vazirmatn (Saber Rastikerdar, SIL Open Font License) through Fontsource | Persian font | <https://github.com/rastikerdar/vazirmatn>, <https://fontsource.org/> |
+| Vitest, Testing Library | tests | <https://vitest.dev/>, <https://testing-library.com/> |
+
+Sources for Phase 8a design details: Backends for Frontends pattern <https://samnewman.io/patterns/architectural/bff/>; Next.js proxy file convention <https://nextjs.org/docs/app/api-reference/file-conventions/proxy>; OWASP CSRF Prevention Cheat Sheet (Fetch Metadata) <https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html>; `Set-Cookie` attributes <https://developer.mozilla.org/docs/Web/HTTP/Reference/Headers/Set-Cookie>.
+
+Frameworks and libraries added in later phases (Kong, Kubernetes tooling, Prometheus/Grafana, k6, …) are listed here when they are introduced. Versions: [ADR-0002](adr/0002-tech-stack.md).
 
 ## Data sources
 
@@ -123,3 +137,4 @@ The university allows AI-assisted development for this assignment. We disclose i
 | 3 | Product Service code (catalog REST API, Redis cache with circuit breaker, gRPC stock reservations, sweeper), Open Library fetch script and seed command, unit, Testcontainers and concurrency tests, Dockerfile, compose and CI, ADR-0013 and docs; running the tests, compose stack, curl and grpcurl checks |
 | 4 | Payment core, Go tests, generated contracts, Compose and CI, ADR-0014, Track M handoff, local race tests, curl and grpcurl verification |
 | 5 | Order checkout and tracking, generated gRPC clients, retries, circuit breakers, transactional outbox, tests, Compose demo, CI and ADR-0015 |
+| 8a | Web foundation (BFF login, token refresh, admin guard, shared components, Admin → Users page), Persian texts, tests, Dockerfile, Compose and CI, ADR-0016, Track P brief; running the tests, the stack and the browser checks |

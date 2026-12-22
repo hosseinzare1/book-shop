@@ -57,10 +57,11 @@ make lint-api # lint the API specs; make proto lints the gRPC contracts
 make down     # stop (keeps data) — `make clean` also deletes the data
 ```
 
-Phase 5 runs the infrastructure, API docs, User, Product, Order and Payment services. Follow the [checkout and outage demo](services/order-service/README.md) to see a decline, stock restoration and circuit recovery.
+The stack runs the infrastructure, API docs, the User, Product, Order and Payment services, and the website with its admin panel. Follow the [checkout and outage demo](services/order-service/README.md) to see a decline, stock restoration and circuit recovery.
 
 | What | URL / port | Login |
 |---|---|---|
+| [Website](apps/web/README.md) (admin panel; the storefront follows) | <http://localhost:3000> | admin: `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env` |
 | RabbitMQ management UI | <http://localhost:15672> | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` from `.env` |
 | Mailpit (fake email inbox) | <http://localhost:8025> | — |
 | Swagger UI (API specs of all 5 services) | <http://localhost:8081> | — |
@@ -78,7 +79,7 @@ Port already in use on your machine? Change the matching `*_PORT` in `.env`.
 
 | Path | Contents |
 |---|---|
-| `apps/web/` | Next.js frontend (Phase 8) |
+| `apps/web/` | Next.js website and [admin panel guide](apps/web/README.md#how-to-add-an-admin-page) |
 | `services/` | `user-`, `product-`, `order-`, `notification-service` (NestJS), `payment-service` (Go) |
 | `proto/` | gRPC contracts (`make proto` to lint) |
 | `docs/` | architecture, ADRs, API specs, database design, reports, runbooks, references |

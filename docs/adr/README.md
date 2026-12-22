@@ -20,5 +20,6 @@ New ADRs copy [`template.md`](template.md) and take the next number. An accepted
 | [0013](0013-product-service-stock-and-cache.md) | Reserve stock with guarded single-document updates and cache the catalog by generation | Accepted | 3 |
 | [0014](0014-payment-core.md) | Serialize simulated payment attempts in PostgreSQL | Accepted | 4 |
 | [0015](0015-order-checkout.md) | Guard checkout attempts and compensate failed stock commits | Accepted | 5 |
+| [0016](0016-web-foundation-and-bff.md) | Keep browser sessions in a small Next.js BFF under `/bff` | Accepted | 8a |
 
-Planned (from [ROADMAP](../../ROADMAP.md)): 0016 cloud provider (Phase 9b).
+Planned (from [ROADMAP](../../ROADMAP.md)): 0017 cloud provider (Phase 9b).
