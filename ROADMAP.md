@@ -880,10 +880,10 @@ admin pages.
 
 **9b — Online demo server** ([ADR-0019](docs/adr/0019-compose-online-kubernetes-on-minikube.md): Compose online, no cloud Kubernetes)
 
-- [ ] Production Compose override for one server (2 vCPU / 4 GB RAM / 40 GB disk): Caddy with Let's Encrypt in front of Kong, images pulled from GHCR, only 80/443 public, no example passwords or keys, no Mailpit, RabbitMQ UI or Swagger UI in public.
-- [ ] Configurable SMTP provider (free tier), hostname (a domain or `sslip.io`).
-- [ ] Backup and restore note; `docs/runbooks/server.md`.
-- [ ] Rehearse locally over HTTPS with the e2e tests.
+- [x] Production Compose override for one server (2 vCPU / 4 GB RAM / 40 GB disk): Caddy with Let's Encrypt in front of Kong, images pulled from GHCR, only 80/443 public, no example passwords or keys, no Mailpit, RabbitMQ UI or Swagger UI in public.
+- [x] Configurable SMTP provider (free tier), hostname (a domain or `sslip.io`).
+- [x] Backup and restore note; `docs/runbooks/server.md`.
+- [x] Rehearse locally over HTTPS with the e2e tests.
 - [ ] Deploy to the real server, run the e2e tests against the public URL; add the link to the README.
 
 **DoD (9a):** all pods Ready in Minikube; e2e passes through the ingress; HPA scales under load; deleting a pod self-heals; a test pod proves Kong cannot reach Postgres.
@@ -1141,7 +1141,7 @@ Rows are in execution order.
 | 7 | Gateway, Compose, E2E, Chaos | Hossein | ✅ fresh clone passes `make up`, `make seed`, `make e2e` (19 tests) and `make verify` 85/85; admin login through Kong in the browser; breaker and DLQ chaos scripts, Part 3 report (open: teammate follows the README) | Phase 7 PR |
 | 8b | Storefront | Hossein | ✅ registration, catalog, cart and checkout checked in the browser through Kong; declined card, payment outage and good card gave one confirmed order and its emails; 121 web tests, Playwright test, `make e2e` 19/19, `make verify` 85/85 | Phase 8b PR |
 | 8c | Account + remaining admin | Hossein | ⬜ | |
-| 9 | Deployment (9a Minikube, 9b Online server) | Hossein | ⬜ | `v0.8.0-k8s` |
+| 9 | Deployment (9a Minikube, 9b Online server) | Hossein | 🟨 9b rehearsed on a laptop over HTTPS (`make e2e` 19/19 through Caddy, backup restored); open: the real server | `v0.8.0-k8s` |
 | 10 | CI/CD | Hossein | ⬜ | |
 | 11 | Monitoring & Alerts | Hossein | ⬜ | |
 | 12 | Testing & Load | Hossein | ⬜ | |

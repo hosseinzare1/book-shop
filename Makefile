@@ -59,6 +59,9 @@ seed: ## Load the book catalog (scripts/seed/*.json) into product_db; safe to re
 e2e: ## Run the end-to-end tests through the gateway (needs a running stack: make up)
 	$(COMPOSE) run --rm -T e2e
 
+server-rehearsal: env keys ## Run the online server setup here over HTTPS and test it (make down first)
+	./scripts/server/rehearse.sh
+
 e2e-web: ## Buy a book in a real browser through the gateway (needs make up and pnpm install)
 	pnpm --filter @bookshop/web exec playwright install chromium-headless-shell
 	E2E_BASE_URL="http://localhost:$$($(COMPOSE) port kong 8000 | cut -d: -f2)" pnpm --filter @bookshop/web test:e2e

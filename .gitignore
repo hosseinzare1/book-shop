@@ -24,3 +24,8 @@ coverage/
 
 # Local JWT keys (scripts/gen-jwt-keys.sh)
 .secrets/
+
+# Local rehearsal and server files
+releases/
+backups/
+.current-tag
