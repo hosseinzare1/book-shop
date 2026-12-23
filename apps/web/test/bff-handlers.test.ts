@@ -62,7 +62,7 @@ describe('/bff/api', () => {
 
     const [url, init] = fetchMock.mock.calls[0]!;
     const headers = init?.headers as Headers;
-    expect(url).toBe('http://localhost:4001/admin/users?q=sara&page=2');
+    expect(url).toBe('http://localhost:8000/api/admin/users?q=sara&page=2');
     expect(headers.get('authorization')).toBe(`Bearer ${token}`);
     expect(headers.get('x-request-id')).toBe('req-1');
     expect(headers.get('cookie')).toBeNull();
@@ -131,7 +131,7 @@ describe('/bff/auth', () => {
       .mockResolvedValueOnce(Response.json({ accessToken, refreshToken: 'NEW', expiresIn: 900 }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
     await logout(new Request('http://localhost:3000/bff/auth/logout', { method: 'POST' }));
-    expect(fetchMock.mock.calls[1]![0]).toBe('http://localhost:4001/auth/logout');
+    expect(fetchMock.mock.calls[1]![0]).toBe('http://localhost:8000/api/auth/logout');
     expect(fetchMock.mock.calls[1]![1]?.body).toBe('{"refreshToken":"NEW"}');
   });
 });

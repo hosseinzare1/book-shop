@@ -8,7 +8,7 @@ import {
   toBrowserResponse,
   upstreamHeaders,
 } from '@/server/bff/http';
-import { serviceUrl } from '@/server/config';
+import { apiUrl } from '@/server/config';
 import { errorFields, log } from '@/server/log';
 
 /** Logs in at User Service, stores the tokens in cookies and returns only the user. */
@@ -18,7 +18,7 @@ export async function POST(request: Request): Promise<Response> {
   if (isCrossSiteWrite(request)) return problemResponse('forbidden', instance, requestId);
 
   try {
-    const upstream = await fetch(`${serviceUrl('user')}/auth/login`, {
+    const upstream = await fetch(`${apiUrl()}/auth/login`, {
       method: 'POST',
       headers: upstreamHeaders(request, requestId),
       body: await request.text(),

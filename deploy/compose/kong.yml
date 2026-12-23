@@ -1,0 +1,217 @@
+# Kong gateway configuration (DB-less), used by the "kong" service in docker-compose.yml.
+# Route table and public routes: docs/architecture/services.md#gateway-routes.
+# Decisions: docs/adr/0007-kong-gateway.md and docs/adr/0018-gateway-in-compose.md.
+#
+# Kong listens on two ports:
+#   8000  public. Published on the host. X-Forwarded-For is always overwritten.
+#   8010  internal. Only the web app uses it, and only here X-Forwarded-For is believed.
+# __JWT_PUBLIC_KEY__ is replaced with .secrets/jwt/public.pem when the container starts.
+_format_version: "3.0"
+_transform: true
+
+# User Service signs every token with one key. Kong finds it by the token's "iss" claim.
+consumers:
+  - username: bookshop-users
+    jwt_secrets:
+      - key: bookshop-user-service
+        algorithm: RS256
+        rsa_public_key: |
+          __JWT_PUBLIC_KEY__
+
+services:
+  - name: user-service
+    url: http://user-service:4001
+    connect_timeout: 2000
+    read_timeout: 30000
+    plugins:
+      # For API pages on other localhost ports (Swagger UI). The website does not need it.
+      - &cors
+        name: cors
+        config:
+          origins: ['^http://localhost(:[0-9]+)?$', '^http://127\.0\.0\.1(:[0-9]+)?$']
+          methods: [GET, POST, PUT, PATCH, DELETE]
+          headers: [Authorization, Content-Type, Idempotency-Key, X-Request-ID]
+          exposed_headers: [X-Request-ID, Retry-After]
+          credentials: false
+          max_age: 600
+    routes:
+      - name: auth-login
+        paths: [/api/auth/login]
+        strip_path: false
+        plugins:
+          # Per customer address, for all emails together. User Service also limits each email.
+          - name: rate-limiting
+            config:
+              minute: 20
+              policy: local
+              limit_by: header
+              header_name: X-Forwarded-For
+      - name: auth-public
+        paths: [/api/auth/register, /api/auth/refresh]
+        strip_path: false
+      - name: users
+        paths: [/api/auth, /api/users, /api/admin/users]
+        strip_path: false
+        plugins:
+          - &jwt
+            name: jwt
+            config:
+              key_claim_name: iss
+              claims_to_verify: [exp]
+              uri_param_names: [] # tokens only in the Authorization header, never in a URL
+              run_on_preflight: false
+
+  - name: product-service
+    url: http://product-service:4002
+    connect_timeout: 2000
+    read_timeout: 30000
+    plugins:
+      - *cors
+    routes:
+      - name: catalog-read
+        paths: [/api/books, /api/categories]
+        methods: [GET, HEAD, OPTIONS]
+        strip_path: false
+      - name: catalog-write
+        paths: [/api/books, /api/categories]
+        strip_path: false
+        plugins:
+          - *jwt
+
+  - name: order-service
+    url: http://order-service:4003
+    connect_timeout: 2000
+    read_timeout: 30000 # checkout retries payment for several seconds
+    plugins:
+      - *cors
+    routes:
+      - name: orders
+        paths: [/api/orders, /api/admin/orders]
+        strip_path: false
+        plugins:
+          - *jwt
+
+  - name: payment-service
+    url: http://payment-service:4004
+    connect_timeout: 2000
+    read_timeout: 30000
+    plugins:
+      - *cors
+    routes:
+      - name: payments
+        paths: [/api/payments, /api/admin/simulation]
+        strip_path: false
+        plugins:
+          - *jwt
+
+  - name: notification-service
+    url: http://notification-service:4005
+    connect_timeout: 2000
+    read_timeout: 30000
+    plugins:
+      - *cors
+    routes:
+      - name: notifications
+        paths: [/api/notifications, /api/admin/notifications]
+        strip_path: false
+        plugins:
+          - *jwt
+
+  - name: web
+    url: http://web:3000
+    connect_timeout: 2000
+    read_timeout: 30000
+    routes:
+      - name: web
+        paths: [/]
+        strip_path: false
+        preserve_host: true # the web app compares Origin with Host
+
+# Not for the outside: unknown API paths, health checks and metrics end here, not at the web app.
+routes:
+  - name: not-routed
+    paths: [/api, /health, /metrics]
+    strip_path: false
+    plugins:
+      - name: request-termination
+        config:
+          status_code: 404
+
+# For every request.
+plugins:
+  - name: correlation-id
+    config:
+      header_name: X-Request-ID
+      generator: uuid
+      echo_downstream: true
+
+  - name: request-size-limiting
+    config:
+      allowed_payload_size: 100 # the same limit as in the services
+      size_unit: kilobytes
+
+  # Read by Prometheus in Phase 11 on the internal port 8100.
+  - name: prometheus
+    config:
+      status_code_metrics: true
+      latency_metrics: true
+      upstream_health_metrics: false
+
+  # Runs before all other plugins.
+  - name: pre-function
+    config:
+      rewrite:
+        - |
+          -- The customer's address: the connection itself, or what the web app tells us.
+          local from_web = kong.request.get_port() == 8010 and kong.request.get_header("X-Forwarded-For")
+          if not from_web then
+            kong.service.request.set_header("X-Forwarded-For", kong.client.get_ip())
+          end
+          -- Same rule as in the web app: replace strange request IDs instead of logging them.
+          local id = kong.request.get_header("X-Request-ID")
+          if id and (#id > 128 or not id:find("^[%w_.:-]+$")) then
+            kong.service.request.clear_header("X-Request-ID")
+          end
+      access:
+        - |
+          -- Without this, Kong would append its own address to the header.
+          ngx.var.upstream_x_forwarded_for = kong.request.get_header("X-Forwarded-For")
+          -- /api/books -> /books
+          local path = ngx.var.upstream_uri
+          if path:sub(1, 5) == "/api/" then
+            ngx.var.upstream_uri = path:sub(5)
+          end
+
+  # Runs after all other plugins: Kong's own errors look like the services' errors (RFC 9457).
+  - name: post-function
+    config:
+      header_filter:
+        - |
+          local status = kong.response.get_status()
+          if kong.response.get_source() == "service" or status < 400 then return end
+          local slugs = {
+            [401] = { "unauthorized", "Unauthorized" },
+            [404] = { "not-found", "Not found" },
+            [429] = { "rate-limited", "Too many requests" },
+          }
+          local slug, title = "about:blank", status == 413 and "Payload Too Large" or "Error"
+          if slugs[status] then
+            slug, title = "https://bookshop.example/problems/" .. slugs[status][1], slugs[status][2]
+          elseif status >= 500 then -- also Kong's 500 when a stopped container is no longer in DNS
+            status, slug, title = 503, "https://bookshop.example/problems/service-unavailable", "Service unavailable"
+            kong.response.set_status(503)
+          end
+          kong.ctx.plugin.problem = require("cjson.safe").encode({
+            type = slug,
+            title = title,
+            status = status,
+            instance = kong.request.get_path():gsub("^/api/", "/"),
+            requestId = kong.response.get_header("X-Request-ID"),
+          })
+          kong.response.set_header("Content-Type", "application/problem+json")
+          kong.response.clear_header("Content-Length")
+      body_filter:
+        - |
+          if kong.ctx.plugin.problem then
+            kong.response.set_raw_body(kong.ctx.plugin.problem)
+          end

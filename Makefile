@@ -13,7 +13,7 @@ ASYNCAPI   ?= $(DOCKER_RUN) --entrypoint sh asyncapi/cli:6.3.0 -c
 BUF        ?= $(shell command -v buf >/dev/null 2>&1 && echo buf || \
                 echo 'docker run --rm -u "$(shell id -u):$(shell id -g)" -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache -v "$(CURDIR):/work" -w /work bufbuild/buf:1.76.0')
 
-.PHONY: help env keys up down clean ps logs verify seed test lint lint-api proto proto-gen \
+.PHONY: help env keys up down clean ps logs debug-ports debug-ports-off verify seed test lint lint-api proto proto-gen \
         proto-breaking diagrams e2e k8s-up k8s-deploy load-test docs-pdf
 
 help: ## Show this help
@@ -28,15 +28,15 @@ env: ## Create .env from .env.example (never overwrites an existing .env)
 keys: ## Create the local JWT key pair in .secrets/jwt (never overwrites)
 	@./scripts/gen-jwt-keys.sh
 
-up: env keys ## Start the local stack in the background (infra + Swagger UI + services), then seed the catalog
+up: env keys ## Start the local stack in the background (gateway, web, services, infra), then seed the catalog
 	$(COMPOSE) up -d --build --wait
 	@$(MAKE) --no-print-directory seed
 
 down: ## Stop the local stack (data volumes are kept)
-	$(COMPOSE) down
+	$(COMPOSE) --profile "*" down
 
 clean: ## Stop the stack AND delete its data volumes (fresh databases next time)
-	$(COMPOSE) down -v
+	$(COMPOSE) --profile "*" down -v
 
 ps: ## Show containers and their health
 	$(COMPOSE) ps
@@ -44,13 +44,20 @@ ps: ## Show containers and their health
 logs: ## Follow logs (one service: make logs s=postgres)
 	$(COMPOSE) logs -f --tail=100 $(s)
 
-verify: ## Check infra health + per-service database isolation
+debug-ports: ## Open the service ports (4001-4005, 5002, 5004, web 3000) on this computer, past Kong
+	$(COMPOSE) --profile debug up -d debug-ports
+
+debug-ports-off: ## Close the service ports again
+	$(COMPOSE) --profile debug stop debug-ports
+
+verify: ## Check container health, database isolation, services, gateway and web
 	@./scripts/dev/verify-infra.sh
 
 seed: ## Load the book catalog (scripts/seed/*.json) into product_db; safe to repeat, never resets stock
-	$(COMPOSE) exec -T product-service node dist/seed/seed.cli.js
+	$(COMPOSE) run --rm -T product-seed
 
-# ------------------------------------------------------------- stubs (later)
+e2e: ## Run the end-to-end tests through the gateway (needs a running stack: make up)
+	$(COMPOSE) run --rm -T e2e
 
 test: ## Run every service's unit + integration tests with coverage (needs Docker)
 	pnpm -r --if-present test:cov
@@ -84,8 +91,7 @@ diagrams: ## Export the Mermaid diagrams in docs/ to SVG + PNG (needs Docker)
 	@./scripts/docs/render-diagrams.sh
 
 
-e2e: ## Run the end-to-end checkout test through the gateway (Phase 7)
-	@echo "e2e: not implemented yet — see ROADMAP Phase 7"
+# ------------------------------------------------------------- stubs (later)
 
 k8s-up: ## Start Minikube with the required addons (Phase 9a)
 	@echo "k8s-up: not implemented yet — see ROADMAP Phase 9a"

@@ -12,20 +12,12 @@ function env(name: string, devDefault: string): string {
   return devDefault;
 }
 
+/** The owner of an API path. Used in the logs. */
 export type ServiceName = 'user' | 'product' | 'order' | 'payment';
 
-/** Direct service URLs. In Phase 7 all of them can point at Kong (`http://kong:8000/api`). */
-export function serviceUrl(service: ServiceName): string {
-  switch (service) {
-    case 'user':
-      return env('USER_SERVICE_URL', 'http://localhost:4001');
-    case 'product':
-      return env('PRODUCT_SERVICE_URL', 'http://localhost:4002');
-    case 'order':
-      return env('ORDER_SERVICE_URL', 'http://localhost:4003');
-    case 'payment':
-      return env('PAYMENT_SERVICE_URL', 'http://localhost:4004');
-  }
+/** Base URL of every API: the Kong gateway, which sends each path to the service that owns it. */
+export function apiUrl(): string {
+  return env('API_URL', 'http://localhost:8000/api');
 }
 
 /** The PUBLIC key only: the web app checks tokens, it can never create them. */
