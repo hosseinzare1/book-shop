@@ -72,9 +72,20 @@ jobs:
           context: .
           file: services/${{ inputs.service }}/Dockerfile
           push: false
+          load: true
           tags: bookshop/${{ inputs.service }}:ci
           cache-from: type=gha,scope=${{ inputs.service }}
           cache-to: type=gha,mode=max,scope=${{ inputs.service }}
+      - name: Scan the image for critical vulnerabilities (Trivy)
+        # Pinned to a commit: the action tags were hijacked once (CVE-2026-33634). This is v0.36.0.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          version: v0.77.0
+          image-ref: bookshop/${{ inputs.service }}:ci
+          scanners: vuln
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
       - name: Build extra targets
         if: inputs.docker-targets != ''
         env:
