@@ -8,7 +8,7 @@ It is also the **NestJS blueprint**: Product, Order and Notification copy its st
 | | |
 |---|---|
 | API contract | [`docs/api/openapi/user.yaml`](../../docs/api/openapi/user.yaml), generated from this code (`pnpm openapi:export`) |
-| Live API docs | <http://localhost:4001/docs> (Swagger UI) |
+| Live API docs | <http://localhost:4001/docs> (Swagger UI) (after `make debug-ports`) |
 | Data | [`docs/database/postgres.md#user_db`](../../docs/database/postgres.md#user_db), schema in [`prisma/`](prisma/) |
 | Event | `user.registered` in [`docs/api/asyncapi.yaml`](../../docs/api/asyncapi.yaml) |
 | Decisions | [ADR-0009](../../docs/adr/0009-jwt-rs256.md) (JWT), [ADR-0012](../../docs/adr/0012-nestjs-service-blueprint.md) (blueprint) |
@@ -20,7 +20,6 @@ With Docker Compose (from the repo root):
 ```bash
 make up        # creates .env and the JWT keys, builds and starts everything, runs the migrations
 make verify    # includes user-service health, metrics and auth checks
-curl -s localhost:4001/health/ready
 ```
 
 On your machine, with the compose infrastructure running (`make up`):
@@ -35,21 +34,21 @@ export JWT_PRIVATE_KEY_FILE=../../.secrets/jwt/private.pem JWT_PUBLIC_KEY_FILE=.
 pnpm prisma:migrate && pnpm build && pnpm start
 ```
 
-Stop the compose container first (`docker compose stop user-service`) so port 4001 is free.
+Port 4001 is free unless `make debug-ports` is active. Kong keeps using the container, so call your copy on `localhost:4001` directly.
 
 ## Try it
 
 ```bash
 # register (also logs in) -> 201 with accessToken, refreshToken, user
-curl -s -X POST localhost:4001/auth/register -H 'content-type: application/json' \
+curl -s -X POST localhost:8000/api/auth/register -H 'content-type: application/json' \
   -d '{"email":"sara@example.com","password":"correct-horse-battery","fullName":"Sara Ahmadi","phone":"+989121234567"}'
 
 # log in -> 200
-TOKEN=$(curl -s -X POST localhost:4001/auth/login -H 'content-type: application/json' \
+TOKEN=$(curl -s -X POST localhost:8000/api/auth/login -H 'content-type: application/json' \
   -d '{"email":"sara@example.com","password":"correct-horse-battery"}' | jq -r .accessToken)
 
 # who am I -> 200
-curl -s localhost:4001/users/me -H "Authorization: Bearer $TOKEN"
+curl -s localhost:8000/api/users/me -H "Authorization: Bearer $TOKEN"
 ```
 
 The first admin is created at startup from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (`.env`; defaults in `.env.example`).

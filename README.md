@@ -45,36 +45,73 @@ Full design (Phase 1): [`docs/architecture/`](docs/architecture/README.md) — C
 
 Exact versions: [ADR-0002](docs/adr/0002-tech-stack.md).
 
-## Quick start (local, Docker Compose)
+## Run locally with Docker Compose
 
-Prerequisites: Docker Desktop (≥ 8 GB RAM) and Make. Full setup per OS: [`docs/runbooks/setup.md`](docs/runbooks/setup.md).
+You need no programming knowledge for this. Copy each command into a terminal and press Enter.
+
+### 1. Install once
+
+- **Docker Desktop** with at least 8 GB of memory (*Settings → Resources*) and about 15 GB of free disk space.
+- **Git** and **Make**. macOS: run `xcode-select --install`. Windows: use WSL 2, see the [setup guide](docs/runbooks/setup.md#windows-1011).
+
+Start Docker Desktop and wait until it says that it is running.
+
+### 2. Start the shop
 
 ```bash
-make up       # creates .env and local JWT keys, builds and starts the stack, loads the book catalog
-make verify   # checks every container is healthy, each service's database is isolated, and the services answer
-make help     # all commands
-make lint-api # lint the API specs; make proto lints the gRPC contracts
-make down     # stop (keeps data) — `make clean` also deletes the data
+git clone https://github.com/hosseinzare1/book-shop.git
+cd book-shop
+make up
 ```
 
-The stack runs the infrastructure, API docs, the User, Product, Order, Payment and Notification services, and the website with its admin panel. Follow the [checkout and outage demo](services/order-service/README.md) to see a decline, stock restoration and circuit recovery. The [Notification README](services/notification-service/README.md) shows the Persian emails, an email outage and a resend.
+The first start downloads and builds everything. This can take 10 minutes or more. Later starts take about a minute. `make up` also creates the file `.env` with local example passwords, creates the login keys and loads 300 books.
 
-| What | URL / port | Login |
+### 3. Check it
+
+```bash
+make e2e      # a test customer registers, orders, gets emails, cancels and gets the money back
+make verify   # health, database isolation, gateway and website
+```
+
+`make e2e` must end with **fail 0** and `make verify` with **0 failed**.
+
+### 4. Open it
+
+| What | Address | Login |
 |---|---|---|
-| [Website](apps/web/README.md) (admin panel; the storefront follows) | <http://localhost:3000> | admin: `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env` |
-| RabbitMQ management UI | <http://localhost:15672> | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` from `.env` |
-| Mailpit (fake email inbox) | <http://localhost:8025> | — |
-| Swagger UI (API specs of all 5 services) | <http://localhost:8081> | — |
-| User Service API + live docs | <http://localhost:4001/docs> | admin: `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env` |
-| Product Service API + live docs (gRPC on `localhost:5002`) | <http://localhost:4002/docs> | admin writes need a token from the User Service |
-| [Order Service](services/order-service/README.md) | <http://localhost:4003/docs> | customer or admin token from User Service |
-| [Payment Service](services/payment-service/README.md) | <http://localhost:4004/health/ready> · gRPC `localhost:5004` | owner or admin token for payment lookup |
-| [Notification Service](services/notification-service/README.md) | <http://localhost:4005/docs> | customer or admin token from User Service |
-| PostgreSQL | `localhost:5432` | one role per service, see `.env` |
-| MongoDB | `localhost:27017` | one user per service, see `.env` |
-| Redis | `localhost:6379` | `REDIS_PASSWORD` |
+| [Website](apps/web/README.md) (admin panel; the storefront follows) | <http://localhost:8000> | admin: `admin@bookshop.local` / `local-admin-pw-change-me` |
+| All APIs, for example the book list | <http://localhost:8000/api/books> | orders and admin need a token from `POST /api/auth/login` |
+| Swagger UI: read and try the APIs | <http://localhost:8081> | paste an `accessToken` under **Authorize** |
+| Mailpit: every email the shop sends | <http://localhost:8025> | – |
+| RabbitMQ: the message queues | <http://localhost:15672> | `bookshop` / `local-rabbitmq-pw` |
 
-Port already in use on your machine? Change the matching `*_PORT` in `.env`.
+These accounts exist only on your computer. If you changed `.env`, use your own values. Customers can register in Swagger UI (*User Service → POST /auth/register*).
+
+Use Chrome, Edge or Firefox for the website. Safari does not keep the login on `localhost`.
+
+### 5. Stop it
+
+```bash
+make down     # stops everything and keeps the data
+```
+
+`make clean` also deletes all data. `make help` lists all commands.
+
+### Problems?
+
+| What you see | What to do |
+|---|---|
+| `Cannot connect to the Docker daemon` | Start Docker Desktop and wait until it is running. |
+| `port is already allocated` or `address already in use` | Another program uses that port. Open `.env`, change the matching `*_PORT` (for example `GATEWAY_PORT=8100` for port 8000), and run `make up` again. The address changes too: <http://localhost:8100>. |
+| A container is `unhealthy` | `make ps` shows which one. `make logs s=order-service` shows its messages. Then run `make up` again. |
+| Login says "too many attempts" | Wait one minute. |
+| Something else | More answers: [setup guide](docs/runbooks/setup.md#troubleshooting). Otherwise send Hossein the command and its last 20 lines. |
+
+### For developers
+
+- Only Kong, Swagger UI and the infrastructure publish ports. `make debug-ports` opens the services directly (4001–4005, gRPC 5002 and 5004, web 3000).
+- Databases: PostgreSQL `localhost:5432`, MongoDB `localhost:27017`, Redis `localhost:6379`, with one account per service in `.env`.
+- Chaos tests: [`payment-outage.sh`](scripts/chaos/payment-outage.sh) and [`poison-notification.sh`](scripts/chaos/poison-notification.sh). What they show: [communication report](docs/reports/communication-strategies.md).
 
 ## Repository map
 

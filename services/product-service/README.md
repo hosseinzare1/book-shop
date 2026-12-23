@@ -8,7 +8,7 @@ Built from the [NestJS blueprint](../user-service/README.md#the-nestjs-blueprint
 |---|---|
 | REST contract | [`docs/api/openapi/product.yaml`](../../docs/api/openapi/product.yaml), generated from this code (`pnpm openapi:export`) |
 | gRPC contract | [`proto/product/v1/product.proto`](../../proto/product/v1/product.proto). Stubs in [`src/generated/proto/`](src/generated/proto/) are committed (`make proto-gen`) |
-| Live API docs | <http://localhost:4002/docs> (Swagger UI) |
+| Live API docs | <http://localhost:4002/docs> (Swagger UI) (after `make debug-ports`) |
 | Data | [`docs/database/mongodb.md#product_db`](../../docs/database/mongodb.md#product_db) |
 | Decisions | [ADR-0013](../../docs/adr/0013-product-service-stock-and-cache.md) (stock, cache, deviations) |
 | Seed data | [`scripts/seed/`](../../scripts/seed/): ≈300 books from Open Library + 10 categories (Persian names) |
@@ -20,10 +20,10 @@ With Docker Compose (from the repo root):
 ```bash
 make up        # builds and starts everything, then runs `make seed`
 make verify    # includes product-service health, catalog, search and a gRPC call
-curl -s 'localhost:4002/books?q=dune&limit=3' | jq '.items[].title'
+curl -s 'localhost:8000/api/books?q=dune&limit=3' | jq '.items[].title'
 ```
 
-On your machine, with the compose infrastructure running (`make up`, then `docker compose stop product-service`):
+On your machine, with the compose infrastructure running (`make up`):
 
 ```bash
 cd services/product-service
@@ -38,16 +38,16 @@ pnpm seed && pnpm start
 
 ```bash
 # search, filter, sort, paginate (public)
-curl -s 'localhost:4002/books?q=harry%20potter&inStock=true&sort=relevance&limit=5'
-curl -s 'localhost:4002/books?category=fantasy&minPrice=2000000&maxPrice=5000000&sort=price_asc'
-curl -s 'localhost:4002/categories'
+curl -s 'localhost:8000/api/books?q=harry%20potter&inStock=true&sort=relevance&limit=5'
+curl -s 'localhost:8000/api/books?category=fantasy&minPrice=2000000&maxPrice=5000000&sort=price_asc'
+curl -s 'localhost:8000/api/categories'
 
 # admin: log in as the seeded admin (user-service), then add a book and change its stock
-TOKEN=$(curl -s -X POST localhost:4001/auth/login -H 'content-type: application/json' \
+TOKEN=$(curl -s -X POST localhost:8000/api/auth/login -H 'content-type: application/json' \
   -d '{"email":"admin@bookshop.local","password":"local-admin-pw-change-me"}' | jq -r .accessToken)
-ID=$(curl -s -X POST localhost:4002/books -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+ID=$(curl -s -X POST localhost:8000/api/books -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   -d '{"isbn":"9780441172719","title":"Dune","authors":["Frank Herbert"],"categories":["science-fiction"],"price":{"amountMinor":4500000,"currency":"IRR"},"initialStock":3}' | jq -r .id)
-curl -s -X PATCH localhost:4002/books/$ID/stock -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"delta":-5}'   # 409 insufficient-stock
+curl -s -X PATCH localhost:8000/api/books/$ID/stock -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"delta":-5}'   # 409 insufficient-stock
 
 # gRPC (what Order Service calls), with grpcurl in Docker
 docker run --rm --network bookshop_default -v "$PWD/proto:/proto:ro" fullstorydev/grpcurl:v1.9.3 -plaintext \

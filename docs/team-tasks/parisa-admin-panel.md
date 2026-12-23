@@ -27,8 +27,7 @@ You build pages from these parts. You don't write auth, API plumbing or new base
 ## Run and check
 
 ```bash
-make up                          # databases and services
-docker compose stop web          # frees port 3000 for the next command
+make up                          # databases, services and gateway
 pnpm install
 pnpm --filter web dev            # http://localhost:3000, updates when you save
 ```

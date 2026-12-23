@@ -154,7 +154,7 @@ in the same style as the existing ones. Only touch the allowed files. Plan first
 
 **Acceptance criteria**
 
-- [ ] `curl localhost:4004/metrics | grep payments_total` shows the counters after a few payments.
+- [ ] `make debug-ports`, then `curl localhost:4004/metrics | grep payments_total` shows the counters after a few payments.
 - [ ] Endpoint tests cover owner, admin, other user, unknown order.
 
 **Agent prompt (Cursor)**

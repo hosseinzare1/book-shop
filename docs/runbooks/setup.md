@@ -81,7 +81,8 @@ kubectl version --client; minikube version; helm version; k6 version   # later p
 git clone <repo-url> book-shop && cd book-shop
 pnpm install          # dev tooling + the git hook that checks commit messages (everyone)
 make up               # creates .env and local JWT keys (.secrets/, gitignored), builds services, starts everything
-make verify           # health, database isolation and service checks; expect "0 failed"
+make verify           # health, database isolation, service and gateway checks; expect "0 failed"
+make e2e              # a customer's story through the gateway; expect "fail 0"
 make test             # all services, requires Docker, pnpm and Go 1.27.4
 ```
 
@@ -94,36 +95,49 @@ make test             # all services, requires Docker, pnpm and Go 1.27.4
 | Changed a DB init script but nothing happened | Init scripts only run on an empty volume. `make clean && make up` (deletes local data). |
 | A service is unhealthy / keeps restarting | `make logs s=user-service`. A config error lists every bad variable on the last line. Missing JWT keys: `make keys`. |
 | Integration tests hang at the start | Testcontainers needs Docker running. The first run downloads `postgres:18.7-alpine`. |
-| Port 3000 is in use (website) | Add `WEB_PORT=3100` to `.env`, run `make up` and open <http://localhost:3100>. |
+| Port 8000 is in use | Add `GATEWAY_PORT=8100` to `.env`, run `make up` and open <http://localhost:8100>. "Try it out" in Swagger UI expects port 8000. |
+| `localhost:3000` or `localhost:4001` does not answer | Since Phase 7 everything goes through <http://localhost:8000>. For direct access: `make debug-ports`. |
+| Login answers 429 | More than 20 logins in a minute from one address, or 5 for one email. Wait a minute. |
 | Login on the website returns to the login page | Use Chrome, Edge or Firefox and open `localhost`, not `127.0.0.1`. Safari does not store `Secure` cookies on `http://localhost`. |
 | `make: command not found` (Windows) | Use WSL 2, or install Make (`winget install GnuWin32.Make`). |
 | `ERR_PNPM_UNSUPPORTED_ENGINE` | Wrong Node/pnpm version. `nvm use` (reads `.nvmrc`) and `npm i -g pnpm@12.26.0`. |
 
-For checkout, declined payments and the local outage demo, see the [Order walkthrough](../../services/order-service/README.md).
+For checkout and declined payments, see the [Order walkthrough](../../services/order-service/README.md).
 
 For Payment Service examples, coverage, grpcurl and OpenAPI export, see the [Go walkthrough](../../services/payment-service/README.md).
 
 ## Payment simulation demo
 
-After `make up`, an admin can fail payments on purpose without restarting Payment Service. Get an admin token from User Service (`ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`; do not commit the token).
+After `make up`, an admin can fail payments on purpose without restarting Payment Service. The scripts need `curl` and Python 3.
 
 ```bash
-export ADMIN_TOKEN=<admin access token>
-# Current Compose stack has no Kong yet. Point the scripts at the service ports:
-export GATEWAY_URL=
-export PAYMENT_URL=http://127.0.0.1:4004
-export ORDER_URL=http://127.0.0.1:4003
-export USER_URL=http://127.0.0.1:4001
-export PRODUCT_URL=http://127.0.0.1:4002
+export ADMIN_TOKEN=$(./scripts/dev/admin-token.sh)   # valid for 15 minutes; do not commit it
 ./scripts/chaos/payment-flaky.sh      # 10 checkouts at failureRate 0.5; expect a mix of 201 and 503
 ./scripts/chaos/payment-down-mode.sh  # down mode opens Order's breaker, then normal restores checkout
 ```
 
-Both scripts restore `mode=normal` on exit (including Ctrl-C). They need `curl` and Python 3. Through the gateway, omit the per-service URLs and set `GATEWAY_URL=http://127.0.0.1:8000/api`. Modes, magic cards, metrics and curl examples: [Payment Service README](../../services/payment-service/README.md#simulation).
+Both scripts call the gateway and restore `mode=normal` on exit (including Ctrl-C). Modes, magic cards, metrics and curl examples: [Payment Service README](../../services/payment-service/README.md#simulation).
+
+## Chaos tests
 
 ```bash
-curl -fsS localhost:4004/metrics | grep -E '^(payments_total|payment_simulated_failures_total|payment_processing_seconds)'
+./scripts/chaos/payment-outage.sh        # stops Payment: retries, open breaker, recovery (about 60 s)
+./scripts/chaos/poison-notification.sh   # broken message: dead-letter queue + 1, the queue goes on
 ```
+
+What they prove, with real output: [communication report](../reports/communication-strategies.md).
+
+## Direct access to one service
+
+Only Kong is published. For `/docs`, `/metrics`, `/health` or gRPC of one service:
+
+```bash
+make debug-ports       # 4001 user, 4002 + 5002 product, 4003 order, 4004 + 5004 payment, 4005 notification, 3000 web
+curl -fsS localhost:4004/metrics | grep -E '^(payments_total|payment_simulated_failures_total|payment_processing_seconds)'
+make debug-ports-off
+```
+
+Port 3000 in use? Put `WEB_PORT=3100` in `.env` first. The other ports have a `*_PORT` value as well.
 
 ## Verified setups
 

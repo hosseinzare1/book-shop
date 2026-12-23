@@ -7,7 +7,7 @@ NestJS 12 + Mongoose 9 + MongoDB (`notification_db`), REST on `:4005`. Built fro
 |---|---|
 | Events consumed | [`asyncapi.yaml`](../../docs/api/asyncapi.yaml): `user.registered` and `order.*` from `notification.q` |
 | REST contract | [`notification.yaml`](../../docs/api/openapi/notification.yaml), generated from this code (`pnpm openapi:export`) |
-| Live API docs | <http://localhost:4005/docs> |
+| Live API docs | <http://localhost:4005/docs> (after `make debug-ports`) |
 | Data | [`mongodb.md`](../../docs/database/mongodb.md#notification_db) |
 | Decisions | [ADR-0017](../../docs/adr/0017-notification-delivery.md) (claiming, duplicates, resend) |
 
@@ -17,30 +17,32 @@ From the repository root:
 
 ```bash
 make up
-pnpm --filter @bookshop/order-service exec ts-node scripts/demo.ts
+make e2e
 docker compose logs notification-service | grep 'mock SMS'
 ```
 
 The emails are in [Mailpit](http://localhost:8025): welcome, order confirmed, cancelled, payment failed.
 
-**Email outage.** Orders still work, and the emails arrive after Mailpit returns:
+**Email outage.** Orders still work, and the emails arrive after Mailpit returns. (`make e2e` itself then fails, because it waits for the emails.)
 
 ```bash
 docker compose stop mailpit
-pnpm --filter @bookshop/order-service exec ts-node scripts/demo.ts
+make e2e
 docker compose logs notification-service | grep 'retry scheduled'
 docker compose start mailpit
 ```
 
 Start Mailpit again within two minutes. After 5 attempts, 30 s apart, a message moves to `notification.dlq` and its notification is `FAILED`.
 
+**A message nobody can read** goes straight to the dead-letter queue: [`scripts/chaos/poison-notification.sh`](../../scripts/chaos/poison-notification.sh).
+
 **Resend a failed notification** (admin only):
 
 ```bash
-TOKEN=$(curl -s localhost:4001/auth/login -H 'content-type: application/json' \
+TOKEN=$(curl -s localhost:8000/api/auth/login -H 'content-type: application/json' \
   -d '{"email":"admin@bookshop.local","password":"local-admin-pw-change-me"}' | jq -r .accessToken)
-curl -s 'localhost:4005/admin/notifications?status=FAILED' -H "Authorization: Bearer $TOKEN" | jq
-curl -s -X POST localhost:4005/admin/notifications/<id>/resend -H "Authorization: Bearer $TOKEN" | jq .status
+curl -s 'localhost:8000/api/admin/notifications?status=FAILED' -H "Authorization: Bearer $TOKEN" | jq
+curl -s -X POST localhost:8000/api/admin/notifications/<id>/resend -H "Authorization: Bearer $TOKEN" | jq .status
 ```
 
 ## How a message is handled
@@ -70,7 +72,7 @@ Good to know:
 | `SMTP_SECURE` | `false` | `true` = TLS from the start (port 465). With a user and `false`, STARTTLS is required |
 | `SMTP_USER` / `SMTP_PASSWORD` | empty | login of a real provider |
 | `EMAIL_FROM` | — (required; Compose: `no-reply@bookshop.local`) | sender address |
-| `SHOP_URL` | — (required; Compose: `http://localhost:<WEB_PORT>`) | base of the links in messages |
+| `SHOP_URL` | — (required; Compose: `http://localhost:<GATEWAY_PORT>`) | base of the links in messages |
 | `SMTP_TIMEOUT_MS`, `SEND_LEASE_MS`, `RETRY_DELAY_MS` | `5000`, `20000`, `30000` | keep them in this order: timeout < lease < retry delay |
 | `PORT`, `LOG_LEVEL`, `SWAGGER_ENABLED`, `JWT_ISSUER`, `JWT_AUDIENCE` | `4005`, `info`, `true`, … | as in every service |
 
