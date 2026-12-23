@@ -1,15 +1,15 @@
 # Deployment views
 
-The same container images run in three places. Manifests are plain Kustomize (`deploy/k8s/base` + overlays `minikube`, `ci`, `cloud`); only the overlays differ. Built in Phases 7 (compose) and 9 (Kubernetes).
+The same container images run in three places ([ADR-0019](../adr/0019-compose-online-kubernetes-on-minikube.md)). Kubernetes manifests are plain Kustomize (`deploy/k8s/base` + overlays `minikube`, `ci`). The online demo server runs Docker Compose with a small override. Built in Phases 7 (compose) and 9.
 
-| | Docker Compose (local) | Minikube | Cloud (free tier) |
+| | Docker Compose (local) | Minikube | Online demo server |
 |---|---|---|---|
-| Purpose | daily development, e2e tests, chaos demo | Kubernetes demo on a laptop | public demo link (primary target) |
-| Entry point | Kong on `localhost:8000` | Kong Ingress Controller, `minikube tunnel` | Kong Ingress Controller + cloud load balancer, TLS from Let's Encrypt (cert-manager) |
-| Databases | containers + named volumes | StatefulSets + PVCs | StatefulSets + PVCs (small nodes) |
-| Email | Mailpit | Mailpit | free-tier SMTP provider (chosen in Phase 9b) |
+| Purpose | daily development, e2e tests, chaos demo | Kubernetes demo on a laptop | public demo link |
+| Entry point | Kong on `localhost:8000` | Kong Ingress Controller, `minikube tunnel` | Caddy (HTTPS, Let's Encrypt) → Kong |
+| Databases | containers + named volumes | StatefulSets + PVCs | containers + named volumes, backups |
+| Email | Mailpit | Mailpit | free-tier SMTP provider |
 | Monitoring | `monitoring` profile: Prometheus, Grafana, Alertmanager → Mailpit | kube-prometheus-stack | Grafana Alloy agent → Grafana Cloud |
-| Scaling | one container each | HPA on product and order | HPA on product and order, PDBs |
+| Scaling | one container each | HPA on product and order, PDBs | one container each |
 
 ## Minikube
 
@@ -57,37 +57,29 @@ flowchart TB
 
 NetworkPolicies allow database ports only from the backend services, so the gateway and web pods cannot reach any database.
 
-## Cloud
+## Online demo server
 
-<!-- diagram: deployment-cloud -->
+<!-- diagram: deployment-server -->
 ```mermaid
 flowchart TB
     user["Customer / admin<br/>(browser)"]
     gh["GitHub Actions<br/>build → GHCR → deploy"]
     ghcr[("GHCR<br/>multi-arch images")]
-    gc["Grafana Cloud (free)<br/>metrics, dashboards, alerts"]
     smtp["SMTP provider (free tier)"]
 
-    subgraph cloud["Managed Kubernetes (free tier, provider chosen in Phase 9b)"]
-        lb["Cloud load balancer"]
-        subgraph kongns["namespace: kong"]
-            kic["Kong Ingress Controller<br/>TLS via cert-manager + Let's Encrypt"]
-        end
-        subgraph app["namespace: bookshop"]
-            svcs["web · user · product · order<br/>payment · notification<br/>(Deployments, HPA, PDB)"]
-            data[("postgres · mongo · redis · rabbitmq<br/>StatefulSets + PVCs")]
-        end
-        alloy["Grafana Alloy agent"]
+    subgraph server["One small server, Docker Compose"]
+        caddy["Caddy<br/>ports 80 / 443, Let's Encrypt"]
+        kong["Kong (DB-less)"]
+        svcs["web · user · product · order<br/>payment · notification"]
+        data[("postgres · mongo · redis · rabbitmq<br/>named volumes")]
     end
 
-    user -->|"HTTPS (public demo link)"| lb --> kic --> svcs
+    user -->|"HTTPS"| caddy --> kong --> svcs
     svcs --- data
     svcs -->|SMTP| smtp
-    alloy -.->|scrape| svcs
-    alloy -->|remote write| gc
     gh -->|push images| ghcr
-    gh -->|"kubectl apply -k overlays/cloud,<br/>smoke test, rollback on failure"| kic
-    ghcr -.->|pull| svcs
+    gh -->|"over SSH: pull, restart,<br/>smoke test, rollback"| server
+    ghcr -.->|pull| server
 ```
 
-Free-tier nodes may be ARM, which is why every image is built for `amd64` and `arm64`. The cloud overlay keeps the same manifests and only changes replicas, resources, hostnames, TLS and the SMTP/monitoring endpoints. The managed-database upgrade path (one instance per service) is described in [ADR-0004](../adr/0004-database-per-service.md).
+Only Caddy publishes ports to the internet. There is one copy of each service, so an update means a short downtime, and there is no failover or autoscaling. Those are shown on Minikube. The managed-database upgrade path (one instance per service) is described in [ADR-0004](../adr/0004-database-per-service.md).
