@@ -14,7 +14,7 @@ import { findRoute } from './server/bff/routes';
 /**
  * Runs before every page and BFF request:
  *   1. refreshes an expired access token (the user notices nothing);
- *   2. lets only admins open /admin/**.
+ *   2. lets only admins open /admin/** and only signed-in users open /checkout/**.
  * BFF routes check the role themselves (app/bff/api/[...path]/route.ts).
  */
 export async function proxy(request: NextRequest): Promise<Response> {
@@ -22,6 +22,8 @@ export async function proxy(request: NextRequest): Promise<Response> {
   const requestId = getRequestId(request.headers);
   const isBff = pathname.startsWith('/bff/');
   const isAdminPage = pathname === '/admin' || pathname.startsWith('/admin/');
+
+  const needsSession = isAdminPage || pathname === '/checkout' || pathname.startsWith('/checkout/');
 
   let session = await verifyAccessToken(request.cookies.get(ACCESS_COOKIE)?.value);
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
@@ -41,7 +43,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
       request.cookies.delete([ACCESS_COOKIE, REFRESH_COOKIE]);
     } else if (isBff && needsLogin(request.method, pathname)) {
       return problemResponse('service-unavailable', pathname, requestId);
-    } else if (isAdminPage) {
+    } else if (needsSession) {
       return NextResponse.rewrite(new URL('/unavailable', request.url), { status: 503 });
     }
   }
@@ -50,7 +52,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
   headers.set('x-request-id', requestId);
 
   let response: NextResponse;
-  if (isAdminPage && !session) {
+  if (needsSession && !session) {
     const login = new URL('/login', request.url);
     login.searchParams.set('next', pathname + search);
     response = NextResponse.redirect(login);

@@ -1,5 +1,6 @@
 import { orderApi, unwrap } from './client';
-import type { Order, OrderStatus, OrderSummary, Page } from './types';
+import type { components } from './generated/order';
+import type { CreateOrderInput, Order, OrderStatus, OrderSummary, Page } from './types';
 
 export type ListOrdersParams = { q?: string; status?: OrderStatus; page?: number; limit?: number };
 
@@ -19,6 +20,21 @@ export function adminListOrders({ page, limit, ...filters }: ListOrdersParams): 
 /** GET /orders/:orderId (with items, address, payment and status history) */
 export async function getOrder(orderId: string): Promise<Order> {
   return toOrder(await unwrap(orderApi.GET('/orders/{orderId}', { params: { path: { orderId } } })));
+}
+
+/** POST /orders. Sending the same key and input again returns the same order instead of a second one. */
+export async function createOrder(input: CreateOrderInput, idempotencyKey: string): Promise<Order> {
+  const params = { header: { 'Idempotency-Key': idempotencyKey } };
+  // The generated type requires `country`, but the API has a default (IR).
+  const body = input as components['schemas']['CreateOrderRequest'];
+  return toOrder(await unwrap(orderApi.POST('/orders', { params, body })));
+}
+
+/** POST /orders/:orderId/pay (only while the order is PAYMENT_FAILED) */
+export async function payOrder(orderId: string, payment: CreateOrderInput['payment']): Promise<Order> {
+  return toOrder(
+    await unwrap(orderApi.POST('/orders/{orderId}/pay', { params: { path: { orderId } }, body: { payment } })),
+  );
 }
 
 /** PATCH /admin/orders/:orderId/status */

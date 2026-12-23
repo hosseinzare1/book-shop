@@ -73,6 +73,18 @@ describe('/admin/** guard', () => {
   });
 });
 
+describe('/checkout guard', () => {
+  it('sends a signed-out visitor to login and lets a customer in', async () => {
+    const signedOut = await proxy(request('/checkout'));
+    expect(signedOut.headers.get('location')).toBe('http://localhost:3000/login?next=%2Fcheckout');
+    const customer = { bookshop_access: await signToken({ role: 'customer' }) };
+    for (const path of ['/checkout', '/checkout/confirmation/1']) {
+      expect((await proxy(request(path, customer))).headers.get('x-middleware-next')).toBe('1');
+    }
+    expect((await proxy(request('/books'))).headers.get('x-middleware-next')).toBe('1');
+  });
+});
+
 describe('silent refresh', () => {
   it('replaces an expired token in the browser and for the page behind the proxy', async () => {
     const fresh = await signToken();
