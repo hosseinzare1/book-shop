@@ -30,7 +30,7 @@ Imagine a real bookshop that grew too big for one person:
 | Inbox tray where notes are dropped for the clerk | **RabbitMQ** | Message queue |
 | Each desk's own locked drawer in two shared filing cabinets | **PostgreSQL / MongoDB** | Database per service (own database + own key, shared server) |
 | Security cameras & alarm | **Prometheus / Grafana / alerts** | Monitoring & alerting |
-| Building where all desks sit, with a manager who replaces sick staff | **Kubernetes** (on a laptop: Minikube; on the internet: a free cloud cluster) | Container orchestrator |
+| Building where all desks sit, with a manager who replaces sick staff | **Kubernetes** (on a laptop: Minikube; the public demo uses Docker Compose on one server) | Container orchestrator |
 | Standardized portable office cubicles | **Docker containers** | Containerization |
 | Factory line that checks new cubicles in a test building, then installs them in the real one | **GitHub Actions** | CI/CD |
 
@@ -54,7 +54,7 @@ This describes the planned system. Since Phase 8b you can run all of it on the w
 5. If payment fails, Order **undoes** the reservation (a **compensation** — this pattern is called a **saga**).
 6. If payment succeeds, Order saves "CONFIRMED" **and** a note "send confirmation email" in its database **in one step** (the **outbox** — so we never lose the note).
 7. A background worker posts that note to **RabbitMQ**. You already got your "Order confirmed" response — you don't wait for the email.
-8. **Notification** picks up the message, sends an email (on a laptop we catch it in **Mailpit**, a fake inbox; on the public cloud version a real email arrives) and an SMS (mocked). If sending fails it retries later; after several failures the message goes to a **dead-letter queue** for humans to look at.
+8. **Notification** picks up the message, sends an email (on a laptop we catch it in **Mailpit**, a fake inbox; on the public version a real email arrives) and an SMS (mocked). If sending fails it retries later; after several failures the message goes to a **dead-letter queue** for humans to look at.
 9. Meanwhile **Prometheus** records numbers (requests, errors, latency) from every service; **Grafana** draws them; alerts email us if something breaks.
 
 If you can retell this story in your own words, you understand 80% of the architecture.

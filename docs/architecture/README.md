@@ -5,7 +5,7 @@ Phase 1 design of BookShop (Part 1 of the assignment). Frozen at tag `v0.1.0-des
 | Document | Contents |
 |---|---|
 | [c4.md](c4.md) | C4 level 1 (system context) and level 2 (containers) |
-| [deployment.md](deployment.md) | Docker Compose, Minikube and cloud deployment views |
+| [deployment.md](deployment.md) | Docker Compose, Minikube and online server deployment views |
 | [sequences.md](sequences.md) | Register/login, browse/search, checkout success, payment declined, circuit breaker, notification retry/DLQ |
 | [services.md](services.md) | Per service: responsibilities, owned data, events, dependencies; gateway routes |
 | [../api/](../api/README.md) | REST (OpenAPI), gRPC (proto) and event (AsyncAPI) contracts, error catalogue |

@@ -40,7 +40,7 @@ Full design (Phase 1): [`docs/architecture/`](docs/architecture/README.md) — C
 | Data | PostgreSQL 18 (one server, one DB per service), MongoDB 9 (one server, one DB per service), Redis 8 |
 | Communication | REST + OpenAPI (external), gRPC (internal sync), RabbitMQ (async events) |
 | Gateway | Kong |
-| Deployment | Docker Compose, Kubernetes (Minikube + free-tier cloud), Kustomize |
+| Deployment | Docker Compose, Kubernetes (Minikube), Kustomize; online demo with Compose on one server |
 | CI/CD & ops | GitHub Actions, Prometheus, Grafana, k6 |
 
 Exact versions: [ADR-0002](docs/adr/0002-tech-stack.md).
