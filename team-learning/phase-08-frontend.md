@@ -1,6 +1,6 @@
 # Phase 8 — The shop window: a website in front of the services
 
-> This note covers **Phase 8a**: login, the admin panel frame and the Users page. Phases 8b (shop) and 8c (account pages) will add to it.
+> This note covers **Phase 8a**: login, the admin panel frame and the Users page. The shop is in [the Phase 8b note](phase-08b-storefront.md).
 
 ## What we built
 

@@ -12,6 +12,8 @@ export type Problem = {
   status: number;
   detail?: string;
   requestId?: string;
+  /** On checkout errors: the order that was saved although it failed. */
+  orderId?: string;
   errors?: { field: string; code: string; message: string }[];
 };
 

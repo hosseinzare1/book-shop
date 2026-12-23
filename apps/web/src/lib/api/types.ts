@@ -25,4 +25,9 @@ type OrderDto = Order_['schemas']['OrderDto'];
 export type Order = Omit<OrderDto, 'shippingAddress'> & {
   shippingAddress: Omit<OrderDto['shippingAddress'], 'country'> & { country: string };
 };
+export type CreateOrderInput = {
+  items: { bookId: string; quantity: number }[];
+  shippingAddress: Omit<Order_['schemas']['AddressInput'], 'country'>;
+  payment: Order_['schemas']['CardInput'];
+};
 export type PaymentStatus = NonNullable<OrderDto['payment']['status']>;

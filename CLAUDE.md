@@ -96,6 +96,7 @@ CloudEvents-style envelope `{ id, type, source, time, correlationId, data }`, do
 make up        # creates .env + JWT keys if missing, builds services, starts everything, waits for healthchecks, seeds the catalog
 make seed      # (re)load the book catalog into product_db; idempotent, never resets stock
 make e2e       # customer story + gateway rules through Kong (runs in a container)
+make e2e-web   # Playwright: browse, login, declined card, checkout through Kong (needs pnpm install)
 make verify    # health + per-service DB isolation + Redis auth + RabbitMQ/Mailpit/Swagger UI + service endpoints + Kong + web
 make debug-ports  # open the service ports on this computer; make debug-ports-off closes them
 ./scripts/chaos/payment-outage.sh; ./scripts/chaos/poison-notification.sh   # breaker and DLQ demos

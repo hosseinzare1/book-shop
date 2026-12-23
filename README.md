@@ -73,19 +73,21 @@ make e2e      # a test customer registers, orders, gets emails, cancels and gets
 make verify   # health, database isolation, gateway and website
 ```
 
+With Node.js and `pnpm install`, `make e2e-web` also buys a book in a real browser.
+
 `make e2e` must end with **fail 0** and `make verify` with **0 failed**.
 
 ### 4. Open it
 
 | What | Address | Login |
 |---|---|---|
-| [Website](apps/web/README.md) (admin panel; the storefront follows) | <http://localhost:8000> | admin: `admin@bookshop.local` / `local-admin-pw-change-me` |
+| [Website](apps/web/README.md) (shop and admin panel) | <http://localhost:8000> | admin: `admin@bookshop.local` / `local-admin-pw-change-me` |
 | All APIs, for example the book list | <http://localhost:8000/api/books> | orders and admin need a token from `POST /api/auth/login` |
 | Swagger UI: read and try the APIs | <http://localhost:8081> | paste an `accessToken` under **Authorize** |
 | Mailpit: every email the shop sends | <http://localhost:8025> | – |
 | RabbitMQ: the message queues | <http://localhost:15672> | `bookshop` / `local-rabbitmq-pw` |
 
-These accounts exist only on your computer. If you changed `.env`, use your own values. Customers can register in Swagger UI (*User Service → POST /auth/register*).
+These accounts exist only on your computer. If you changed `.env`, use your own values. Customers register on the website. At checkout, choose one of the test cards: no money moves.
 
 Use Chrome, Edge or Firefox for the website. Safari does not keep the login on `localhost`.
 

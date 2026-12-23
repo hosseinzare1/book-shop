@@ -23,6 +23,12 @@ export async function login(input: { email: string; password: string }): Promise
   return user;
 }
 
+/** Creates a customer account and logs in. */
+export async function register(input: { fullName: string; email: string; password: string }): Promise<User> {
+  const { user } = (await (await post('/bff/auth/register', input)).json()) as { user: User };
+  return user;
+}
+
 export async function logout(): Promise<void> {
   await post('/bff/auth/logout');
 }

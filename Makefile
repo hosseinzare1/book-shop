@@ -14,7 +14,7 @@ BUF        ?= $(shell command -v buf >/dev/null 2>&1 && echo buf || \
                 echo 'docker run --rm -u "$(shell id -u):$(shell id -g)" -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache -v "$(CURDIR):/work" -w /work bufbuild/buf:1.76.0')
 
 .PHONY: help env keys up down clean ps logs debug-ports debug-ports-off verify seed test lint lint-api proto proto-gen \
-        proto-breaking diagrams e2e k8s-up k8s-deploy load-test docs-pdf
+        proto-breaking diagrams e2e e2e-web k8s-up k8s-deploy load-test docs-pdf
 
 help: ## Show this help
 	@echo "BookShop make targets:"
@@ -58,6 +58,10 @@ seed: ## Load the book catalog (scripts/seed/*.json) into product_db; safe to re
 
 e2e: ## Run the end-to-end tests through the gateway (needs a running stack: make up)
 	$(COMPOSE) run --rm -T e2e
+
+e2e-web: ## Buy a book in a real browser through the gateway (needs make up and pnpm install)
+	pnpm --filter @bookshop/web exec playwright install chromium-headless-shell
+	E2E_BASE_URL="http://localhost:$$($(COMPOSE) port kong 8000 | cut -d: -f2)" pnpm --filter @bookshop/web test:e2e
 
 test: ## Run every service's unit + integration tests with coverage (needs Docker)
 	pnpm -r --if-present test:cov

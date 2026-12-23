@@ -11,7 +11,7 @@
 
 Your tracks start once the "initial version" is ready (Milestone M1; for Parisa, after Phase 8a). Until then: do the warm-up task (M0 / P0) and read these notes so the code makes sense when you get there. The workflow is in `docs/team-tasks/README.md` (in the repo); the rules Cursor follows are in `AGENTS.md`.
 
-After each phase, a new note `phase-XX-<name>.md` appears here explaining what was built, how to see it working, and what to check when reviewing that phase's PR. Read them in order.
+After each phase, a new note `phase-XX-<name>.md` appears here explaining what was built, how to see it working, and what to check when reviewing that phase's PR. Read them in order (Phase 8 has two notes: `phase-08-frontend.md` and `phase-08b-storefront.md`).
 
 ---
 
@@ -45,7 +45,7 @@ Imagine a real bookshop that grew too big for one person:
 
 ## 2. Follow one order through the system
 
-This describes the planned system. Today you can run steps 3–8 through the Order API and read the emails in Mailpit. The storefront, gateway and dashboards come later.
+This describes the planned system. Since Phase 8b you can run all of it on the website, except the dashboards (Phase 11).
 
 1. You click **"Buy"** in the browser. The request goes to **Kong**, which checks your token (your "membership card", a JWT).
 2. Kong forwards it to the **Order Service**.

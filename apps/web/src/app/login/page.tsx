@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { LoginForm } from '@/features/auth/login-form';
-import { safeNext } from '@/features/auth/safe-next';
+import { safeNext, withNext } from '@/features/auth/safe-next';
 import { fa } from '@/messages/fa';
 import { getSession } from '@/server/auth/session';
 
@@ -19,6 +20,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <h1 className="text-xl font-bold">{fa.login.title}</h1>
         <p className="text-muted-foreground mt-1 mb-6 text-sm">{fa.login.description}</p>
         <LoginForm next={target} />
+        <p className="text-muted-foreground mt-5 text-center text-sm">
+          {fa.login.noAccount}{' '}
+          <Link className="text-primary hover:underline" href={withNext('/register', target)}>
+            {fa.login.goToRegister}
+          </Link>
+        </p>
       </div>
     </main>
   );
