@@ -113,7 +113,9 @@ export function Checkout({ userName }: { userName: string }) {
             >
               <input type="radio" value={card.number} className="accent-primary size-4" {...form.register('cardNumber')} />
               {card.label}
-              <bdi className="text-muted-foreground ms-auto font-mono text-xs">{card.number.replace(/(.{4})(?=.)/g, '$1 ')}</bdi>
+              <span className="text-muted-foreground ms-auto font-mono text-xs">
+                <bdi>{card.number.replace(/(.{4})(?=.)/g, '$1 ')}</bdi>
+              </span>
             </label>
           ))}
         </fieldset>

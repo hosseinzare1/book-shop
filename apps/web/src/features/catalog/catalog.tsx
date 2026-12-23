@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { FilterSelect } from '@/components/shared/filter-select';
 import { Pagination } from '@/components/shared/pagination';
 import { EmptyState, ErrorState, LoadingState } from '@/components/shared/states';
@@ -64,15 +65,7 @@ export function Catalog() {
           options={sorts.map((value) => ({ value, label: t.sorts[value] }))}
           allLabel={t.sorts[defaultSort]}
         />
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="accent-primary size-4"
-            checked={inStock}
-            onChange={(event) => setParams({ inStock: event.target.checked ? 'true' : '' })}
-          />
-          {t.inStock}
-        </label>
+        <InStockFilter value={inStock} onChange={(value) => setParams({ inStock: value ? 'true' : '' })} />
       </div>
 
       {books.isPending && <LoadingState />}
@@ -92,5 +85,30 @@ export function Catalog() {
         </div>
       )}
     </>
+  );
+}
+
+/** Next.js updates the URL value a moment after a click. The box must not wait for it, or it flips back first. */
+function InStockFilter({ value, onChange }: { value: boolean; onChange: (value: boolean) => void }) {
+  const [checked, setChecked] = useState(value);
+  const [lastValue, setLastValue] = useState(value);
+  // The URL changed, e.g. with the back button.
+  if (value !== lastValue) {
+    setLastValue(value);
+    setChecked(value);
+  }
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        className="accent-primary size-4"
+        checked={checked}
+        onChange={(event) => {
+          setChecked(event.target.checked);
+          onChange(event.target.checked);
+        }}
+      />
+      {t.inStock}
+    </label>
   );
 }
