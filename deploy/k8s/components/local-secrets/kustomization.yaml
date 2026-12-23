@@ -1,0 +1,34 @@
+# Secrets for clusters on this computer and in CI. The files are generated with random values by
+# scripts/k8s/gen-secrets.sh and are gitignored.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+secretGenerator:
+  - name: postgres-secret
+    envs: [secrets/postgres.env]
+  - name: mongo-secret
+    envs: [secrets/mongo.env]
+  - name: redis-secret
+    envs: [secrets/redis.env]
+  - name: rabbitmq-secret
+    envs: [secrets/rabbitmq.env]
+  - name: user-service-secret
+    envs: [secrets/user-service.env]
+  - name: product-service-secret
+    envs: [secrets/product-service.env]
+  - name: order-service-secret
+    envs: [secrets/order-service.env]
+  - name: payment-service-secret
+    envs: [secrets/payment-service.env]
+  - name: notification-service-secret
+    envs: [secrets/notification-service.env]
+  - name: jwt-keys
+    files: [secrets/jwt/private.pem, secrets/jwt/public.pem]
+  - name: jwt-public
+    files: [secrets/jwt/public.pem]
+  # The KongConsumer refers to this one by name, so it gets no hash suffix.
+  - name: kong-jwt
+    literals: [key=bookshop-user-service, algorithm=RS256, secret=unused-for-rs256]
+    files: [rsa_public_key=secrets/jwt/public.pem]
+    options:
+      disableNameSuffixHash: true
+      labels: { konghq.com/credential: jwt }

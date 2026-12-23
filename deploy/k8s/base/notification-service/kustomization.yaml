@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - notification-service.yaml
+configMapGenerator:
+  - name: notification-service-config
+    literals:
+      - PORT=4005
+      - LOG_LEVEL=info
+      - SMTP_HOST=mailpit
+      - SMTP_PORT=1025
+      - SMTP_SECURE=false
+      - EMAIL_FROM=no-reply@bookshop.local
+      - SHOP_URL=http://localhost:8088
+      - JWT_PUBLIC_KEY_FILE=/run/secrets/jwt/public.pem

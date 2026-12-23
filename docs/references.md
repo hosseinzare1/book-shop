@@ -129,6 +129,19 @@ Frameworks and libraries added in later phases (Kubernetes tooling, Prometheus/G
 | PostgreSQL `pg_dump`, MongoDB `mongodump` | backup and restore | <https://www.postgresql.org/docs/18/app-pgdump.html>, <https://www.mongodb.com/docs/database-tools/mongodump/> |
 | sslip.io | a host name for a bare IP address | <https://sslip.io/> |
 
+## Kubernetes and CI/CD (Phases 9a and 10)
+
+| Tool | Use | Link |
+|---|---|---|
+| Minikube, kind | local and CI clusters | <https://minikube.sigs.k8s.io/docs/>, <https://kind.sigs.k8s.io/> |
+| Kustomize, HPA, PDB, NetworkPolicy | manifests and policies | <https://kubectl.docs.kubernetes.io/references/kustomize/>, <https://kubernetes.io/docs/concepts/services-networking/network-policies/> |
+| Calico | enforces NetworkPolicies on Minikube | <https://docs.tigera.io/calico/latest/> |
+| Kong Ingress Controller (Helm chart `kong/ingress` 0.25.0) | ingress and plugins | <https://docs.konghq.com/kubernetes-ingress-controller/>, <https://github.com/Kong/charts> |
+| GitHub Actions: `helm/kind-action`, `docker/bake-action`, `docker/login-action` | pipelines | <https://docs.github.com/actions>, <https://docs.docker.com/build/bake/> |
+| Trivy, `aquasecurity/trivy-action` (pinned to a commit after CVE-2026-33634) | image scanning | <https://trivy.dev/>, <https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23> |
+| `dataaxiom/ghcr-cleanup-action` | removes old images | <https://github.com/dataaxiom/ghcr-cleanup-action> |
+| k6 | load smoke test | <https://grafana.com/docs/k6/latest/> |
+
 ## Data sources
 
 - Open Library (book metadata and covers, Phase 3): <https://openlibrary.org/developers/api>. Fetched once with `scripts/seed/fetch-openlibrary.ts` (Search API, Works API, ISBN API; one request at a time with a pause, descriptive User-Agent), committed as `scripts/seed/books.json`, used under their terms. Open Library data is published as open data; cover images are served from <https://covers.openlibrary.org> and credited by the `openLibraryId` of each book. Prices and stock in the seed file are generated, not from Open Library.
@@ -165,4 +178,5 @@ The university allows AI-assisted development for this assignment. We disclose i
 | 6 | Notification Service code (RabbitMQ consumer, retry and dead-letter handling, Persian templates, SMTP and mock SMS, history API), unit and Testcontainers tests, Dockerfile, Compose and CI, ADR-0017 and docs; running the tests, the stack and the failure checks |
 | 8a | Web foundation (BFF login, token refresh, admin guard, shared components, Admin → Users page), Persian texts, tests, Dockerfile, Compose and CI, ADR-0016, Track P brief; running the tests, the stack and the browser checks |
 | 9b | Production Compose override, Caddy, deploy, backup and rehearsal scripts, server runbook; running the rehearsal, restore and end-to-end checks |
+| 9a, 10 | Kubernetes manifests and scripts, GitHub Actions workflows, runbooks; running them in CI |
 | 8b | Storefront (registration, catalog, book page, cart, checkout, confirmation), Persian texts, unit tests, Playwright test and CI steps, docs; running the tests, the stack and the browser checks |

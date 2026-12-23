@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - web.yaml
+configMapGenerator:
+  - name: web-config
+    literals:
+      - API_URL=http://kong-internal.kong.svc.cluster.local:8010/api
+      - JWT_PUBLIC_KEY_FILE=/run/secrets/jwt/public.pem

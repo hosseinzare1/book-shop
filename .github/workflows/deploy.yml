@@ -1,0 +1,181 @@
+# The main pipeline: build amd64 + arm64 images, push them to GHCR as sha-<commit>, and deploy
+# that tag to the online server over SSH (docs/runbooks/cicd.md).
+# "Run workflow" with a tag deploys an earlier build again (the rollback button).
+# The deploy job runs only when the repository variable DEPLOY_ENABLED is "true".
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - services/**
+      - apps/**
+      - proto/**
+      - deploy/compose/**
+      - deploy/server/**
+      - scripts/server/**
+      - scripts/seed/**
+      - docker-compose.yml
+      - pnpm-lock.yaml
+      - .github/workflows/deploy.yml
+      - "!**/*.md"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Deploy an existing tag again (sha-1234567). Empty: build this commit."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# One deploy at a time, never cancelled half way.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE_PREFIX: ghcr.io/${{ github.repository }}
+  IMAGES: >-
+    user-service user-service-migrate product-service order-service order-service-migrate
+    payment-service notification-service web
+
+jobs:
+  tag:
+    name: choose the tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      commit: ${{ steps.tag.outputs.commit }}
+    steps:
+      - id: tag
+        env:
+          GIVEN: ${{ inputs.tag }}
+        run: |
+          if [[ -z "$GIVEN" ]]; then
+            echo "tag=sha-${GITHUB_SHA:0:7}" >>"$GITHUB_OUTPUT"
+            echo "commit=$GITHUB_SHA" >>"$GITHUB_OUTPUT"
+          elif [[ "$GIVEN" =~ ^sha-[0-9a-f]{7}$ ]]; then
+            echo "tag=$GIVEN" >>"$GITHUB_OUTPUT"
+            echo "commit=${GIVEN#sha-}" >>"$GITHUB_OUTPUT"
+          else
+            echo "a tag looks like sha-1a2b3c4" >&2
+            exit 1
+          fi
+
+  build:
+    name: build ${{ matrix.arch }}
+    needs: tag
+    if: ${{ !inputs.tag }}
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm } # native, no slow emulation
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: docker/setup-buildx-action@v4.4.1
+      - uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        uses: docker/bake-action@v7.5.0
+        env:
+          TAG: ${{ needs.tag.outputs.tag }}
+          ARCH: ${{ matrix.arch }}
+        with:
+          source: .
+          files: deploy/server/docker-bake.hcl
+          push: true
+
+  manifest:
+    name: publish multi-arch tags
+    needs: [tag, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@v4.4.1
+      - uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - env:
+          TAG: ${{ needs.tag.outputs.tag }}
+        run: |
+          for name in $IMAGES; do
+            image="$IMAGE_PREFIX/$name"
+            docker buildx imagetools create -t "$image:$TAG" "$image:$TAG-amd64" "$image:$TAG-arm64"
+          done
+
+  deploy:
+    name: deploy to the server
+    needs: [tag, manifest]
+    # A redeploy skips the build jobs, so only their failure stops this one.
+    if: ${{ !failure() && !cancelled() && vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    permissions:
+      contents: read
+      packages: read
+    env:
+      TAG: ${{ needs.tag.outputs.tag }}
+      SSH_TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+      APP_DIR: /opt/bookshop
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0 # a redeploy names an older commit by its short id
+      - name: Check out the commit of this tag
+        env:
+          COMMIT: ${{ needs.tag.outputs.commit }}
+        run: git checkout --quiet "$COMMIT"
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KEY" >~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" >~/.ssh/known_hosts
+      - name: Copy this release to the server
+        run: |
+          git archive --format=tar.gz -o "$TAG.tar.gz" HEAD docker-compose.yml .env.example deploy/compose deploy/server scripts/server scripts/gen-jwt-keys.sh
+          ssh "$SSH_TARGET" "mkdir -p $APP_DIR/releases"
+          scp "$TAG.tar.gz" "$SSH_TARGET:$APP_DIR/releases/"
+      - name: Let the server pull from GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }} # expires when this job ends
+        run: ssh "$SSH_TARGET" "docker login ghcr.io -u ${{ github.actor }} --password-stdin" <<<"$TOKEN"
+      - name: Deploy (health checks, smoke test, rollback on failure)
+        run: |
+          ssh "$SSH_TARGET" "cd $APP_DIR && cat .current-tag 2>/dev/null || true" >previous-tag
+          ssh "$SSH_TARGET" "cd $APP_DIR && tar -xzf releases/$TAG.tar.gz scripts/server && ./scripts/server/deploy.sh $TAG"
+      - name: Smoke test from outside
+        id: smoke
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: ./scripts/server/smoke.sh "$SITE_URL"
+      - name: Roll back if the site does not answer from outside
+        if: failure() && steps.smoke.conclusion == 'failure'
+        run: |
+          previous=$(cat previous-tag)
+          [[ -n "$previous" && "$previous" != "$TAG" ]] || { echo "no earlier release to go back to"; exit 1; }
+          ssh "$SSH_TARGET" "cd $APP_DIR && ./scripts/server/deploy.sh $previous"
+      - name: Log out of GHCR on the server
+        if: always()
+        run: ssh "$SSH_TARGET" "docker logout ghcr.io" || true

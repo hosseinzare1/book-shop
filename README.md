@@ -91,6 +91,10 @@ These accounts exist only on your computer. If you changed `.env`, use your own 
 
 Use Chrome, Edge or Firefox for the website. Safari does not keep the login on `localhost`.
 
+Kubernetes: [runbook](docs/runbooks/kubernetes.md) (`make k8s-up`, `make k8s-deploy`). Pipelines: [CI/CD runbook](docs/runbooks/cicd.md).
+
+![pr](https://github.com/hosseinzare1/book-shop/actions/workflows/pr.yml/badge.svg) ![deploy](https://github.com/hosseinzare1/book-shop/actions/workflows/deploy.yml/badge.svg)
+
 The public demo setup (HTTPS, one server) is described in the [server runbook](docs/runbooks/server.md) and can be rehearsed with `make server-rehearsal`.
 
 ### 5. Stop it

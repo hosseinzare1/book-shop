@@ -1,0 +1,35 @@
+# The internal port for the web app's server side, and who may reach which port of the gateway.
+apiVersion: v1
+kind: Service
+metadata:
+  name: kong-internal
+  namespace: kong
+spec:
+  selector: { app.kubernetes.io/name: gateway, app.kubernetes.io/instance: kong }
+  ports:
+    - { name: internal, port: 8010, targetPort: 8010 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kong-gateway
+  namespace: kong
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: gateway, app.kubernetes.io/instance: kong }
+  policyTypes: [Ingress]
+  ingress:
+    # Customers.
+    - ports: [{ port: 8000 }, { port: 8443 }]
+    # Only the web app may use the port that trusts X-Forwarded-For.
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: bookshop } }
+          podSelector: { matchLabels: { app: web } }
+      ports: [{ port: 8010 }]
+    # The controller sends the configuration to the admin API.
+    - from:
+        - podSelector: { matchLabels: { app.kubernetes.io/name: controller } }
+      ports: [{ port: 8444 }]
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
+      ports: [{ port: 8100 }]

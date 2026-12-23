@@ -1,0 +1,40 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: product-seed
+  labels: { app: product-service, bookshop.dev/stage: seed }
+spec:
+  backoffLimit: 10
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels: { app: product-seed }
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: product-seed
+          image: bookshop/product-service:local
+          command: [node, dist/seed/seed.cli.js]
+          envFrom:
+            - secretRef: { name: product-service-secret }
+            - configMapRef: { name: product-service-config }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: jwt, mountPath: /run/secrets/jwt, readOnly: true }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        - name: jwt
+          secret: { secretName: jwt-public }

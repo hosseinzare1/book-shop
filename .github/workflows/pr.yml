@@ -1,0 +1,121 @@
+# The PR pipeline for the running system (the per-service and contract checks have their own
+# workflows). Two jobs:
+#   compose  the whole stack in Docker Compose, end-to-end tests, a purchase in a real browser,
+#            stack checks and chaos scripts
+#   kind     the Kubernetes manifests on a throwaway cluster: deploy, end-to-end tests through the
+#            Kong ingress, NetworkPolicy checks and a short load test
+# Expensive (builds every image), so only on PRs that can change the running system.
+name: pr
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - services/**
+      - apps/**
+      - deploy/**
+      - proto/**
+      - scripts/**
+      - tests/**
+      - docker-compose.yml
+      - .env.example
+      - Makefile
+      - pnpm-lock.yaml
+      - .github/workflows/pr.yml
+      - "!**/*.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose:
+    name: compose stack + e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+      # Building every image needs more space than a runner has free. These SDKs are not used here.
+      - name: Free disk space on the runner
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h /
+      - name: Start the stack
+        run: make up
+      - name: End-to-end tests
+        run: make e2e
+      - uses: pnpm/action-setup@v6.1.1 # version from "packageManager" in package.json
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install the browser test tools
+        env:
+          HUSKY: 0
+        run: pnpm install --frozen-lockfile --filter @bookshop/web
+      - name: Browser smoke test (Playwright)
+        run: make e2e-web
+      - name: Playwright trace after a failure
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: playwright-results
+          path: apps/web/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Verify
+        run: make verify
+      - name: Chaos tests
+        run: |
+          ./scripts/chaos/payment-outage.sh
+          ./scripts/chaos/poison-notification.sh
+      - name: Logs after a failure
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail=150
+
+  kind:
+    name: kind deploy + e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Free disk space on the runner
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Build the images
+        run: make k8s-build
+      - name: Create the cluster
+        uses: helm/kind-action@v1.15.2
+        with:
+          version: v0.33.0
+          cluster_name: bookshop
+      - name: Install the Kong Ingress Controller
+        run: KONG_PROXY_TYPE=NodePort ./scripts/k8s/install-kong.sh
+      - name: Deploy (overlays/ci) and wait for the rollouts
+        run: ./scripts/k8s/deploy.sh ci
+      - name: End-to-end tests through the ingress
+        run: make k8s-e2e
+      - name: NetworkPolicies
+        run: make k8s-netpol
+      - name: Load smoke test (k6)
+        run: |
+          kubectl -n kong port-forward service/kong-gateway-proxy 18000:8088 >/dev/null &
+          sleep 3
+          docker run --rm --network host -v "$PWD/tests/load:/load:ro" grafana/k6:2.4.0 \
+            run --quiet -e BASE_URL=http://127.0.0.1:18000 /load/smoke.js
+      - name: State and logs after a failure
+        if: failure()
+        run: |
+          kubectl get pods -A -o wide
+          kubectl -n bookshop get events --sort-by=.lastTimestamp | tail -40
+          for app in user-service product-service order-service payment-service notification-service web; do
+            echo "== $app"; kubectl -n bookshop logs "deploy/$app" --tail=40 || true
+          done
+          kubectl -n kong logs deploy/kong-controller --tail=60 || true

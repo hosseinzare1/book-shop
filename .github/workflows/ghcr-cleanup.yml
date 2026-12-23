@@ -1,0 +1,27 @@
+# Keeps the registry small: the five newest builds of every image (ROADMAP §7.3).
+name: ghcr-cleanup
+
+on:
+  schedule:
+    - cron: "17 3 * * 1" # Mondays
+  workflow_dispatch:
+
+permissions:
+  packages: write
+
+jobs:
+  cleanup:
+    name: delete old images
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Third party with delete rights: pinned to a commit (v1.3.0).
+      - uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b
+        with:
+          packages: >-
+            book-shop/user-service,book-shop/user-service-migrate,book-shop/product-service,
+            book-shop/order-service,book-shop/order-service-migrate,book-shop/payment-service,
+            book-shop/notification-service,book-shop/web
+          # One release has three tags per image: sha-x and its two architectures.
+          keep-n-tagged: 15
+          delete-untagged: true
