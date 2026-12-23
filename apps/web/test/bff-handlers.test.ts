@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET, PATCH } from '@/app/bff/api/[...path]/route';
 import { POST as login } from '@/app/bff/auth/login/route';
 import { POST as logout } from '@/app/bff/auth/logout/route';
+import { POST as register } from '@/app/bff/auth/register/route';
 import { GET as ready } from '@/app/health/ready/route';
 import { signToken } from './tokens';
 
@@ -103,6 +104,16 @@ describe('/bff/auth', () => {
     expect(await response.json()).toEqual({ user: { id: 'u1' } });
     expect(jar.get('bookshop_access')).toBe('AAA');
     expect(jar.get('bookshop_refresh')).toBe('RRR');
+  });
+
+  it('registers and logs in with one request', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ accessToken: 'AAA', refreshToken: 'RRR', tokenType: 'Bearer', expiresIn: 900, user: { id: 'u2' } }, { status: 201 }),
+    );
+    const response = await register(new Request('http://localhost:3000/bff/auth/register', { method: 'POST', body: '{}' }));
+    expect(fetchMock.mock.calls[0]![0]).toBe('http://localhost:8000/api/auth/register');
+    expect([response.status, await response.json()]).toEqual([201, { user: { id: 'u2' } }]);
+    expect(jar.get('bookshop_access')).toBe('AAA');
   });
 
   it('passes a login error on and sets no cookies', async () => {

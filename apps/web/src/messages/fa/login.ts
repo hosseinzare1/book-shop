@@ -4,4 +4,6 @@ export const login = {
   email: 'ایمیل',
   password: 'رمز عبور',
   submit: 'ورود',
+  noAccount: 'حساب ندارید؟',
+  goToRegister: 'ثبت‌نام کنید',
 };
