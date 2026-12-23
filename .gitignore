@@ -25,6 +25,8 @@ coverage/
 # Local JWT keys (scripts/gen-jwt-keys.sh)
 .secrets/
 
+# Generated Kubernetes secrets (scripts/k8s/gen-secrets.sh)
+deploy/k8s/**/secrets/
 # Local rehearsal and server files
 releases/
 backups/

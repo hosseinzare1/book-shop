@@ -1,0 +1,9 @@
+# The whole shop on Minikube: two copies of each service, autoscaling, a fake inbox.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bookshop
+resources:
+  - ../../base
+components:
+  - ../../components/local-secrets
+  - ../../components/mailpit

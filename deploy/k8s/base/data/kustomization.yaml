@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - postgres.yaml
+  - mongo.yaml
+  - redis.yaml
+  - rabbitmq.yaml
+# The same init scripts as Compose, so there is one source of truth. They are outside this
+# folder, so build with --load-restrictor LoadRestrictionsNone (scripts/k8s/deploy.sh does).
+configMapGenerator:
+  - name: postgres-init
+    files:
+      - ../../../compose/postgres/init/01-create-service-databases.sh
+  - name: mongo-init
+    files:
+      - ../../../compose/mongo/init/01-create-service-users.js
+  - name: rabbitmq-plugins
+    files:
+      - ../../../compose/rabbitmq/enabled_plugins

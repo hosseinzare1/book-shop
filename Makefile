@@ -14,7 +14,7 @@ BUF        ?= $(shell command -v buf >/dev/null 2>&1 && echo buf || \
                 echo 'docker run --rm -u "$(shell id -u):$(shell id -g)" -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache -v "$(CURDIR):/work" -w /work bufbuild/buf:1.76.0')
 
 .PHONY: help env keys up down clean ps logs debug-ports debug-ports-off verify seed test lint lint-api proto proto-gen \
-        proto-breaking diagrams e2e e2e-web k8s-up k8s-deploy load-test docs-pdf
+        proto-breaking diagrams e2e e2e-web k8s-up k8s-build k8s-deploy k8s-e2e k8s-netpol k8s-hpa k8s-down load-test docs-pdf
 
 help: ## Show this help
 	@echo "BookShop make targets:"
@@ -98,13 +98,30 @@ diagrams: ## Export the Mermaid diagrams in docs/ to SVG + PNG (needs Docker)
 	@./scripts/docs/render-diagrams.sh
 
 
+# -------------------------------------------------- Kubernetes (Phase 9a)
+# docs/runbooks/kubernetes.md. Stop the Compose stack first (make down).
+k8s-up: ## Start Minikube with Calico, metrics-server and the Kong Ingress Controller
+	./scripts/k8s/minikube-up.sh
+
+k8s-build: env ## Build the images that Kubernetes runs (the same ones as Compose)
+	$(COMPOSE) build user-service user-service-migrate product-service order-service order-service-migrate payment-service-migrate notification-service web
+
+k8s-deploy: k8s-build ## Deploy everything to Minikube and seed the catalog
+	./scripts/k8s/deploy.sh minikube
+
+k8s-e2e: ## Run the end-to-end tests through the Kong ingress of the cluster
+	./scripts/k8s/e2e.sh
+
+k8s-netpol: ## Prove that only the right pods reach the databases
+	./scripts/k8s/netpol-test.sh
+
+k8s-hpa: ## Load the catalog and watch the autoscaler
+	./scripts/k8s/hpa-demo.sh
+
+k8s-down: ## Stop Minikube (its data is kept; `minikube delete` removes it)
+	minikube stop
+
 # ------------------------------------------------------------- stubs (later)
-
-k8s-up: ## Start Minikube with the required addons (Phase 9a)
-	@echo "k8s-up: not implemented yet — see ROADMAP Phase 9a"
-
-k8s-deploy: ## Deploy to Minikube with Kustomize (Phase 9a)
-	@echo "k8s-deploy: not implemented yet — see ROADMAP Phase 9a"
 
 load-test: ## Run k6 load tests (Phase 12)
 	@echo "load-test: not implemented yet — see ROADMAP Phase 12"

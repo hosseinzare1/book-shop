@@ -1,0 +1,200 @@
+# Route table: docs/architecture/services.md#gateway-routes (same as deploy/compose/kong.yml).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: auth-login
+  annotations:
+    konghq.com/strip-path: "false"
+    konghq.com/plugins: cors,login-rate-limit
+    konghq.com/preserve-host: "false"
+spec:
+  ingressClassName: kong
+  rules:
+    - http:
+        paths:
+          - path: /api/auth/login
+            pathType: Prefix
+            backend: { service: { name: user-service, port: { number: 4001 } } }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: auth-public
+  annotations:
+    konghq.com/strip-path: "false"
+    konghq.com/plugins: cors
+    konghq.com/preserve-host: "false"
+spec:
+  ingressClassName: kong
+  rules:
+    - http:
+        paths:
+          - path: /api/auth/register
+            pathType: Prefix
+            backend: { service: { name: user-service, port: { number: 4001 } } }
+          - path: /api/auth/refresh
+            pathType: Prefix
+            backend: { service: { name: user-service, port: { number: 4001 } } }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: users
+  annotations:
+    konghq.com/strip-path: "false"
+    konghq.com/plugins: cors,jwt
+    konghq.com/preserve-host: "false"
+spec:
+  ingressClassName: kong
+  rules:
+    - http:
+        paths:
+          - path: /api/auth
+            pathType: Prefix
+            backend: { service: { name: user-service, port: { number: 4001 } } }
+          - path: /api/users
+            pathType: Prefix
+            backend: { service: { name: user-service, port: { number: 4001 } } }
+          - path: /api/admin/users
+            pathType: Prefix
+            backend: { service: { name: user-service, port: { number: 4001 } } }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: catalog-read
+  annotations:
+    konghq.com/strip-path: "false"
+    konghq.com/plugins: cors
+    konghq.com/methods: "GET,HEAD,OPTIONS"
+    konghq.com/preserve-host: "false"
+spec:
+  ingressClassName: kong
+  rules:
+    - http:
+        paths:
+          - path: /api/books
+            pathType: Prefix
+            backend: { service: { name: product-service, port: { number: 4002 } } }
+          - path: /api/categories
+            pathType: Prefix
+            backend: { service: { name: product-service, port: { number: 4002 } } }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: catalog-write
+  annotations:
+    konghq.com/strip-path: "false"
+    konghq.com/plugins: cors,jwt
+    konghq.com/preserve-host: "false"
+spec:
+  ingressClassName: kong
+  rules:
+    - http:
+        paths:
+          - path: /api/books
+            pathType: Prefix
+            backend: { service: { name: product-service, port: { number: 4002 } } }
+          - path: /api/categories
+            pathType: Prefix
+            backend: { service: { name: product-service, port: { number: 4002 } } }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: orders
+  annotations:
+    konghq.com/strip-path: "false"
+    konghq.com/plugins: cors,jwt
+    konghq.com/preserve-host: "false"
+spec:
+  ingressClassName: kong
+  rules:
+    - http:
+        paths:
+          - path: /api/orders
+            pathType: Prefix
+            backend: { service: { name: order-service, port: { number: 4003 } } }
+          - path: /api/admin/orders
+            pathType: Prefix
+            backend: { service: { name: order-service, port: { number: 4003 } } }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: payments
+  annotations:
+    konghq.com/strip-path: "false"
+    konghq.com/plugins: cors,jwt
+    konghq.com/preserve-host: "false"
+spec:
+  ingressClassName: kong
+  rules:
+    - http:
+        paths:
+          - path: /api/payments
+            pathType: Prefix
+            backend: { service: { name: payment-service, port: { number: 4004 } } }
+          - path: /api/admin/simulation
+            pathType: Prefix
+            backend: { service: { name: payment-service, port: { number: 4004 } } }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: notifications
+  annotations:
+    konghq.com/strip-path: "false"
+    konghq.com/plugins: cors,jwt
+    konghq.com/preserve-host: "false"
+spec:
+  ingressClassName: kong
+  rules:
+    - http:
+        paths:
+          - path: /api/notifications
+            pathType: Prefix
+            backend: { service: { name: notification-service, port: { number: 4005 } } }
+          - path: /api/admin/notifications
+            pathType: Prefix
+            backend: { service: { name: notification-service, port: { number: 4005 } } }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+  annotations:
+    konghq.com/strip-path: "false"
+spec:
+  ingressClassName: kong
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: web, port: { number: 3000 } } }
+---
+# Not for the outside: unknown API paths, health checks and metrics end here, not at the web app.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: not-routed
+  annotations:
+    konghq.com/strip-path: "false"
+    konghq.com/plugins: not-routed
+    konghq.com/preserve-host: "false"
+spec:
+  ingressClassName: kong
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: { service: { name: web, port: { number: 3000 } } }
+          - path: /health
+            pathType: Prefix
+            backend: { service: { name: web, port: { number: 3000 } } }
+          - path: /metrics
+            pathType: Prefix
+            backend: { service: { name: web, port: { number: 3000 } } }

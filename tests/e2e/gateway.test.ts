@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import { GATEWAY, assertProblem, call, expectStatus, login, newCustomer } from './shop.ts';
 
 const LOGIN_LIMIT = 20; // per minute and customer address, in kong.yml
+// User Service allows 5 per minute, address and email, and each copy counts on its own.
+const EMAIL_LIMIT_TRIES = 5 * Number(process.env.USER_SERVICE_COPIES ?? 1) + 1;
 const INTERNAL = process.env.INTERNAL_GATEWAY_URL; // only reachable inside the Docker network
 
 test('protected routes need a valid token', async () => {
@@ -96,14 +98,14 @@ test('behind the website, the login limit counts per customer', { skip: !INTERNA
 test('User Service sees the real address too: its limit per email cannot be avoided', async () => {
   const email = `${randomUUID()}@example.com`;
   let reply;
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < EMAIL_LIMIT_TRIES && reply?.status !== 429; i++) {
     reply = await call('/api/auth/login', {
       method: 'POST',
       headers: { 'x-forwarded-for': `192.0.2.${i}` },
       body: { email, password: 'wrong-password' },
     });
   }
-  assertProblem(reply!, 429, 'rate-limited'); // 5 tries per minute, address and email
+  assertProblem(reply!, 429, 'rate-limited');
 });
 
 // Last, because it uses up this minute's logins for the test runner itself.

@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  labels: { app: notification-service, bookshop.dev/stage: app }
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels: { app: notification-service }
+  template:
+    metadata:
+      labels: { app: notification-service, tier: app }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: notification-service
+          image: bookshop/notification-service:local
+          ports:
+            - { name: http, containerPort: 4005 }
+          envFrom:
+            - configMapRef: { name: notification-service-config }
+            - secretRef: { name: notification-service-secret }
+          resources:
+            requests: { cpu: 50m, memory: 160Mi }
+            limits: { cpu: 500m, memory: 384Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          startupProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 3
+            failureThreshold: 40
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          # Let the gateway forget this pod before it stops accepting requests.
+          lifecycle:
+            preStop:
+              sleep: { seconds: 5 }
+          volumeMounts:
+            - { name: jwt, mountPath: /run/secrets/jwt, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: jwt
+          secret:
+            secretName: jwt-public
+            items: [{ key: public.pem, path: public.pem }]
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+  labels: { app: notification-service }
+  annotations:
+    konghq.com/connect-timeout: "2000"
+    konghq.com/read-timeout: "30000"
+    konghq.com/write-timeout: "30000"
+spec:
+  selector: { app: notification-service }
+  ports:
+    - { name: http, port: 4005, targetPort: http }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: notification-service
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: notification-service }

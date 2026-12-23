@@ -1,0 +1,21 @@
+# Helm values for the chart kong/ingress (Kong Ingress Controller + Kong Gateway, DB-less).
+gateway:
+  image: { repository: kong, tag: "3.9.5" }
+  env:
+    # 8000 public (behind the Service), 8010 only for the web app (ADR-0018, network-policy.yaml).
+    proxy_listen: "0.0.0.0:8000, 0.0.0.0:8443 http2 ssl, 0.0.0.0:8010"
+    nginx_worker_processes: "1"
+    headers: "off"
+    untrusted_lua_sandbox_requires: cjson.safe
+  proxy:
+    type: LoadBalancer
+    # `minikube tunnel` makes this http://localhost:8088 without sudo.
+    http: { servicePort: 8088 }
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 512Mi }
+controller:
+  ingressController:
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 384Mi }

@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - order-service.yaml
+configMapGenerator:
+  - name: order-service-config
+    literals:
+      - PORT=4003
+      - LOG_LEVEL=info
+      - PRODUCT_GRPC_URL=product-service:5002
+      - PAYMENT_GRPC_URL=payment-service:5004
+      - JWT_PUBLIC_KEY_FILE=/run/secrets/jwt/public.pem
