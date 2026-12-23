@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verifies the Phase 0 infrastructure (run after `make up`):
+# Verifies the local stack (run after `make up`). Works for any Compose project name and ports:
 #   1. every container is healthy
 #   2. each PostgreSQL service role can use ONLY its own database
 #   3. each MongoDB service user can use ONLY its own database
@@ -9,13 +9,15 @@
 #   6. application services answer their health and metrics endpoints (Phase 2 on),
 #      product-service serves the seeded catalog over REST and gRPC (Phase 3)
 #      notification-service consumes its queue and the retry and dead-letter queues exist (Phase 6)
-#   7. the web app is Persian and RTL, reaches the services and guards /admin (Phase 8a)
+#      These checks run inside the Docker network, because the service ports are not published.
+#   7. Kong routes the APIs, checks tokens and hides internal paths (Phase 7); the web app
+#      behind it is Persian and RTL, reaches the services and guards /admin (Phase 8a)
 #
 # Usage: ./scripts/dev/verify-infra.sh   (or: make verify)
 # Exit code 0 = all checks passed. Works with macOS' default bash 3.2.
 set -uo pipefail
 
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 if [[ ! -f .env ]]; then
   echo "No .env file — run 'make env' (or cp .env.example .env) first." >&2
   exit 1
@@ -63,7 +65,7 @@ mongo_as() { # mongo_as <user> <password> <authDb> <js>
 }
 
 echo "1) Container health"
-for svc in postgres mongo redis rabbitmq mailpit swagger-ui user-service product-service order-service payment-service notification-service web; do
+for svc in postgres mongo redis rabbitmq mailpit swagger-ui user-service product-service order-service payment-service notification-service web kong; do
   cid=$(docker compose ps -q "$svc" 2>/dev/null)
   status=$( [[ -n "$cid" ]] && docker inspect -f '{{.State.Health.Status}}' "$cid" 2>/dev/null || echo "not running")
   if [[ "$status" == "healthy" ]]; then ok "$svc is healthy"; else bad "$svc is $status"; fi
@@ -133,74 +135,85 @@ for spec in user product order payment notification; do
     sh -c "curl -fsS http://127.0.0.1:${SWAGGER_UI_PORT}/specs/$spec.yaml | grep -q '^openapi: 3.1'"
 done
 
-echo "6) Application services"
-USER_SERVICE_PORT="${USER_SERVICE_PORT:-4001}"
-expect_ok "user-service /health/ready reports postgres and rabbitmq up (:${USER_SERVICE_PORT})" \
-  sh -c "curl -fsS http://127.0.0.1:${USER_SERVICE_PORT}/health/ready | grep -q '\"postgres\":\"up\",\"rabbitmq\":\"up\"'"
-expect_ok "user-service /metrics exposes HTTP metrics" \
-  sh -c "curl -fsS http://127.0.0.1:${USER_SERVICE_PORT}/metrics | grep -q '^http_request_duration_seconds_bucket'"
-expect_ok "user-service rejects /users/me without a token (401 problem+json)" \
-  sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' http://127.0.0.1:${USER_SERVICE_PORT}/users/me | grep -q '^401 application/problem+json'"
+echo "6) Application services (inside the Docker network)"
+# in_net <url> [method] -> first line "<status> <content type>", then the body
+in_net() {
+  dc web node -e 'fetch(process.argv[1], { method: process.argv[2] ?? "GET" })
+    .then(async (r) => console.log(`${r.status} ${r.headers.get("content-type")}\n${await r.text()}`))' "$@"
+}
+# answers <regex> <url> [method] -> the answer contains the regex
+answers() {
+  local pattern="$1" out; shift
+  out=$(in_net "$@") || return 1
+  grep -qE "$pattern" <<<"$out" || { head -c 300 <<<"$out"; return 1; }
+}
+NEEDS_TOKEN='^401 application/problem\+json'
 
-PRODUCT_SERVICE_PORT="${PRODUCT_SERVICE_PORT:-4002}"
-P="http://127.0.0.1:${PRODUCT_SERVICE_PORT}"
-expect_ok "product-service /health/ready reports mongo and redis up (:${PRODUCT_SERVICE_PORT})" \
-  sh -c "curl -fsS $P/health/ready | grep -q '\"mongo\":\"up\",\"redis\":\"up\"'"
-expect_ok "product-service /metrics exposes HTTP and cache metrics" \
-  sh -c "curl -fsS $P/metrics | grep -q '^http_request_duration_seconds_bucket' && curl -fsS $P/metrics | grep -q '^circuit_breaker_state'"
-expect_ok "product-service has the seeded catalog (>= 200 books, 10 categories; run make seed)" \
-  sh -c "curl -fsS '$P/books?limit=1' | grep -qE '\"total\":([2-9][0-9]{2}|[0-9]{4,})' && [ \$(curl -fsS $P/categories | grep -o '\"slug\"' | wc -l) -eq 10 ]"
-expect_ok "product-service full-text search finds books (q=harry)" \
-  sh -c "curl -fsS '$P/books?q=harry&limit=1' | grep -q '\"title\"'"
-expect_ok "product-service rejects POST /books without a token (401 problem+json)" \
-  sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' -X POST $P/books | grep -q '^401 application/problem+json'"
-book_id=$(curl -fsS "$P/books?limit=1" 2>/dev/null | grep -oE '"id":"[0-9a-f-]{36}"' | head -1 | cut -d'"' -f4)
-expect_ok "product-service gRPC GetBooks answers on the compose network (:5002)" \
-  sh -c "docker run --rm --network bookshop_default -v '$PWD/proto:/proto:ro' fullstorydev/grpcurl:v1.9.3 \
+U=http://user-service:4001
+expect_ok "user-service /health/ready reports postgres and rabbitmq up" answers '"postgres":"up","rabbitmq":"up"' $U/health/ready
+expect_ok "user-service /metrics exposes HTTP metrics" answers '^http_request_duration_seconds_bucket' $U/metrics
+expect_ok "user-service rejects /users/me without a token (401 problem+json)" answers "$NEEDS_TOKEN" $U/users/me
+
+P=http://product-service:4002
+expect_ok "product-service /health/ready reports mongo and redis up" answers '"mongo":"up","redis":"up"' $P/health/ready
+expect_ok "product-service /metrics exposes HTTP metrics" answers '^http_request_duration_seconds_bucket' $P/metrics
+expect_ok "product-service /metrics exposes the cache breaker" answers '^circuit_breaker_state' $P/metrics
+expect_ok "product-service has the seeded catalog (>= 200 books; run make seed)" answers '"total":([2-9][0-9]{2}|[0-9]{4,})' "$P/books?limit=1"
+ten_categories() { [[ $(in_net $P/categories | grep -o '"slug"' | wc -l) -eq 10 ]]; }
+expect_ok "product-service has 10 categories" ten_categories
+expect_ok "product-service full-text search finds books (q=harry)" answers '"title"' "$P/books?q=harry&limit=1"
+expect_ok "product-service rejects POST /books without a token (401 problem+json)" answers "$NEEDS_TOKEN" $P/books POST
+book_id=$(in_net "$P/books?limit=1" 2>/dev/null | grep -oE '"id":"[0-9a-f-]{36}"' | head -1 | cut -d'"' -f4)
+network=$(docker inspect -f '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{end}}' "$(docker compose ps -q product-service)")
+expect_ok "product-service gRPC GetBooks answers (:5002)" \
+  sh -c "docker run --rm --network '$network' -v '$PWD/proto:/proto:ro' fullstorydev/grpcurl:v1.9.3 \
     -plaintext -import-path /proto -proto product/v1/product.proto -d '{\"book_ids\":[\"$book_id\"]}' \
     product-service:5002 product.v1.ProductService/GetBooks | grep -q '\"amountMinor\"'"
 
-ORDER_SERVICE_PORT="${ORDER_SERVICE_PORT:-4003}"
-expect_ok "order-service /health/ready reports postgres and rabbitmq up (:${ORDER_SERVICE_PORT})" \
-  sh -c "curl -fsS http://127.0.0.1:${ORDER_SERVICE_PORT}/health/ready | grep -q '\"postgres\":\"up\",\"rabbitmq\":\"up\"'"
-expect_ok "order-service /metrics exposes breaker metrics" \
-  sh -c "curl -fsS http://127.0.0.1:${ORDER_SERVICE_PORT}/metrics | grep -q '^circuit_breaker_state'"
-expect_ok "order-service rejects /orders without a token (401 problem+json)" \
-  sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' http://127.0.0.1:${ORDER_SERVICE_PORT}/orders | grep -q '^401 application/problem+json'"
+O=http://order-service:4003
+expect_ok "order-service /health/ready reports postgres and rabbitmq up" answers '"postgres":"up","rabbitmq":"up"' $O/health/ready
+expect_ok "order-service /metrics exposes breaker metrics" answers '^circuit_breaker_state' $O/metrics
+expect_ok "order-service rejects /orders without a token (401 problem+json)" answers "$NEEDS_TOKEN" $O/orders
 
-PAY="http://127.0.0.1:${PAYMENT_SERVICE_PORT:-4004}"
+PAY=http://payment-service:4004
 expect_denied "permission denied" "payment ledger rejects updates" \
   pg_as "$PAYMENT_DB_USER" "$PAYMENT_DB_PASSWORD" "$PAYMENT_DB_NAME" "UPDATE payment_events SET type = type WHERE false"
 expect_denied "permission denied" "payment ledger rejects deletes" \
   pg_as "$PAYMENT_DB_USER" "$PAYMENT_DB_PASSWORD" "$PAYMENT_DB_NAME" "DELETE FROM payment_events WHERE false"
-expect_ok "payment-service PostgreSQL ready" \
-  sh -c "curl -fsS $PAY/health/ready | grep -q '\"postgres\":\"up\"'"
-expect_ok "payment-service requires a token" \
-  sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' $PAY/payments/0193f8c1-2222-7bbb-8ccc-ddddeeee0002 | grep -q '^401 application/problem+json'"
-expect_ok "payment-service HTTP metrics" \
-  sh -c "curl -fsS $PAY/metrics | grep -q '^http_request_duration_seconds_bucket'"
+expect_ok "payment-service PostgreSQL ready" answers '"postgres":"up"' $PAY/health/ready
+expect_ok "payment-service requires a token" answers "$NEEDS_TOKEN" $PAY/payments/0193f8c1-2222-7bbb-8ccc-ddddeeee0002
+expect_ok "payment-service HTTP metrics" answers '^http_request_duration_seconds_bucket' $PAY/metrics
 
-N="http://127.0.0.1:${NOTIFICATION_SERVICE_PORT:-4005}"
-expect_ok "notification-service /health/ready reports mongo and rabbitmq up (:${NOTIFICATION_SERVICE_PORT:-4005})" \
-  sh -c "curl -fsS $N/health/ready | grep -q '\"mongo\":\"up\",\"rabbitmq\":\"up\"'"
-expect_ok "notification-service /metrics exposes breaker metrics" \
-  sh -c "curl -fsS $N/metrics | grep -q '^circuit_breaker_state'"
-expect_ok "notification-service rejects /admin/notifications without a token (401 problem+json)" \
-  sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' $N/admin/notifications | grep -q '^401 application/problem+json'"
+N=http://notification-service:4005
+expect_ok "notification-service /health/ready reports mongo and rabbitmq up" answers '"mongo":"up","rabbitmq":"up"' $N/health/ready
+expect_ok "notification-service /metrics exposes breaker metrics" answers '^circuit_breaker_state' $N/metrics
+expect_ok "notification-service rejects /admin/notifications without a token (401 problem+json)" answers "$NEEDS_TOKEN" $N/admin/notifications
 # "name consumers" per queue, read inside the broker container.
 expect_ok "RabbitMQ: notification.q has a consumer; the retry and dead-letter queues exist" \
   sh -c 'q=$(docker compose exec -T rabbitmq rabbitmqctl -q list_queues --no-table-headers name consumers | tr "\t" " "); echo "$q" | grep -qE "^notification\.q [1-9]" && echo "$q" | grep -q "^notification\.retry " && echo "$q" | grep -q "^notification\.dlq "'
 
-echo "7) Web app"
-WEB="http://127.0.0.1:${WEB_PORT:-3000}"
-expect_ok "web serves a Persian, right-to-left login page (:${WEB_PORT:-3000})" \
-  sh -c "curl -fsS $WEB/login | grep -q '<html lang=\"fa\" dir=\"rtl\"'"
-expect_ok "web BFF reaches product-service (/bff/api/books)" \
-  sh -c "curl -fsS '$WEB/bff/api/books?limit=1' | grep -q '\"title\"'"
+echo "7) Gateway and web app (from this computer)"
+# The port that is really published, also when .env changed after `make up`.
+address=$(docker compose port kong 8000)
+G="http://$address"
+status_is() { # status_is <"status content-type" regex> <curl arguments...>
+  local pattern="$1" out; shift
+  out=$(curl -sS -o /dev/null -w '%{http_code} %{content_type}' "$@") || return 1
+  grep -qE "$pattern" <<<"$out" || { echo "$out"; return 1; }
+}
+expect_ok "Kong routes /api/books to product-service ($address)" sh -c "curl -fsS '$G/api/books?limit=1' | grep -q '\"title\"'"
+expect_ok "Kong rejects /api/orders without a token (401 problem+json)" status_is "$NEEDS_TOKEN" "$G/api/orders"
+for path in /metrics /health/ready /api/health/ready; do
+  expect_ok "Kong does not route $path (404 problem+json)" status_is '^404 application/problem\+json' "$G$path"
+done
+expect_ok "Kong /metrics answers inside the network only (:8100)" answers '^kong_' http://kong:8100/metrics
+services_hidden() { [[ -z "$(docker compose ps --format '{{.Ports}}' user-service product-service order-service payment-service notification-service web | grep '127.0.0.1')" ]]; }
+expect_ok "the services and the web app publish no ports" services_hidden
+expect_ok "web serves a Persian, right-to-left login page" sh -c "curl -fsS $G/login | grep -q '<html lang=\"fa\" dir=\"rtl\"'"
+expect_ok "web BFF reaches product-service through Kong (/bff/api/books)" sh -c "curl -fsS '$G/bff/api/books?limit=1' | grep -q '\"title\"'"
 expect_ok "web sends a signed-out visitor from /admin/users to /login" \
-  sh -c "curl -sS -o /dev/null -D - $WEB/admin/users | tr -d '\r' | grep -qiE '^location: (http://[^/]+)?/login\?next='"
-expect_ok "web BFF rejects /bff/api/admin/users without a session (401 problem+json)" \
-  sh -c "curl -sS -o /dev/null -w '%{http_code} %{content_type}' $WEB/bff/api/admin/users | grep -q '^401 application/problem+json'"
+  sh -c "curl -sS -o /dev/null -D - $G/admin/users | tr -d '\r' | grep -qiE '^location: ($G)?/login\?next='"
+expect_ok "web BFF rejects /bff/api/admin/users without a session (401 problem+json)" status_is "$NEEDS_TOKEN" "$G/bff/api/admin/users"
 
 echo
 echo "Result: $pass passed, $fail failed"

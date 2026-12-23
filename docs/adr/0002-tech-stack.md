@@ -67,6 +67,8 @@ Platform choices (gRPC + Buf, RabbitMQ, Kong, cockatiel, Prisma/Mongoose, pgx/sq
 | Redis | `redis:8.12.1-alpine` | Password required, AOF persistence. |
 | RabbitMQ | `rabbitmq:4.4.1-management-alpine` | Plugins: `rabbitmq_management`, `rabbitmq_prometheus`. |
 | Mailpit | `axllent/mailpit:v1.34.1` | Local fake SMTP inbox. |
+| Kong | `kong:3.9.5` | API gateway, DB-less (Phase 7). The last open-source line with ready-made images; newer versions are `kong/kong-gateway` (Enterprise). |
+| socat | `alpine/socat:1.8.1.3` | Opens the service ports on request (`make debug-ports`). |
 
 ### Contract and docs tooling (added in Phase 1)
 

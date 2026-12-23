@@ -15,7 +15,7 @@ Lint everything: `make lint-api` (Redocly + AsyncAPI) and `make proto` (buf).
 
 ## Base URLs
 
-| Through the gateway (Phase 7 on) | Direct, local development |
+| Through the gateway | Direct, local development, after `make debug-ports` |
 |---|---|
 | `http://localhost:8000/api/...` | `http://localhost:4001` (user) · `4002` (product) · `4003` (order) · `4004` (payment) · `4005` (notification) |
 
@@ -86,6 +86,7 @@ Every non-2xx response has `Content-Type: application/problem+json`:
 | `forbidden` | 403 | all | valid token, wrong role |
 | `not-found` | 404 | all | resource does not exist, or belongs to someone else |
 | `rate-limited` | 429 | user (login), gateway | too many requests; see `Retry-After` |
+| `service-unavailable` | 503 | gateway, web | the service did not answer; try again later |
 | `internal-error` | 500 | all | unexpected error (details only in logs, find them by `requestId`) |
 | `email-taken` | 409 | user | an account with this email exists |
 | `invalid-credentials` | 401 | user | wrong email or password |

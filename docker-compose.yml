@@ -1,13 +1,19 @@
 # BookShop — local stack.
-# Phase 0: infrastructure. Phase 1: Swagger UI for the API design specs.
-# Phases 2–6: user-, product-, payment-, order- and notification-service. Phase 8a: web app.
-# Kong follows in Phase 7.
+# Infrastructure, Swagger UI, five services, the web app and the Kong gateway.
 #
 #   make up        # = docker compose up -d (creates .env from .env.example first)
 #   make ps        # health of every container
 #   make down      # stop (keeps data);  make clean  # stop + delete volumes
 #
-# Every port is bound to 127.0.0.1 so nothing is exposed to your network.
+# Open the shop and its API through Kong: http://localhost:8000 (GATEWAY_PORT).
+# The services and the web app publish no ports. `make debug-ports` opens them when needed.
+# Every published port is bound to 127.0.0.1 so nothing is exposed to your network.
+#
+# Profiles (started only on request):
+#   debug       debug-ports: direct access to every service
+#   seed        product-seed: loads the book catalog (make seed)
+#   e2e         end-to-end tests (make e2e)
+#   monitoring  Prometheus and Grafana, added in Phase 11
 # Image versions are pinned and documented in docs/adr/0002-tech-stack.md.
 
 name: bookshop
@@ -17,6 +23,7 @@ services:
   postgres:
     image: postgres:18.7-alpine
     restart: unless-stopped
+    mem_limit: 512m
     environment:
       POSTGRES_USER: ${POSTGRES_ADMIN_USER:?set in .env}
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set in .env}
@@ -49,6 +56,7 @@ services:
   mongo:
     image: mongo:9.0.8
     restart: unless-stopped
+    mem_limit: 1g
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?set in .env}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set in .env}
@@ -74,6 +82,7 @@ services:
   redis:
     image: redis:8.12.1-alpine
     restart: unless-stopped
+    mem_limit: 256m
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set in .env}", "--appendonly", "yes"]
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?set in .env}
@@ -91,6 +100,7 @@ services:
   rabbitmq:
     image: rabbitmq:4.4.1-management-alpine
     restart: unless-stopped
+    mem_limit: 512m
     hostname: rabbitmq # data dir is keyed by node name -> keep it stable
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?set in .env}
@@ -113,6 +123,7 @@ services:
   mailpit:
     image: axllent/mailpit:v1.34.1
     restart: unless-stopped
+    mem_limit: 128m
     ports:
       - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
       - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
@@ -127,6 +138,7 @@ services:
   swagger-ui:
     image: swaggerapi/swagger-ui:v5.36.0
     restart: unless-stopped
+    mem_limit: 128m
     environment:
       URLS: >-
         [{"url":"./specs/user.yaml","name":"User Service"},
@@ -162,13 +174,14 @@ services:
       postgres:
         condition: service_healthy
 
-  # Registration, login, JWT, profile, addresses, admin (http://localhost:4001/docs).
+  # Registration, login, JWT, profile, addresses, admin.
   user-service:
     build:
       context: .
       dockerfile: services/user-service/Dockerfile
     image: bookshop/user-service:local
     restart: unless-stopped
+    mem_limit: 384m
     environment:
       PORT: 4001
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -181,8 +194,6 @@ services:
     volumes:
       # Created by scripts/gen-jwt-keys.sh (make up runs it). Gitignored.
       - ./.secrets/jwt:/run/secrets/jwt:ro
-    ports:
-      - "127.0.0.1:${USER_SERVICE_PORT:-4001}:4001"
     depends_on:
       user-service-migrate:
         condition: service_completed_successfully
@@ -200,15 +211,15 @@ services:
       start_period: 15s
     stop_grace_period: 15s
 
-  # Book catalog, search, categories, stock reservations (http://localhost:4002/docs, gRPC :5002).
-  # `make seed` (run by `make up`) loads the Open Library catalog from scripts/seed/.
+  # Book catalog, search, categories, stock reservations.
   product-service:
     build:
       context: .
       dockerfile: services/product-service/Dockerfile
     image: bookshop/product-service:local
     restart: unless-stopped
-    environment:
+    mem_limit: 384m
+    environment: &product-env
       PORT: 4002
       GRPC_PORT: 5002
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -218,10 +229,6 @@ services:
     volumes:
       # Only the PUBLIC key: product-service verifies tokens, it never signs them.
       - ./.secrets/jwt/public.pem:/run/secrets/jwt/public.pem:ro
-    ports:
-      - "127.0.0.1:${PRODUCT_SERVICE_PORT:-4002}:4002"
-      # gRPC for Order Service. Published locally only so you can try it with grpcurl.
-      - "127.0.0.1:${PRODUCT_GRPC_PORT:-5002}:5002"
     depends_on:
       mongo:
         condition: service_healthy
@@ -235,6 +242,21 @@ services:
       retries: 6
       start_period: 15s
     stop_grace_period: 15s
+
+  # One-shot job (`make seed`, also run by `make up`): loads the Open Library catalog from
+  # scripts/seed/. Safe to repeat, never resets stock.
+  product-seed:
+    profiles: [seed]
+    image: bookshop/product-service:local
+    pull_policy: never
+    restart: "no"
+    command: ["node", "dist/seed/seed.cli.js"]
+    environment: *product-env
+    volumes:
+      - ./.secrets/jwt/public.pem:/run/secrets/jwt/public.pem:ro
+    depends_on:
+      product-service:
+        condition: service_healthy
 
   payment-service-migrate:
     build:
@@ -252,6 +274,7 @@ services:
     image: bookshop/payment-service:local
     pull_policy: never
     restart: unless-stopped
+    mem_limit: 128m
     environment:
       PORT: 4004
       GRPC_PORT: 5004
@@ -265,9 +288,6 @@ services:
       JWT_PUBLIC_KEY_FILE: /run/secrets/jwt/public.pem
     volumes:
       - ./.secrets/jwt/public.pem:/run/secrets/jwt/public.pem:ro
-    ports:
-      - "127.0.0.1:${PAYMENT_SERVICE_PORT:-4004}:4004"
-      - "127.0.0.1:${PAYMENT_GRPC_PORT:-5004}:5004"
     depends_on:
       payment-service-migrate:
         condition: service_completed_successfully
@@ -293,13 +313,14 @@ services:
       postgres:
         condition: service_healthy
 
-  # Checkout, order tracking and fulfilment (http://localhost:4003/docs).
+  # Checkout, order tracking and fulfilment.
   order-service:
     build:
       context: .
       dockerfile: services/order-service/Dockerfile
     image: bookshop/order-service:local
     restart: unless-stopped
+    mem_limit: 384m
     environment:
       PORT: 4003
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -311,8 +332,6 @@ services:
     volumes:
       # Created by scripts/gen-jwt-keys.sh (make up runs it). Gitignored.
       - ./.secrets/jwt/public.pem:/run/secrets/jwt/public.pem:ro
-    ports:
-      - "127.0.0.1:${ORDER_SERVICE_PORT:-4003}:4003"
     depends_on:
       order-service-migrate:
         condition: service_completed_successfully
@@ -330,7 +349,7 @@ services:
       start_period: 15s
     stop_grace_period: 15s
 
-  # Consumes RabbitMQ events and sends Persian emails and SMS (http://localhost:4005/docs).
+  # Consumes RabbitMQ events and sends Persian emails and SMS.
   # Emails go to Mailpit unless SMTP_* in .env names a real provider.
   notification-service:
     build:
@@ -338,6 +357,7 @@ services:
       dockerfile: services/notification-service/Dockerfile
     image: bookshop/notification-service:local
     restart: unless-stopped
+    mem_limit: 384m
     environment:
       PORT: 4005
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -349,13 +369,11 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_FROM: ${EMAIL_FROM:-no-reply@bookshop.local}
-      SHOP_URL: ${SHOP_URL:-http://localhost:${WEB_PORT:-3000}}
+      SHOP_URL: ${SHOP_URL:-http://localhost:${GATEWAY_PORT:-8000}}
       JWT_PUBLIC_KEY_FILE: /run/secrets/jwt/public.pem
     volumes:
       # Only the PUBLIC key: this service verifies tokens, it never signs them.
       - ./.secrets/jwt/public.pem:/run/secrets/jwt/public.pem:ro
-    ports:
-      - "127.0.0.1:${NOTIFICATION_SERVICE_PORT:-4005}:4005"
     depends_on:
       mongo:
         condition: service_healthy
@@ -371,28 +389,25 @@ services:
     stop_grace_period: 15s
 
   # ------------------------------------------------------------------------ web app
-  # Persian admin panel (Phase 8a) and storefront (8b): http://localhost:3000
-  # Its server side (BFF) calls the services directly until Kong exists (Phase 7).
+  # Persian admin panel (Phase 8a) and storefront (8b), opened through Kong.
+  # Its server side (BFF) calls the APIs through Kong's internal port, which believes the
+  # customer address the web app passes on (deploy/compose/kong.yml).
   web:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
     image: bookshop/web:local
     restart: unless-stopped
+    mem_limit: 384m
     environment:
-      USER_SERVICE_URL: http://user-service:4001
-      PRODUCT_SERVICE_URL: http://product-service:4002
-      ORDER_SERVICE_URL: http://order-service:4003
-      PAYMENT_SERVICE_URL: http://payment-service:4004
+      API_URL: http://kong:8010/api
       JWT_PUBLIC_KEY_FILE: /run/secrets/jwt/public.pem
     volumes:
       # Only the PUBLIC key: the web app verifies tokens, it never signs them.
       - ./.secrets/jwt/public.pem:/run/secrets/jwt/public.pem:ro
-    ports:
-      - "127.0.0.1:${WEB_PORT:-3000}:3000"
     depends_on:
-      # Not "healthy": the site opens without the services and shows an error message.
-      user-service:
+      # Not "healthy": the site opens without the APIs and shows an error message.
+      kong:
         condition: service_started
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
@@ -401,6 +416,93 @@ services:
       retries: 6
       start_period: 15s
     stop_grace_period: 15s
+
+  # ----------------------------------------------------------------------- gateway
+  # The only entry point: http://localhost:8000/ is the website, /api/* are the services.
+  # Routes and plugins: deploy/compose/kong.yml.
+  kong:
+    image: kong:3.9.5
+    restart: unless-stopped
+    mem_limit: 512m
+    # Puts the public key into the configuration, then starts Kong as the image does.
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        awk '/__JWT_PUBLIC_KEY__$$/ { while ((getline line < "/run/secrets/jwt/public.pem") > 0) print "          " line; next } { print }' \
+          /etc/kong/kong.template.yml > /tmp/kong.yml
+        exec /docker-entrypoint.sh kong docker-start
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /tmp/kong.yml
+      KONG_PROXY_LISTEN: 0.0.0.0:8000, 0.0.0.0:8010
+      KONG_STATUS_LISTEN: 0.0.0.0:8100 # /status/ready and /metrics, not published
+      KONG_ADMIN_LISTEN: "off"
+      KONG_NGINX_WORKER_PROCESSES: 1
+      KONG_HEADERS: "off" # no version headers
+      KONG_UNTRUSTED_LUA_SANDBOX_REQUIRES: cjson.safe
+      # A restarted container can get a new address, so ask Docker's DNS again after 5 s.
+      KONG_DNS_VALID_TTL: 5
+      KONG_DNS_STALE_TTL: 0
+      # JSON access log without query strings.
+      KONG_NGINX_HTTP_LOG_FORMAT: >-
+        bookshop escape=json '{"time":"$$time_iso8601","level":"info","service":"kong","msg":"request",
+        "requestId":"$$http_x_request_id","method":"$$request_method","path":"$$uri",
+        "status":$$status,"durationSeconds":$$request_time}'
+      KONG_PROXY_ACCESS_LOG: /dev/stdout bookshop
+      KONG_STATUS_ACCESS_LOG: "off"
+    volumes:
+      - ./deploy/compose/kong.yml:/etc/kong/kong.template.yml:ro
+      - ./.secrets/jwt/public.pem:/run/secrets/jwt/public.pem:ro
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 15s
+
+  # ---------------------------------------------------------------------- on request
+  # Forwards the service ports to this computer, past the gateway: `make debug-ports`.
+  debug-ports:
+    profiles: [debug]
+    image: alpine/socat:1.8.1.3
+    restart: unless-stopped
+    init: true
+    mem_limit: 64m
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for target in user-service:4001 product-service:4002 product-service:5002 order-service:4003 \
+                      payment-service:4004 payment-service:5004 notification-service:4005 web:3000; do
+          socat "TCP-LISTEN:$${target#*:},fork,reuseaddr" "TCP:$$target" &
+        done
+        wait
+    ports:
+      - "127.0.0.1:${USER_SERVICE_PORT:-4001}:4001"
+      - "127.0.0.1:${PRODUCT_SERVICE_PORT:-4002}:4002"
+      - "127.0.0.1:${PRODUCT_GRPC_PORT:-5002}:5002"
+      - "127.0.0.1:${ORDER_SERVICE_PORT:-4003}:4003"
+      - "127.0.0.1:${PAYMENT_SERVICE_PORT:-4004}:4004"
+      - "127.0.0.1:${PAYMENT_GRPC_PORT:-5004}:5004"
+      - "127.0.0.1:${NOTIFICATION_SERVICE_PORT:-4005}:4005"
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+
+  # End-to-end tests against the running stack: `make e2e`. Needs no Node.js on this computer.
+  e2e:
+    profiles: [e2e]
+    image: node:26.14.0-slim
+    restart: "no"
+    working_dir: /e2e
+    command: ["node", "--test", "--test-concurrency=1", "checkout.test.ts", "gateway.test.ts"]
+    environment:
+      GATEWAY_URL: http://kong:8000
+      INTERNAL_GATEWAY_URL: http://kong:8010
+      MAILPIT_URL: http://mailpit:8025
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@bookshop.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-local-admin-pw-change-me}
+    volumes:
+      - ./tests/e2e:/e2e:ro
 
 volumes:
   postgres_data:

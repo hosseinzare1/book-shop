@@ -63,12 +63,12 @@ What each service does, what data it owns, what it publishes and consumes, and w
 
 - **Responsibilities:** Persian, right-to-left storefront and admin panel; Route Handlers as a small BFF that stores tokens in httpOnly cookies; maps API problem types and field error codes to Persian messages; formats dates (Jalali, Asia/Tehran) and prices (Toman, Persian digits).
 - **Owned data:** none (cart in the browser's local storage).
-- **Calls:** every REST API through Kong (directly by env URL until Phase 7). The browser uses `/bff/*` on the web app, never `/api/*` ([ADR-0016](../adr/0016-web-foundation-and-bff.md)).
+- **Calls:** every REST API through Kong (`API_URL`). The browser uses `/bff/*` on the web app, never `/api/*` ([ADR-0016](../adr/0016-web-foundation-and-bff.md)).
 - **Team:** built by Hossein (Phase 8); admin Books & Orders by Parisa ([Track P](../team-tasks/parisa-admin-panel.md)).
 
 ## Gateway routes
 
-Kong (DB-less, Phase 7) routes by path prefix and removes `/api`. JWT is checked by Kong on protected routes **and** again by each service (defence in depth); public routes are listed below.
+Kong (DB-less, [`kong.yml`](../../deploy/compose/kong.yml), [ADR-0018](../adr/0018-gateway-in-compose.md)) routes by path prefix and removes `/api`. JWT is checked by Kong on protected routes **and** again by each service (defence in depth); public routes are listed below.
 
 | Gateway path | Service | Upstream path | Public (no JWT) |
 |---|---|---|---|
@@ -85,7 +85,9 @@ Kong (DB-less, Phase 7) routes by path prefix and removes `/api`. JWT is checked
 | `/api/admin/notifications*` | notification-service:4005 | `/admin/notifications*` | — |
 | `/` (everything else) | web:3000 | `/` | yes |
 
-Not routed: `/health/*`, `/metrics`, gRPC ports 5002/5004, databases, RabbitMQ.
+Kong also limits logins (20 per minute and customer address) and bodies (100 KB), and sets `X-Request-ID`.
+
+Not routed (404): unknown `/api/*` paths, `/health/*`, `/metrics`. Not reachable from outside: gRPC ports 5002/5004, databases, RabbitMQ.
 
 ## Who calls whom
 

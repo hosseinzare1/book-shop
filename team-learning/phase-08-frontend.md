@@ -47,13 +47,13 @@ make up
 make verify
 ```
 
-1. Open <http://localhost:3000/admin/users> in Chrome, Edge or Firefox. You are sent to the login page.
+1. Open <http://localhost:8000/admin/users> in Chrome, Edge or Firefox. You are sent to the login page.
 2. Try a wrong password and read the message. Then log in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env`.
 3. Search for a name, then refresh the page. The search is still there, because it is part of the address.
 4. Open the developer tools (F12) → **Application** → **Cookies**. Find `bookshop_access` and look at its three settings. Delete it and refresh the page. You are still logged in: that was a silent refresh.
 5. In the **Network** tab, every data request goes to `/bff/api/…`, never to port 4001.
 6. Run `docker compose stop user-service` and search again. Read the error, run `docker compose start user-service` and press retry.
-7. Register a customer in [User Swagger](http://localhost:4001/docs), log in with that account and open `/admin/users`.
+7. Register a customer in [Swagger UI](http://localhost:8081), log in with that account and open `/admin/users`.
 
 ## What to check when reviewing the PR
 

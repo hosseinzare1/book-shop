@@ -26,6 +26,7 @@ payment_rpc ProcessPayment "$body"
 payment_rpc GetPayment "{\"paymentId\":\"$id\"}"
 payment_rpc ProcessPayment "$(echo "$body" | jq -c '.cardNumber="4000000000000002"|.idempotencyKey=(.orderId+":2")')"
 payment_rpc RefundPayment "{\"paymentId\":\"$id\",\"reason\":\"cancelled_by_customer\"}"
+make debug-ports   # opens the service ports on this computer
 curl -sS -i "localhost:4004/payments/$id"
 curl -fsS localhost:4004/health/ready
 curl -fsS localhost:4004/metrics | grep '^grpc_requests_total'
@@ -74,15 +75,15 @@ Numbers have no spaces and must pass Luhn. Only the last four digits are stored.
 
 ### Change mode with curl
 
-Use an admin access token from User Service. Through Kong the path is `/api/admin/simulation`. On the current Compose stack (no gateway yet) call Payment directly:
+Use an admin access token from User Service. The path goes through Kong:
 
 ```bash
-TOKEN=<admin access token>
-curl -fsS -H "Authorization: Bearer $TOKEN" localhost:4004/admin/simulation
+TOKEN=$(./scripts/dev/admin-token.sh)   # from the repo root
+curl -fsS -H "Authorization: Bearer $TOKEN" localhost:8000/api/admin/simulation
 curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"mode":"down"}' localhost:4004/admin/simulation
+  -d '{"mode":"down"}' localhost:8000/api/admin/simulation
 curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"mode":"normal"}' localhost:4004/admin/simulation
+  -d '{"mode":"normal"}' localhost:8000/api/admin/simulation
 ```
 
 `{"mode":"down"}` makes the next checkout fail fast with **503 payment-unavailable** at Order Service. Setting `normal` restores the magic-card table without restarting Payment. Missing tokens return 401; a customer token returns 403. Errors use `application/problem+json`.
@@ -100,6 +101,7 @@ curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application
 A replay of a stored success or decline does not increment these. A `FAILED` row may be simulated again (that is Order's retry); each new commit counts.
 
 ```bash
+make debug-ports   # Kong does not route /metrics
 curl -fsS localhost:4004/metrics | grep -E '^(payments_total|payment_simulated_failures_total|payment_processing_seconds)'
 ```
 

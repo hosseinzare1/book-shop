@@ -9,26 +9,26 @@ Design decisions: [ADR-0016](../../docs/adr/0016-web-foundation-and-bff.md). Per
 **With everything else (production build):**
 
 ```bash
-make up       # from the repo root; the site is on http://localhost:3000
-make verify   # includes four web checks
+make up       # from the repo root; the site is on http://localhost:8000
+make verify   # includes the web checks
 ```
 
 **While you change code (updates in the browser when you save):**
 
 ```bash
-make up                        # databases and services
-docker compose stop web        # frees port 3000
+make up                        # databases, services and gateway
 pnpm install                   # first time only
 pnpm --filter web dev          # http://localhost:3000
 ```
 
-The dev server needs no `.env` file. It uses the local services on ports 4001–4004 and the public key in `.secrets/jwt/` that `make up` created.
+The dev server needs no `.env` file. It calls the APIs through Kong on port 8000 and uses the public key in `.secrets/jwt/` that `make up` created.
 
 Log in as admin with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from the root `.env`. If your `.env` does not have them, the defaults are in `docker-compose.yml`.
 
-- Open `http://localhost:3000`, not `127.0.0.1`. Cookies belong to one name.
+- Open `localhost`, not `127.0.0.1`. Cookies belong to one name.
 - Use Chrome, Edge or Firefox. Safari does not store `Secure` cookies on `http://localhost`.
-- Port 3000 in use? Put `WEB_PORT=3100` in `.env` and run `make up` again. For the dev server: `pnpm --filter web exec next dev -p 3100`.
+- Port 8000 in use? Put `GATEWAY_PORT=8100` in `.env` and run `make up` again. The dev server then needs `API_URL=http://localhost:8100/api`.
+- Port 3000 in use? `pnpm --filter web exec next dev -p 3100`.
 
 | Command | What it does |
 |---|---|
@@ -66,21 +66,23 @@ test/                     tests
 sequenceDiagram
     participant B as Browser
     participant W as Web server (BFF)
+    participant K as Kong
     participant S as Service
     B->>W: GET /bff/api/admin/users (cookies)
     Note over W: proxy.ts: token expired? refresh it at User Service
     Note over W: route: is this path allowed? is this user an admin?
-    W->>S: GET /admin/users (Authorization: Bearer …)
+    W->>K: GET /api/admin/users (Authorization: Bearer …)
+    K->>S: GET /admin/users (token checked)
     S-->>W: JSON or problem+json
     W-->>B: the same answer, plus new cookies after a refresh
 ```
 
 - `POST /bff/auth/login` stores both tokens in `httpOnly`, `Secure`, `SameSite=Lax` cookies. Page JavaScript can never read them.
-- `/bff/api/<path>` forwards to the service that owns `<path>`. The list of allowed paths and who may use them is [`src/server/bff/routes.ts`](src/server/bff/routes.ts). A new API path must be added there.
+- `/bff/api/<path>` forwards through Kong to the service that owns `<path>`. The list of allowed paths and who may use them is [`src/server/bff/routes.ts`](src/server/bff/routes.ts). A new API path must be added there.
 - The admin rule is checked in `proxy.ts`, in the admin layout, in the BFF route and again by each service.
 - The web app adds two error types of its own: `service-unavailable` (503, a service did not answer) and `network-error` (only in the browser, no connection).
 
-Environment variables (set in `docker-compose.yml`): `USER_SERVICE_URL`, `PRODUCT_SERVICE_URL`, `ORDER_SERVICE_URL`, `PAYMENT_SERVICE_URL`, `JWT_PUBLIC_KEY_FILE`. Health: `/health/live`, `/health/ready`.
+Environment variables (set in `docker-compose.yml`): `API_URL` (the gateway), `JWT_PUBLIC_KEY_FILE`. Health: `/health/live`, `/health/ready`.
 
 ## How to add an admin page
 

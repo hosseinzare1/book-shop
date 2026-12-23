@@ -1,6 +1,6 @@
 # BookShop — Team Learning Guide (start here)
 
-> Start with the [M1 handoff](../docs/team-tasks/m1-handoff.md). These notes are versioned with BookShop. Each describes the project at the time of that phase. Use the [current quick start](../README.md#quick-start-local-docker-compose) for today's stack.
+> Start with the [M1 handoff](../docs/team-tasks/m1-handoff.md). These notes are versioned with BookShop. Each describes the project at the time of that phase. Use the [current quick start](../README.md#run-locally-with-docker-compose) for today's stack. Since Phase 7 the website and all APIs are on port 8000; links to ports 4001–4005 in older notes need `make debug-ports` first.
 >
 > Goal: you don't need to write code line by line. You need to **understand how a system like this is put together** well enough to **direct an AI to build, run, debug and explain it** — and to judge whether its output is right.
 
@@ -140,7 +140,7 @@ Approve when everything holds; otherwise leave a comment. Questions are a valid 
 
 | When | Read / do | Hands-on exercise |
 |---|---|---|
-| Now (Phases 0–6) | Sections 1–5 of this guide; `phase-00` … `phase-06` notes as they appear | Warm-up task M0 / P0: install tools + Cursor, `make up`, first PR. Open Swagger UI and explain one endpoint in your own words |
+| Now (Phases 0–7) | Sections 1–5 of this guide; `phase-00` … `phase-07` notes as they appear | Warm-up task M0 / P0: install tools + Cursor, `make up`, first PR. Open Swagger UI and explain one endpoint in your own words |
 | Phase 4 note (both, **Mahdieh especially**) | `phase-04-payment-service.md`, `services/payment-service/README.md` | Call `ProcessPayment` with `grpcurl` using a success card and the decline card; explain the two results |
 | M1 walkthrough (both) | 30–45 min session with Hossein | Place an order through the API and follow it across services |
 | **Mahdieh:** Track M | your brief, tasks M1 → M4 | One task per PR; finish with the chaos scripts that make the circuit breaker open |

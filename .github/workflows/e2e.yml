@@ -1,0 +1,55 @@
+# The whole stack in Docker Compose, then the end-to-end tests through Kong (Phase 7).
+# Expensive (builds every image), so only on PRs that can change the running system.
+name: e2e
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - services/**
+      - apps/**
+      - deploy/compose/**
+      - proto/**
+      - scripts/**
+      - tests/e2e/**
+      - docker-compose.yml
+      - .env.example
+      - Makefile
+      - pnpm-lock.yaml
+      - .github/workflows/e2e.yml
+      - "!**/*.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: compose stack + e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+      # Building every image needs more space than a runner has free. These SDKs are not used here.
+      - name: Free disk space on the runner
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h /
+      - name: Start the stack
+        run: make up
+      - name: End-to-end tests
+        run: make e2e
+      - name: Verify
+        run: make verify
+      - name: Chaos tests
+        run: |
+          ./scripts/chaos/payment-outage.sh
+          ./scripts/chaos/poison-notification.sh
+      - name: Logs after a failure
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail=150

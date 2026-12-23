@@ -107,7 +107,15 @@ Sources for Phase 3 design details: MongoDB atomicity of single-document updates
 
 Sources for Phase 8a design details: Backends for Frontends pattern <https://samnewman.io/patterns/architectural/bff/>; Next.js proxy file convention <https://nextjs.org/docs/app/api-reference/file-conventions/proxy>; OWASP CSRF Prevention Cheat Sheet (Fetch Metadata) <https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html>; `Set-Cookie` attributes <https://developer.mozilla.org/docs/Web/HTTP/Reference/Headers/Set-Cookie>.
 
-Frameworks and libraries added in later phases (Kong, Kubernetes tooling, Prometheus/Grafana, k6, …) are listed here when they are introduced. Versions: [ADR-0002](adr/0002-tech-stack.md).
+## Tools (Phase 7, gateway and chaos tests)
+
+| Tool | Use | Link |
+|---|---|---|
+| Kong Gateway 3.9 (plugins: jwt, rate-limiting, cors, correlation-id, request-size-limiting, request-termination, prometheus, pre-/post-function) | API gateway | <https://docs.konghq.com/gateway/3.9.x/>, <https://docs.konghq.com/hub/> |
+| socat (Docker image `alpine/socat`) | forwards the service ports on request | <http://www.dest-unreach.org/socat/>, <https://github.com/alpine-docker/socat> |
+| Node.js test runner | end-to-end tests | <https://nodejs.org/api/test.html> |
+
+Frameworks and libraries added in later phases (Kubernetes tooling, Prometheus/Grafana, k6, …) are listed here when they are introduced. Versions: [ADR-0002](adr/0002-tech-stack.md).
 
 ## Data sources
 

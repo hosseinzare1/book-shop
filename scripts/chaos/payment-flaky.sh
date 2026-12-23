@@ -2,7 +2,8 @@
 # Set the payment simulator to flaky (50%) and place 10 checkouts.
 # Expected: a mix of CONFIRMED (201) and payment-unavailable (503) is likely, but
 # Order retries technical failures, so a run of 10 can still be all successes.
-# Requires: curl and Python 3. ADMIN_TOKEN is an admin access token from User Service.
+# Requires: curl and Python 3. ADMIN_TOKEN is an admin access token:
+#   export ADMIN_TOKEN=$(./scripts/dev/admin-token.sh)
 set -euo pipefail
 
 PY=$(command -v python3 || command -v python || true)
@@ -10,7 +11,7 @@ PY=$(command -v python3 || command -v python || true)
 
 : "${ADMIN_TOKEN:?set ADMIN_TOKEN to a User Service admin access token}"
 
-GATEWAY_URL="${GATEWAY_URL:-http://127.0.0.1:8000/api}"
+GATEWAY_URL="${GATEWAY_URL:-http://$(docker compose port kong 8000 2>/dev/null || echo 127.0.0.1:8000)/api}"
 PAYMENT_URL="${PAYMENT_URL:-$GATEWAY_URL}"
 ORDER_URL="${ORDER_URL:-$GATEWAY_URL}"
 USER_URL="${USER_URL:-$GATEWAY_URL}"
@@ -96,13 +97,16 @@ if [ "$code" != "201" ]; then
 fi
 token=$(json_get "$workdir/user.json" "accessToken")
 
-code=$(json "$PRODUCT_URL/books?inStock=true&limit=1" "$workdir/book.json")
+code=$(json "$PRODUCT_URL/books?inStock=true&limit=100" "$workdir/book.json")
 if [ "$code" != "200" ]; then
   echo "book list failed: HTTP $code" >&2
   cat "$workdir/book.json" >&2
   exit 1
 fi
-book=$(json_get "$workdir/book.json" "items.0.id")
+# The book with the most copies, so that "out of stock" cannot hide the payment errors.
+book=$("$PY" -c 'import json,sys
+items = json.load(open(sys.argv[1], encoding="utf-8"))["items"]
+print(max(items, key=lambda b: b["stock"]["available"])["id"])' "$workdir/book.json")
 body=$("$PY" -c 'import json,sys; print(json.dumps({
   "items":[{"bookId":sys.argv[1],"quantity":1}],
   "shippingAddress":{"recipientName":"Sara","phone":"+989121234567","province":"Tehran","city":"Tehran","line1":"Azadi","postalCode":"1458889694"},

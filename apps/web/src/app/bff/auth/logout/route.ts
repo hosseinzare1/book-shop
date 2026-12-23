@@ -3,7 +3,7 @@ import { verifyAccessToken } from '@/server/auth/access-token';
 import { ACCESS_COOKIE, REFRESH_COOKIE, clearTokenCookies } from '@/server/auth/cookies';
 import { refreshTokens } from '@/server/auth/refresh';
 import { getRequestId, isCrossSiteWrite, problemResponse } from '@/server/bff/http';
-import { serviceUrl } from '@/server/config';
+import { apiUrl } from '@/server/config';
 import { errorFields, log } from '@/server/log';
 
 /** Revokes the refresh token at User Service and always removes the cookies. */
@@ -24,7 +24,7 @@ export async function POST(request: Request): Promise<Response> {
 
   if (accessToken && refreshToken) {
     try {
-      const response = await fetch(`${serviceUrl('user')}/auth/logout`, {
+      const response = await fetch(`${apiUrl()}/auth/logout`, {
         method: 'POST',
         headers: {
           authorization: `Bearer ${accessToken}`,

@@ -711,7 +711,7 @@ breakers, the dual-write problem — with everyday analogies).
 
 User, Product, Payment (core) and Order work together over gRPC in Docker Compose. This is the base the teammates build on.
 
-- [x] Published `v0.5.0-services` at the [Phase 5 merge](https://github.com/hosseinzare1/book-shop/pull/8). The [quick start](README.md#quick-start-local-docker-compose) runs all four services.
+- [x] Published `v0.5.0-services` at the [Phase 5 merge](https://github.com/hosseinzare1/book-shop/pull/8). The [quick start](README.md#run-locally-with-docker-compose) runs all four services.
 - [x] [Mahdieh’s brief](docs/team-tasks/mahdieh-payment.md) is **Ready**. The [team handoff](docs/team-tasks/m1-handoff.md) covers Track M, Parisa’s P0 warm-up and the walkthrough.
 - [ ] Hossein notifies Mahdieh to start Track M and shares the handoff with Parisa.
 - [ ] Short walkthrough with both teammates (30–45 min): run the stack, place an order with `curl`/Swagger, show where their code will go.
@@ -749,13 +749,14 @@ idempotency, dead-letter queues).
 
 **Tasks**
 
-- [ ] Kong DB-less `deploy/compose/kong.yml`: routes per §2.2, JWT plugin (RS256 public key), rate limiting, CORS, correlation-id, request-size limiting, Prometheus plugin. Service ports not published except in a `debug` profile.
-- [ ] Final `docker-compose.yml`: all services, migration one-shot containers, seed job, `depends_on` with healthchecks, resource limits, `monitoring` profile placeholder.
-- [ ] `tests/e2e/`: automated API scenario through the gateway — register → login → search → order → poll status → assert Mailpit email → cancel → refund. `make e2e`.
-- [ ] `scripts/chaos/`: stop/start `payment-service`, poison a notification message — each with the expected observable result (breaker open, retries in logs, DLQ). Simulator-mode scripts (`flaky`, `down` mode) are added by Mahdieh in Track M task M4; link them in the report when merged.
-- [ ] `docs/reports/communication-strategies.md` — **Part 3 brief report**: sync vs async choices, gRPC contracts across TS/Go, retry/breaker/timeout parameters and why, outbox + idempotency, evidence (log excerpts, metrics, test names).
-- [ ] README "Run locally with Docker Compose" (prerequisites, `.env`, `make up`, URL table, default accounts, troubleshooting). **Parisa or Mahdieh follows it on their own machine** — reproducibility check.
-- [ ] CI: compose stack + e2e on PRs to `main` (path-filtered).
+- [x] Kong DB-less `deploy/compose/kong.yml`: routes per §2.2, JWT plugin (RS256 public key), rate limiting, CORS, correlation-id, request-size limiting, Prometheus plugin. Service ports not published except in a `debug` profile.
+- [x] Final `docker-compose.yml`: all services, migration one-shot containers, seed job, `depends_on` with healthchecks, resource limits, `monitoring` profile placeholder.
+- [x] `tests/e2e/`: automated API scenario through the gateway — register → login → search → order → poll status → assert Mailpit email → cancel → refund. `make e2e`.
+- [x] `scripts/chaos/`: stop/start `payment-service`, poison a notification message — each with the expected observable result (breaker open, retries in logs, DLQ). Simulator-mode scripts (`flaky`, `down` mode) are added by Mahdieh in Track M task M4; link them in the report when merged.
+- [x] `docs/reports/communication-strategies.md` — **Part 3 brief report**: sync vs async choices, gRPC contracts across TS/Go, retry/breaker/timeout parameters and why, outbox + idempotency, evidence (log excerpts, metrics, test names).
+- [x] README "Run locally with Docker Compose" (prerequisites, `.env`, `make up`, URL table, default accounts, troubleshooting). Reproducibility checked in a fresh clone.
+- [ ] **Parisa or Mahdieh follows the README on their own machine.**
+- [x] CI: compose stack + e2e on PRs to `main` (path-filtered).
 
 **DoD:** fresh clone → `make up && make seed && make e2e` passes; chaos scripts demonstrate the breaker; report written; a teammate ran it from the README alone.
 
@@ -878,7 +879,7 @@ admin pages.
 
 **9b — Cloud (primary public deployment)**
 
-- [ ] Choose the provider with a short ADR (`0012-cloud-provider`): compare Oracle Cloud Always Free (OKE + free ARM nodes, $0, card verification, regional capacity limits) vs DigitalOcean DOKS (GitHub Student Pack credit) vs others **at that time**; criteria: $0 for the demo period, enough CPU/RAM for the stack without the monitoring stack, ARM vs x86, setup effort.
+- [ ] Choose the provider with a short ADR (`0019-cloud-provider`): compare Oracle Cloud Always Free (OKE + free ARM nodes, $0, card verification, regional capacity limits) vs DigitalOcean DOKS (GitHub Student Pack credit) vs others **at that time**; criteria: $0 for the demo period, enough CPU/RAM for the stack without the monitoring stack, ARM vs x86, setup effort.
 - [ ] Provision the cluster (documented step by step in `docs/runbooks/cloud.md`; IaC optional).
 - [ ] `overlays/cloud`: provider storage class, LoadBalancer for Kong, cert-manager + Let's Encrypt TLS, hostname (free domain or `sslip.io`/`nip.io`), tighter resources, real email provider SMTP secret (free tier, chosen here), no Mailpit.
 - [ ] Multi-arch images confirmed (if ARM nodes).
@@ -1117,6 +1118,7 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 | Currency (2026-12-14) | Iranian rial only (`IRR`); `amountMinor` holds whole rials; Iranian phone/postal formats |
 | Test payments (2026-12-14) | Checkout sends the test card number; Order passes it to Payment over gRPC and never stores it; Payment stores last 4 only |
 | Browser sessions (2026-12-22) | The browser calls only the web app's `/bff/*` routes, which hold the tokens in cookies ([ADR-0016](docs/adr/0016-web-foundation-and-bff.md)) |
+| Gateway (2026-12-23) | Only Kong is published. It believes the customer address only from the web app, on an internal port ([ADR-0018](docs/adr/0018-gateway-in-compose.md)) |
 | gRPC stubs (2026-12-14) | Generated per consumer service and committed (no buf needed by teammates or Docker builds) |
 
 ---
@@ -1136,7 +1138,7 @@ Rows are in execution order.
 | M1 | Initial version | Hossein | 🟨 Services tagged, 65/65 checks and checkout demo passed. Team notification and walkthrough pending | [`v0.5.0-services`](https://github.com/hosseinzare1/book-shop/tree/v0.5.0-services) |
 | 8a | Web foundation + admin shell | Hossein | ✅ admin login, search, paging and role change checked in the browser, customers and visitors blocked, 88 tests, `make verify` 70/70, Track P brief ready | Phase 8a PR |
 | 6 | Notification Service | Hossein | ✅ 77 tests, 96.29% line coverage, `make verify` 75/75, live Persian emails for all six events, duplicates sent once, delivery after a Mailpit outage, DLQ and admin resend | Phase 6 PR |
-| 7 | Gateway, Compose, E2E, Chaos | Hossein | ⬜ | |
+| 7 | Gateway, Compose, E2E, Chaos | Hossein | ✅ fresh clone passes `make up`, `make seed`, `make e2e` (19 tests) and `make verify` 85/85; admin login through Kong in the browser; breaker and DLQ chaos scripts, Part 3 report (open: teammate follows the README) | Phase 7 PR |
 | 8b | Storefront | Hossein | ⬜ | |
 | 8c | Account + remaining admin | Hossein | ⬜ | |
 | 9 | Kubernetes (9a Minikube, 9b Cloud) | Hossein | ⬜ | `v0.8.0-k8s` |
@@ -1154,7 +1156,7 @@ Rows are in execution order.
 | M1 | Simulation engine | Mahdieh | ✅ five modes, magic cards, latency/jitter, validated env config; CI race tests green, coverage 93.3%; live orders: decline 402, technical 503, `down` 503 fast | [#18](https://github.com/hosseinzare1/book-shop/pull/18) |
 | M2 | Admin simulation API | Mahdieh | ✅ `GET/PUT /admin/simulation`, admin only; live: `down` → order 503, survives restart, `normal` → 201 without a restart | [#19](https://github.com/hosseinzare1/book-shop/pull/19) |
 | M3 | Payment queries & metrics | Mahdieh | ✅ `GET /payments?orderId=` for owner and admin, 404 for others; three payment metrics checked on `/metrics` | [#20](https://github.com/hosseinzare1/book-shop/pull/20) |
-| M4 | Coverage, docs, chaos scripts | Mahdieh | ✅ 93.4% coverage in CI, README Simulation section; both chaos scripts run live on the service ports, breaker opened and recovered (open: run through Kong after Phase 7) | [#21](https://github.com/hosseinzare1/book-shop/pull/21) |
+| M4 | Coverage, docs, chaos scripts | Mahdieh | ✅ 93.4% coverage in CI, README Simulation section; both chaos scripts run live on the service ports, breaker opened and recovered ; run through Kong in Phase 7 | [#21](https://github.com/hosseinzare1/book-shop/pull/21) |
 | P0 | Warm-up | Parisa | ⬜ | |
 | P1 | Admin books list | Parisa | ⬜ | |
 | P2 | Book create / edit / delete | Parisa | ⬜ | |

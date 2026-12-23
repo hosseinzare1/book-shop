@@ -1,4 +1,4 @@
-import { jwtPublicKeyPem, serviceUrl } from '@/server/config';
+import { apiUrl, jwtPublicKeyPem } from '@/server/config';
 import { errorFields, log } from '@/server/log';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export function GET(): Response {
   try {
     jwtPublicKeyPem();
-    for (const service of ['user', 'product', 'order', 'payment'] as const) serviceUrl(service);
+    apiUrl();
     return Response.json({ status: 'ok' });
   } catch (error) {
     log('error', 'not ready', errorFields(error));

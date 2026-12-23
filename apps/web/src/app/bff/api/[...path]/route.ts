@@ -10,14 +10,14 @@ import {
   upstreamHeaders,
 } from '@/server/bff/http';
 import { findRoute } from '@/server/bff/routes';
-import { serviceUrl } from '@/server/config';
+import { apiUrl } from '@/server/config';
 import { errorFields, log } from '@/server/log';
 
 /** Checkout is the slowest call: Order retries payment for several seconds before it gives up. */
 const TIMEOUT_MS = 20_000;
 
 /**
- * Forwards /bff/api/<path> to the service that owns <path>, with the access token from the
+ * Forwards /bff/api/<path> through Kong to the service that owns <path>, with the access token from the
  * cookie. proxy.ts has already refreshed an expired token before this runs.
  */
 async function forward(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
@@ -36,7 +36,7 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
     if (route.access === 'admin' && session?.role !== 'admin') return problemResponse('forbidden', path, requestId);
 
     try {
-      const upstream = await fetch(`${serviceUrl(route.service)}${path}${request.nextUrl.search}`, {
+      const upstream = await fetch(`${apiUrl()}${path}${request.nextUrl.search}`, {
         method: request.method,
         headers: upstreamHeaders(request, requestId, session ? token : undefined),
         body: request.body,

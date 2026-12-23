@@ -4,38 +4,39 @@ NestJS handles checkout and tracking on port 4003. PostgreSQL stores orders in `
 
 ## Try checkout
 
-Run these commands from the repository root with Docker Desktop, Node 26 and pnpm installed.
+Run these commands from the repository root with Docker Desktop.
 
 ```bash
 make up
-make verify
-pnpm install --frozen-lockfile
-pnpm --filter @bookshop/order-service exec ts-node scripts/demo.ts
+make e2e
 ```
 
-The script uses the default localhost ports. If you changed them, export the matching `USER_SERVICE_PORT`, `PRODUCT_SERVICE_PORT` and `ORDER_SERVICE_PORT` first. It creates a disposable customer and orders in the local databases. It prints no credentials. Check for these results.
+The [end-to-end test](../../tests/e2e/checkout.test.ts) creates a disposable customer and orders through the gateway. It checks these results.
 
 - The first checkout returns **201 CONFIRMED**. Replaying the same key returns **200** with the same ID.
 - Cancellation returns **200 CANCELLED** with a refunded payment. A declined test card returns **402 payment-declined**. Both return the copies to stock.
-- In the [RabbitMQ queue](http://localhost:15672/#/queues/%2F/notification.q), log in with the RabbitMQ values in `.env`. The messages leave quickly, because [Notification Service](../notification-service/README.md) consumes them. The emails are in [Mailpit](http://localhost:8025).
+- The emails are in [Mailpit](http://localhost:8025), sent by [Notification Service](../notification-service/README.md).
 
 ## Stop Payment and watch recovery
 
-Only run this on a local stack where Payment can be interrupted. Start with a healthy stack and avoid parallel checkouts of the same book.
+Only run this on a local stack where Payment can be interrupted. Avoid parallel checkouts of the same book.
 
 ```bash
-pnpm --filter @bookshop/order-service exec ts-node scripts/demo.ts --outage
-docker compose logs order-service | grep 'circuit changed'
+./scripts/chaos/payment-outage.sh
+```
+
+The [script](../../scripts/chaos/payment-outage.sh) stops Payment. Five failed checkouts open its circuit. A sixth returns 503 without waiting through retries. The script starts Payment again, also when it is interrupted, waits 16 seconds and pays the last failed order. Check for **200 CONFIRMED** and a closed breaker. A final cancellation restores stock.
+
+The breaker gauge uses 0 for closed, 1 for open and 2 for half-open. A call after the cooldown triggers the probe. Restarting Payment alone cannot prove recovery. To see the gauge and the outbox backlog, which should return to zero:
+
+```bash
+make debug-ports
 curl -fsS http://localhost:4003/metrics | grep -E '^circuit_breaker_state|^outbox_backlog'
 ```
 
-After the normal checks, the script stops Payment. Five failed checkouts open its circuit. A sixth returns 503 without waiting through retries. The script starts Payment in a `finally` block, waits 16 seconds and pays the last failed order again. Check for **200 CONFIRMED** and a closed breaker. A final cancellation restores stock. If you interrupt the script, run `docker compose start payment-service`.
-
-The breaker gauge uses 0 for closed, 1 for open and 2 for half-open. A call after the cooldown triggers the probe. Restarting Payment alone cannot prove recovery. The outbox backlog should return to zero when RabbitMQ confirms delivery.
-
 ## API and implementation
 
-Use [Swagger](http://localhost:4003/docs) with a User Service access token. Send an `Idempotency-Key` of 8–64 letters, digits, underscores or hyphens on checkout. For a failed payment use the returned `orderId` and send a fresh `payment` object to `POST /orders/{orderId}/pay`. Only the owner can pay. A 503 during cancellation can be retried with the same cancel endpoint.
+Use [Swagger UI](http://localhost:8081) with a User Service access token. Send an `Idempotency-Key` of 8–64 letters, digits, underscores or hyphens on checkout. For a failed payment use the returned `orderId` and send a fresh `payment` object to `POST /orders/{orderId}/pay`. Only the owner can pay. A 503 during cancellation can be retried with the same cancel endpoint.
 
 - [OrdersService](src/orders/orders.service.ts) reads current prices once. Later payment attempts use the original item and address snapshots.
 - [State guard](src/orders/state.ts) checks allowed transitions. [Transition](src/orders/transition.ts) updates the expected version, adds history and records any event in one transaction.

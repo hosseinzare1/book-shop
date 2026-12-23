@@ -1,4 +1,4 @@
-import { serviceUrl } from '../config';
+import { apiUrl } from '../config';
 import { errorFields, log } from '../log';
 import type { TokenPair } from './cookies';
 
@@ -32,7 +32,7 @@ export function refreshTokens(refreshToken: string, requestId: string): Promise<
 
 async function callUserService(refreshToken: string, requestId: string): Promise<RefreshResult> {
   try {
-    const response = await fetch(`${serviceUrl('user')}/auth/refresh`, {
+    const response = await fetch(`${apiUrl()}/auth/refresh`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-request-id': requestId },
       body: JSON.stringify({ refreshToken }),

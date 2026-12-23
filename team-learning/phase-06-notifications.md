@@ -32,12 +32,12 @@ If the email was sent but the SMS failed, only the SMS is tried again.
 
 ```bash
 make up
-pnpm --filter @bookshop/order-service exec ts-node scripts/demo.ts
+make e2e
 ```
 
 1. Open [Mailpit](http://localhost:8025). You should see four Persian emails: welcome, order placed, order cancelled and payment failed.
 2. Find the SMS: `docker compose logs notification-service | grep 'mock SMS'`.
-3. Stop the post office with `docker compose stop mailpit` and run the demo again. The orders still work.
+3. Stop the post office with `docker compose stop mailpit` and run `make e2e` again. The orders still work; the test fails only because it waits for the emails.
 4. Look at `notification.retry` in [RabbitMQ](http://localhost:15672/#/queues) (login values are in `.env`).
 5. Run `docker compose start mailpit` within two minutes. The emails arrive within about 30 seconds.
 
