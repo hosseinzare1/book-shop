@@ -138,8 +138,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ needs.tag.outputs.commit }}
-          fetch-depth: 0 # a short commit id (redeploy) needs the history
+          fetch-depth: 0 # a redeploy names an older commit by its short id
+      - name: Check out the commit of this tag
+        env:
+          COMMIT: ${{ needs.tag.outputs.commit }}
+        run: git checkout --quiet "$COMMIT"
       - name: Set up SSH
         env:
           SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
