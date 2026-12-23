@@ -31,7 +31,7 @@ From the repository root, use a local stack where you can interrupt Payment. Ins
 ```bash
 make up
 make verify
-pnpm --filter @bookshop/order-service exec ts-node scripts/demo.ts --outage
+./scripts/chaos/payment-outage.sh
 docker compose logs order-service | grep 'circuit changed'
 ```
 
