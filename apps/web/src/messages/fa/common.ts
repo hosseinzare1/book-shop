@@ -24,11 +24,6 @@ export const common = {
   filters: { all: 'همه' },
   currency: 'تومان',
   noValue: '—',
-  home: {
-    title: 'فروشگاه کتاب بوک‌شاپ',
-    description: 'فروشگاه به‌زودی باز می‌شود.',
-    goToAdmin: 'رفتن به پنل مدیریت',
-  },
   forbidden: {
     title: 'به این بخش دسترسی ندارید',
     description: 'این بخش فقط برای مدیران فروشگاه است.',

@@ -2,7 +2,7 @@ import { productApi, unwrap } from './client';
 import type { Book, Category, CreateBookInput, Page, StockAdjustmentInput, UpdateBookInput } from './types';
 
 export type BookSort = 'relevance' | 'newest' | 'title_asc' | 'title_desc' | 'price_asc' | 'price_desc';
-export type ListBooksParams = { q?: string; category?: string; sort?: BookSort; page?: number; limit?: number };
+export type ListBooksParams = { q?: string; category?: string; inStock?: boolean; sort?: BookSort; page?: number; limit?: number };
 
 /** GET /books */
 export function listBooks(params: ListBooksParams): Promise<Page<Book>> {

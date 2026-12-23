@@ -11,10 +11,12 @@ type FilterSelectProps = {
   value: string;
   onChange: (value: string) => void;
   options: { value: string; label: string }[];
+  /** Text of the option that removes the filter. */
+  allLabel?: string;
 };
 
 /** A drop-down filter for a list, with an "all" option. */
-export function FilterSelect({ label, value, onChange, options }: FilterSelectProps) {
+export function FilterSelect({ label, value, onChange, options, allLabel = fa.common.filters.all }: FilterSelectProps) {
   return (
     <Select value={value || ALL} onValueChange={(next) => onChange(next === ALL ? '' : next)}>
       <SelectTrigger aria-label={label} className="bg-card min-w-36">
@@ -22,7 +24,7 @@ export function FilterSelect({ label, value, onChange, options }: FilterSelectPr
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper">
-        <SelectItem value={ALL}>{fa.common.filters.all}</SelectItem>
+        <SelectItem value={ALL}>{allLabel}</SelectItem>
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}
