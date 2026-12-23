@@ -22,5 +22,6 @@ New ADRs copy [`template.md`](template.md) and take the next number. An accepted
 | [0015](0015-order-checkout.md) | Guard checkout attempts and compensate failed stock commits | Accepted | 5 |
 | [0016](0016-web-foundation-and-bff.md) | Keep browser sessions in a small Next.js BFF under `/bff` | Accepted | 8a |
 | [0017](0017-notification-delivery.md) | Claim each notification before sending and store its event until it is sent | Accepted | 6 |
+| [0018](0018-gateway-in-compose.md) | Trust the customer address only on an internal gateway port | Accepted | 7 |
 
-Planned (from [ROADMAP](../../ROADMAP.md)): 0018 cloud provider (Phase 9b).
+Planned (from [ROADMAP](../../ROADMAP.md)): 0019 cloud provider (Phase 9b).
