@@ -14,3 +14,6 @@ rules:
   truthy:
     allowed-values: ["true", "false", "on"]
     check-keys: false
+  # { a: 1 } in the Kubernetes files and workflow matrices.
+  braces:
+    max-spaces-inside: 1

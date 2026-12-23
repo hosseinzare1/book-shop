@@ -1,0 +1,120 @@
+# The online demo server (ADR-0019, docs/runbooks/server.md). Used on top of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f deploy/server/compose.yml --env-file .env up -d
+# Images are pulled, never built. Only Caddy (80/443) is reachable from outside.
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logging
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?the public host name, set in .env}
+      CADDY_TLS: ${CADDY_TLS:-}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./deploy/server/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # certificates: keep, Let's Encrypt limits how often it issues them
+      - caddy_config:/config
+    depends_on:
+      kong:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # ------------------------------------------------ data: no ports, not even on 127.0.0.1
+  postgres:
+    ports: !reset []
+    logging: *logging
+  mongo:
+    ports: !reset []
+    logging: *logging
+    command: ["--wiredTigerCacheSizeGB", "0.25"] # a small server
+  redis:
+    ports: !reset []
+    logging: *logging
+  rabbitmq:
+    ports: !reset []
+    logging: *logging
+  kong:
+    ports: !reset []
+    logging: *logging
+
+  # Development tools that do not run on the server.
+  mailpit:
+    profiles: [local]
+    ports: !reset []
+  swagger-ui:
+    profiles: [local]
+    ports: !reset []
+
+  # ------------------------------------------------ applications: images from the registry
+  user-service-migrate:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set in .env}/user-service-migrate:${IMAGE_TAG:?set by deploy.sh}
+    pull_policy: missing
+    logging: *logging
+  user-service:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set in .env}/user-service:${IMAGE_TAG:?set by deploy.sh}
+    pull_policy: missing
+    logging: *logging
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set in .env} # no default password on a public site
+  product-service:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set in .env}/product-service:${IMAGE_TAG:?set by deploy.sh}
+    pull_policy: missing
+    logging: *logging
+  product-seed:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set in .env}/product-service:${IMAGE_TAG:?set by deploy.sh}
+    pull_policy: missing
+    logging: *logging
+  payment-service-migrate:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set in .env}/payment-service:${IMAGE_TAG:?set by deploy.sh}
+    pull_policy: missing
+    logging: *logging
+  payment-service:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set in .env}/payment-service:${IMAGE_TAG:?set by deploy.sh}
+    pull_policy: missing
+    logging: *logging
+  order-service-migrate:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set in .env}/order-service-migrate:${IMAGE_TAG:?set by deploy.sh}
+    pull_policy: missing
+    logging: *logging
+  order-service:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set in .env}/order-service:${IMAGE_TAG:?set by deploy.sh}
+    pull_policy: missing
+    logging: *logging
+  notification-service:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set in .env}/notification-service:${IMAGE_TAG:?set by deploy.sh}
+    pull_policy: missing
+    logging: *logging
+    environment:
+      SMTP_HOST: ${SMTP_HOST:?your email provider, set in .env}
+      SHOP_URL: https://${SITE_ADDRESS}
+  web:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set in .env}/web:${IMAGE_TAG:?set by deploy.sh}
+    pull_policy: missing
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,15 @@
+# Only for scripts/server/rehearse.sh: the server setup on this computer, with a fake inbox,
+# a self-signed certificate and the end-to-end tests going through Caddy.
+services:
+  mailpit:
+    profiles: !reset []
+  caddy:
+    networks:
+      default:
+        aliases: ["${SITE_ADDRESS}"]
+  e2e:
+    environment:
+      GATEWAY_URL: https://${SITE_ADDRESS}
+      NODE_EXTRA_CA_CERTS: /caddy/caddy/pki/authorities/local/root.crt
+    volumes:
+      - caddy_data:/caddy:ro

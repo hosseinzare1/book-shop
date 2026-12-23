@@ -91,6 +91,8 @@ These accounts exist only on your computer. If you changed `.env`, use your own 
 
 Use Chrome, Edge or Firefox for the website. Safari does not keep the login on `localhost`.
 
+The public demo setup (HTTPS, one server) is described in the [server runbook](docs/runbooks/server.md) and can be rehearsed with `make server-rehearsal`.
+
 ### 5. Stop it
 
 ```bash

@@ -120,6 +120,15 @@ Sources for Phase 8a design details: Backends for Frontends pattern <https://sam
 
 Frameworks and libraries added in later phases (Kubernetes tooling, Prometheus/Grafana, k6, …) are listed here when they are introduced. Versions: [ADR-0002](adr/0002-tech-stack.md).
 
+## Online demo server (Phase 9b)
+
+| Tool | Use | Link |
+|---|---|---|
+| Caddy 2.11 | HTTPS with Let's Encrypt in front of Kong | <https://caddyserver.com/docs/automatic-https>, <https://caddyserver.com/docs/caddyfile/directives/reverse_proxy> |
+| Docker Compose override files (`!reset`, profiles) | the server setup on top of the development file | <https://docs.docker.com/reference/compose-file/merge/> |
+| PostgreSQL `pg_dump`, MongoDB `mongodump` | backup and restore | <https://www.postgresql.org/docs/18/app-pgdump.html>, <https://www.mongodb.com/docs/database-tools/mongodump/> |
+| sslip.io | a host name for a bare IP address | <https://sslip.io/> |
+
 ## Data sources
 
 - Open Library (book metadata and covers, Phase 3): <https://openlibrary.org/developers/api>. Fetched once with `scripts/seed/fetch-openlibrary.ts` (Search API, Works API, ISBN API; one request at a time with a pause, descriptive User-Agent), committed as `scripts/seed/books.json`, used under their terms. Open Library data is published as open data; cover images are served from <https://covers.openlibrary.org> and credited by the `openLibraryId` of each book. Prices and stock in the seed file are generated, not from Open Library.
@@ -155,4 +164,5 @@ The university allows AI-assisted development for this assignment. We disclose i
 | 5 | Order checkout and tracking, generated gRPC clients, retries, circuit breakers, transactional outbox, tests, Compose demo, CI and ADR-0015 |
 | 6 | Notification Service code (RabbitMQ consumer, retry and dead-letter handling, Persian templates, SMTP and mock SMS, history API), unit and Testcontainers tests, Dockerfile, Compose and CI, ADR-0017 and docs; running the tests, the stack and the failure checks |
 | 8a | Web foundation (BFF login, token refresh, admin guard, shared components, Admin → Users page), Persian texts, tests, Dockerfile, Compose and CI, ADR-0016, Track P brief; running the tests, the stack and the browser checks |
+| 9b | Production Compose override, Caddy, deploy, backup and rehearsal scripts, server runbook; running the rehearsal, restore and end-to-end checks |
 | 8b | Storefront (registration, catalog, book page, cart, checkout, confirmation), Persian texts, unit tests, Playwright test and CI steps, docs; running the tests, the stack and the browser checks |

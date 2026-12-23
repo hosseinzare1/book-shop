@@ -1,0 +1,11 @@
+# HTTPS for the public site. Caddy gets the certificate from Let's Encrypt and renews it.
+# It sends everything to Kong's internal port: only there Kong believes X-Forwarded-For
+# (ADR-0018), and Caddy replaces that header with the address of the real caller, so login
+# limits still count per customer.
+{$SITE_ADDRESS} {
+	{$CADDY_TLS}
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+	reverse_proxy kong:8010
+}
