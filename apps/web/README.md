@@ -1,6 +1,6 @@
 # Web app
 
-The BookShop website: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui and TanStack Query. Persian and right-to-left. Phase 8a contains the login, the admin panel frame and **Admin → Users**. The storefront follows in Phase 8b.
+The BookShop website: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui and TanStack Query. Persian and right-to-left. It contains the shop (catalog, cart, checkout), login and registration, the admin panel frame and **Admin → Users**. Account pages and the remaining admin sections follow in Phase 8c.
 
 Design decisions: [ADR-0016](../../docs/adr/0016-web-foundation-and-bff.md). Persian and English boundaries: [ADR-0011](../../docs/adr/0011-persian-ui-and-localization-boundaries.md).
 
@@ -36,6 +36,7 @@ Log in as admin with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from the root `.env`. If y
 | `pnpm --filter web typecheck` | TypeScript check |
 | `pnpm --filter web test` | tests (`test:cov` adds coverage, as in CI) |
 | `pnpm --filter web build` | production build |
+| `make e2e-web` (repo root) | a purchase in a real browser against the running stack |
 | `pnpm --filter web api:generate` | new API types after a file in `docs/api/openapi/` changed |
 
 ## Folders
@@ -43,6 +44,7 @@ Log in as admin with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from the root `.env`. If y
 ```text
 src/
   app/                    pages (a folder = a URL) and server routes
+    (shop)/               the shop: home, books, cart, checkout (the brackets are not part of the URL)
     admin/<section>/      one folder per admin section
     bff/                  the server side the browser talks to
   features/<section>/     the code of one section: list, forms, queries
@@ -50,6 +52,7 @@ src/
   components/shared/      DataTable, StatusBadge, ConfirmDialog, SearchInput, …
   components/form/        form fields
   components/admin/       sidebar and page frame
+  components/shop/        header of the shop
   hooks/                  useListParams
   lib/api/                API functions and types; generated/ is never edited by hand
   lib/format/             money, numbers, Jalali dates
@@ -58,6 +61,7 @@ src/
   server/                 server-only code: tokens, cookies, service URLs
   proxy.ts                runs before each request: token refresh and admin guard
 test/                     tests
+e2e/                      Playwright test (make e2e-web)
 ```
 
 ## How login and API calls work
@@ -77,12 +81,28 @@ sequenceDiagram
     W-->>B: the same answer, plus new cookies after a refresh
 ```
 
-- `POST /bff/auth/login` stores both tokens in `httpOnly`, `Secure`, `SameSite=Lax` cookies. Page JavaScript can never read them.
+- `POST /bff/auth/login` and `/bff/auth/register` store both tokens in `httpOnly`, `Secure`, `SameSite=Lax` cookies. Page JavaScript can never read them.
 - `/bff/api/<path>` forwards through Kong to the service that owns `<path>`. The list of allowed paths and who may use them is [`src/server/bff/routes.ts`](src/server/bff/routes.ts). A new API path must be added there.
 - The admin rule is checked in `proxy.ts`, in the admin layout, in the BFF route and again by each service.
 - The web app adds two error types of its own: `service-unavailable` (503, a service did not answer) and `network-error` (only in the browser, no connection).
 
 Environment variables (set in `docker-compose.yml`): `API_URL` (the gateway), `JWT_PUBLIC_KEY_FILE`. Health: `/health/live`, `/health/ready`.
+
+## How the shop works
+
+- **Catalog:** search, filters, sort and page are in the URL, through the same `useListParams()` as the admin lists. The search box is in the header.
+- **Cart:** [`cart-store.ts`](src/features/cart/cart-store.ts) saves only book ids and quantities in `localStorage`. Titles, prices and stock always come from the API, so an old cart never shows an old price.
+- **Checkout:** `/checkout` needs a login; the cart is still there afterwards. The customer picks one of the [test cards](../../docs/api/README.md#test-payments).
+- **No double orders:** [`attempt.ts`](src/features/checkout/attempt.ts) decides what the next click sends.
+
+| What happened | Next click |
+|---|---|
+| First try | new order with a new `Idempotency-Key` |
+| Card declined or Payment Service down | `POST /orders/:id/pay` for the same order |
+| Same, but the cart or address changed | new order |
+| No answer, so the result is unknown | exactly the same request again; the form is locked until then |
+
+The attempt lives in memory. After a page reload the next click is a new order. A failed order holds no stock and takes no money.
 
 ## How to add an admin page
 

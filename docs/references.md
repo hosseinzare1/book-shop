@@ -103,6 +103,9 @@ Sources for Phase 3 design details: MongoDB atomicity of single-document updates
 | openapi-typescript, openapi-fetch | typed API client from our OpenAPI files | <https://openapi-ts.dev/> |
 | react-hook-form, zod | forms and validation | <https://react-hook-form.com/>, <https://zod.dev/> |
 | Vazirmatn (Saber Rastikerdar, SIL Open Font License) through Fontsource | Persian font | <https://github.com/rastikerdar/vazirmatn>, <https://fontsource.org/> |
+| Zustand (Phase 8b) | shopping cart, saved in the browser | <https://zustand.docs.pmnd.rs/> |
+| Playwright (Phase 8b) | test in a real browser | <https://playwright.dev/> |
+| Open Library Covers API (Phase 8b) | book covers in two sizes | <https://openlibrary.org/dev/docs/api/covers> |
 | Vitest, Testing Library | tests | <https://vitest.dev/>, <https://testing-library.com/> |
 
 Sources for Phase 8a design details: Backends for Frontends pattern <https://samnewman.io/patterns/architectural/bff/>; Next.js proxy file convention <https://nextjs.org/docs/app/api-reference/file-conventions/proxy>; OWASP CSRF Prevention Cheat Sheet (Fetch Metadata) <https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html>; `Set-Cookie` attributes <https://developer.mozilla.org/docs/Web/HTTP/Reference/Headers/Set-Cookie>.
@@ -152,3 +155,4 @@ The university allows AI-assisted development for this assignment. We disclose i
 | 5 | Order checkout and tracking, generated gRPC clients, retries, circuit breakers, transactional outbox, tests, Compose demo, CI and ADR-0015 |
 | 6 | Notification Service code (RabbitMQ consumer, retry and dead-letter handling, Persian templates, SMTP and mock SMS, history API), unit and Testcontainers tests, Dockerfile, Compose and CI, ADR-0017 and docs; running the tests, the stack and the failure checks |
 | 8a | Web foundation (BFF login, token refresh, admin guard, shared components, Admin → Users page), Persian texts, tests, Dockerfile, Compose and CI, ADR-0016, Track P brief; running the tests, the stack and the browser checks |
+| 8b | Storefront (registration, catalog, book page, cart, checkout, confirmation), Persian texts, unit tests, Playwright test and CI steps, docs; running the tests, the stack and the browser checks |

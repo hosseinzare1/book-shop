@@ -17,6 +17,8 @@ The browser must use five services without its JavaScript ever seeing a token ([
 - **Types from the contracts.** `openapi-typescript` generates types from `docs/api/openapi/`, `openapi-fetch` (about 6 kB, same authors) uses them, and pages import small named functions such as `listUsers`. The generated files are committed.
 - **Little else.** Persian texts are plain TypeScript objects. `Intl` formats Jalali dates and Persian digits. `DataTable` is our own component, because the APIs do the sorting and paging. The Vazirmatn font is served by us. Tests use Vitest.
 
+**Added in Phase 8b:** `/bff/auth/register` is the third route that handles tokens, because User Service logs a new customer in at once. It shares its code with the login route. `proxy.ts` also sends signed-out visitors from `/checkout` to the login page.
+
 ## Alternatives considered
 
 | Option | Why not chosen |

@@ -147,6 +147,7 @@ Exact versions in [`apps/web/package.json`](../../apps/web/package.json). Reason
 |---|---|---|
 | Framework | `next` / `react`, `react-dom` | 16.5.2 / 19.3.1 |
 | Styles | `tailwindcss` / shadcn/ui code (CLI 4.24.1) / `radix-ui` / `lucide-react` | 4.3.5 / copied into `components/ui` / 1.8.4 / 1.92.0 |
+| Cart, browser test (Phase 8b) | `zustand` / `@playwright/test` | 5.1.1 / 1.66.1 |
 | Data | `@tanstack/react-query` / `openapi-typescript` / `openapi-fetch` | 5.108.7 / 7.13.0 / 0.17.0 |
 | Forms | `react-hook-form` / `@hookform/resolvers` / `zod` | 7.93.0 / 7.0.20 / 4.6.7 |
 | Other | `jose` / `sonner` / `@fontsource-variable/vazirmatn` | 6.3.1 / 2.0.8 / 5.3.1 |

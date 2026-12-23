@@ -789,8 +789,9 @@ Not graded directly, but it makes the demo video convincing and the system real.
 
 **8b — Storefront** (after Phase 7)
 
-- [ ] Home, catalog with search/filters/pagination (URL state), book detail with Open Library covers, cart (zustand + localStorage), checkout with address + test-card picker, order confirmation.
-- [ ] Served through Kong at `/`; Playwright smoke test (browse → login → checkout); CI job.
+- [x] Home, catalog with search/filters/pagination (URL state), book detail with Open Library covers, cart (zustand + localStorage), checkout with address + test-card picker, order confirmation.
+- [x] Customer registration page (added in 8b: without it a visitor cannot buy anything).
+- [x] Served through Kong at `/`; Playwright smoke test (browse → login → checkout); CI job.
 
 **8c — Account + remaining admin** (after 8b and Track M tasks M1–M2)
 
@@ -1139,7 +1140,7 @@ Rows are in execution order.
 | 8a | Web foundation + admin shell | Hossein | ✅ admin login, search, paging and role change checked in the browser, customers and visitors blocked, 88 tests, `make verify` 70/70, Track P brief ready | Phase 8a PR |
 | 6 | Notification Service | Hossein | ✅ 77 tests, 96.29% line coverage, `make verify` 75/75, live Persian emails for all six events, duplicates sent once, delivery after a Mailpit outage, DLQ and admin resend | Phase 6 PR |
 | 7 | Gateway, Compose, E2E, Chaos | Hossein | ✅ fresh clone passes `make up`, `make seed`, `make e2e` (19 tests) and `make verify` 85/85; admin login through Kong in the browser; breaker and DLQ chaos scripts, Part 3 report (open: teammate follows the README) | Phase 7 PR |
-| 8b | Storefront | Hossein | ⬜ | |
+| 8b | Storefront | Hossein | ✅ registration, catalog, cart and checkout checked in the browser through Kong; declined card, payment outage and good card gave one confirmed order and its emails; 121 web tests, Playwright test, `make e2e` 19/19, `make verify` 85/85 | Phase 8b PR |
 | 8c | Account + remaining admin | Hossein | ⬜ | |
 | 9 | Kubernetes (9a Minikube, 9b Cloud) | Hossein | ⬜ | `v0.8.0-k8s` |
 | 10 | CI/CD | Hossein | ⬜ | |

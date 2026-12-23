@@ -83,6 +83,7 @@ pnpm install          # dev tooling + the git hook that checks commit messages (
 make up               # creates .env and local JWT keys (.secrets/, gitignored), builds services, starts everything
 make verify           # health, database isolation, service and gateway checks; expect "0 failed"
 make e2e              # a customer's story through the gateway; expect "fail 0"
+make e2e-web          # a purchase in a real browser (downloads a small Chromium once); expect "1 passed"
 make test             # all services, requires Docker, pnpm and Go 1.27.4
 ```
 
