@@ -30,3 +30,7 @@ A single long database transaction across checkout would hide the order while Pa
 ## Consequences
 
 The design handles retries and known compensation failures. It does not provide distributed atomicity. A crash before recording an RPC outcome can leave an intermediate order requiring manual reconciliation. A lost final payment reply can leave an unknown charge outcome. Real payments would require reconciliation by attempt key before permitting a new charge. Product expires uncommitted reservations after five minutes. Confirmed orders whose refund succeeded but whose release failed require another cancellation request.
+
+## Update 2026-12-25 (Phase 11)
+
+Limiting the reconnect backoff was not enough. `grpc-js` has no connect timeout, and it asks DNS again only after a connection attempt has failed. An attempt to the old address of a replaced container can hang for more than a minute, so all trial calls in that time failed (seen once in CI). Order now opens a new channel, with its own connections, when the breaker becomes half-open. A shorter kernel timeout (`tcp_syn_retries`) also worked, but it is a container setting that Kubernetes does not allow by default.

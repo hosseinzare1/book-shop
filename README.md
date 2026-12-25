@@ -41,7 +41,7 @@ Full design (Phase 1): [`docs/architecture/`](docs/architecture/README.md) — C
 | Communication | REST + OpenAPI (external), gRPC (internal sync), RabbitMQ (async events) |
 | Gateway | Kong |
 | Deployment | Docker Compose, Kubernetes (Minikube), Kustomize; online demo with Compose on one server |
-| CI/CD & ops | GitHub Actions, Prometheus, Grafana, k6 |
+| CI/CD & ops | GitHub Actions, Prometheus, Alertmanager, Grafana, k6 |
 
 Exact versions: [ADR-0002](docs/adr/0002-tech-stack.md).
 
@@ -85,13 +85,14 @@ With Node.js and `pnpm install`, `make e2e-web` also buys a book in a real brows
 | All APIs, for example the book list | <http://localhost:8000/api/books> | orders and admin need a token from `POST /api/auth/login` |
 | Swagger UI: read and try the APIs | <http://localhost:8081> | paste an `accessToken` under **Authorize** |
 | Mailpit: every email the shop sends | <http://localhost:8025> | – |
+| Grafana: dashboards, after `make monitoring` | <http://localhost:3001> | `admin` / `local-grafana-pw` |
 | RabbitMQ: the message queues | <http://localhost:15672> | `bookshop` / `local-rabbitmq-pw` |
 
 These accounts exist only on your computer. If you changed `.env`, use your own values. Customers register on the website. At checkout, choose one of the test cards: no money moves.
 
 Use Chrome, Edge or Firefox for the website. Safari does not keep the login on `localhost`.
 
-Kubernetes: [runbook](docs/runbooks/kubernetes.md) (`make k8s-up`, `make k8s-deploy`). Pipelines: [CI/CD runbook](docs/runbooks/cicd.md).
+Kubernetes: [runbook](docs/runbooks/kubernetes.md) (`make k8s-up`, `make k8s-deploy`). Pipelines: [CI/CD runbook](docs/runbooks/cicd.md). Dashboards and alerts: [monitoring runbook](docs/runbooks/monitoring.md).
 
 ![pr](https://github.com/hosseinzare1/book-shop/actions/workflows/pr.yml/badge.svg) ![deploy](https://github.com/hosseinzare1/book-shop/actions/workflows/deploy.yml/badge.svg)
 

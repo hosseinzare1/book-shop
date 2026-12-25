@@ -142,6 +142,16 @@ Frameworks and libraries added in later phases (Kubernetes tooling, Prometheus/G
 | `dataaxiom/ghcr-cleanup-action` | removes old images | <https://github.com/dataaxiom/ghcr-cleanup-action> |
 | k6 | load smoke test | <https://grafana.com/docs/k6/latest/> |
 
+## Monitoring (Phase 11)
+
+| Tool | Use | Link |
+|---|---|---|
+| Prometheus 3, `promtool` | collects metrics, checks and tests the alert rules | <https://prometheus.io/docs/> |
+| Alertmanager | alert emails | <https://prometheus.io/docs/alerting/latest/configuration/> |
+| Grafana 13 | dashboards from files | <https://grafana.com/docs/grafana/latest/administration/provisioning/> |
+| RabbitMQ Prometheus plugin | metrics per queue (`/metrics/detailed`) | <https://www.rabbitmq.com/docs/prometheus> |
+| RED method (Tom Wilkie) | choice of the panels | <https://grafana.com/blog/2018/08/02/the-red-method-how-to-instrument-your-services/> |
+
 ## Data sources
 
 - Open Library (book metadata and covers, Phase 3): <https://openlibrary.org/developers/api>. Fetched once with `scripts/seed/fetch-openlibrary.ts` (Search API, Works API, ISBN API; one request at a time with a pause, descriptive User-Agent), committed as `scripts/seed/books.json`, used under their terms. Open Library data is published as open data; cover images are served from <https://covers.openlibrary.org> and credited by the `openLibraryId` of each book. Prices and stock in the seed file are generated, not from Open Library.
@@ -178,5 +188,6 @@ The university allows AI-assisted development for this assignment. We disclose i
 | 6 | Notification Service code (RabbitMQ consumer, retry and dead-letter handling, Persian templates, SMTP and mock SMS, history API), unit and Testcontainers tests, Dockerfile, Compose and CI, ADR-0017 and docs; running the tests, the stack and the failure checks |
 | 8a | Web foundation (BFF login, token refresh, admin guard, shared components, Admin → Users page), Persian texts, tests, Dockerfile, Compose and CI, ADR-0016, Track P brief; running the tests, the stack and the browser checks |
 | 9b | Production Compose override, Caddy, deploy, backup and rehearsal scripts, server runbook; running the rehearsal, restore and end-to-end checks |
+| 11 | Monitoring profile, dashboards, alert rules and their tests, chaos script options, the fix for Order's hanging gRPC connection, runbook; firing the alerts and taking the screenshots |
 | 9a, 10 | Kubernetes manifests and scripts, GitHub Actions workflows, runbooks; running them in CI |
 | 8b | Storefront (registration, catalog, book page, cart, checkout, confirmation), Persian texts, unit tests, Playwright test and CI steps, docs; running the tests, the stack and the browser checks |
