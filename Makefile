@@ -13,7 +13,7 @@ ASYNCAPI   ?= $(DOCKER_RUN) --entrypoint sh asyncapi/cli:6.3.0 -c
 BUF        ?= $(shell command -v buf >/dev/null 2>&1 && echo buf || \
                 echo 'docker run --rm -u "$(shell id -u):$(shell id -g)" -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache -v "$(CURDIR):/work" -w /work bufbuild/buf:1.76.0')
 
-.PHONY: help env keys up down clean ps logs debug-ports debug-ports-off verify seed test lint lint-api proto proto-gen \
+.PHONY: help env keys up down clean ps logs debug-ports debug-ports-off monitoring monitoring-off lint-monitoring verify seed test lint lint-api proto proto-gen \
         proto-breaking diagrams e2e e2e-web k8s-up k8s-build k8s-deploy k8s-e2e k8s-netpol k8s-hpa k8s-down load-test docs-pdf
 
 help: ## Show this help
@@ -49,6 +49,17 @@ debug-ports: ## Open the service ports (4001-4005, 5002, 5004, web 3000) on this
 
 debug-ports-off: ## Close the service ports again
 	$(COMPOSE) --profile debug stop debug-ports
+
+monitoring: env ## Start Prometheus, Alertmanager and Grafana (http://localhost:3001) next to the running stack
+	$(COMPOSE) up -d --wait prometheus alertmanager grafana
+
+monitoring-off: ## Stop the monitoring again (its data is kept)
+	$(COMPOSE) stop prometheus alertmanager grafana
+
+lint-monitoring: ## Check the Prometheus and Alertmanager config and test the alert rules (Docker)
+	docker run --rm -v "$(CURDIR)/deploy/monitoring:/m:ro" -w /m --entrypoint sh prom/prometheus:v3.17.0 -c \
+	  'promtool check config prometheus.yml && promtool test rules alerts_test.yml'
+	docker run --rm -v "$(CURDIR)/deploy/monitoring:/m:ro" --entrypoint amtool prom/alertmanager:v0.35.1 check-config /m/alertmanager.yml
 
 verify: ## Check container health, database isolation, services, gateway and web
 	@./scripts/dev/verify-infra.sh

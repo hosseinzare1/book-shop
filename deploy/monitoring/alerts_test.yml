@@ -1,0 +1,103 @@
+# Unit tests of alerts.yml with invented numbers: make lint-monitoring
+rule_files:
+  - alerts.yml
+evaluation_interval: 5s
+
+tests:
+  - name: a stopped service alerts after 30 seconds
+    interval: 5s
+    input_series:
+      - series: up{job="services", service="payment-service", instance="payment-service:4004"}
+        values: "1x5 0x20"
+    alert_rule_test:
+      - { eval_time: 45s, alertname: ServiceDown, exp_alerts: [] }
+      - eval_time: 65s
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: services, service: payment-service, instance: "payment-service:4004" }
+            exp_annotations:
+              summary: payment-service is down
+              description: Prometheus has not reached payment-service:4004 for 30 seconds.
+
+  - name: technical errors alert, declined cards and failed health checks do not
+    interval: 5s
+    input_series:
+      - series: http_requests_total{service="order-service", route="/orders", status="201"}
+        values: "0+8x60"
+      - series: http_requests_total{service="order-service", route="/orders", status="503"}
+        values: "0+2x60"
+      - series: http_requests_total{service="user-service", route="/users/me", status="200"}
+        values: "0+1x60"
+      - series: http_requests_total{service="user-service", route="/health/ready", status="503"}
+        values: "0+9x60"
+      - series: grpc_requests_total{service="payment-service", method="Pay", status="FailedPrecondition"}
+        values: "0+5x60"
+    promql_expr_test:
+      - expr: service:error_ratio:rate1m
+        eval_time: 4m
+        exp_samples:
+          - { labels: 'service:error_ratio:rate1m{service="order-service"}', value: 0.2 }
+          - { labels: 'service:error_ratio:rate1m{service="user-service"}', value: 0 }
+          - { labels: 'service:error_ratio:rate1m{service="payment-service"}', value: 0 }
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels: { severity: critical, service: order-service }
+            exp_annotations:
+              summary: order-service fails 20% of its requests
+              description: More than 5% of the requests ended with a technical error for 1 minute.
+
+  - name: high CPU and memory, each service against its own limit
+    interval: 5s
+    input_series:
+      - series: process_cpu_seconds_total{job="services", service="product-service"}
+        values: "0+4.5x60"
+      - series: process_cpu_seconds_total{job="services", service="user-service"}
+        values: "0+0.5x60"
+      - series: process_resident_memory_bytes{job="services", service="payment-service"}
+        values: "120795955x60" # 90% of 128 MB
+      - series: process_resident_memory_bytes{job="services", service="user-service"}
+        values: "201326592x60" # 50% of 384 MB
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: HighCPUUsage
+        exp_alerts:
+          - exp_labels: { severity: warning, service: product-service }
+            exp_annotations:
+              summary: product-service uses 90% of a CPU core
+              description: CPU usage was above 80% of one core for 1 minute.
+      - eval_time: 4m
+        alertname: HighMemoryUsage
+        exp_alerts:
+          - exp_labels: { severity: warning, service: payment-service }
+            exp_annotations:
+              summary: payment-service uses 90% of its memory limit
+              description: Memory was above 85% of the container limit for 1 minute. At 100% Docker kills the container.
+
+  - name: an open breaker and a dead letter alert at once
+    interval: 5s
+    input_series:
+      - series: circuit_breaker_state{service="order-service", target="payment"}
+        values: "0x5 1x5 2 1x5 0x20"
+      - series: rabbitmq_detailed_queue_messages{service="rabbitmq", queue="notification.dlq"}
+        values: "0x5 1x40"
+      - series: rabbitmq_detailed_queue_messages{service="rabbitmq", queue="notification.q"}
+        values: "7x40"
+    alert_rule_test:
+      - { eval_time: 25s, alertname: CircuitBreakerOpen, exp_alerts: [] }
+      - eval_time: 60s # half-open: still firing
+        alertname: CircuitBreakerOpen
+        exp_alerts:
+          - exp_labels: { severity: critical, service: order-service, target: payment }
+            exp_annotations:
+              summary: order-service stopped calling payment
+              description: Five calls in a row failed, so the circuit breaker is open and new calls fail at once.
+      - { eval_time: 3m, alertname: CircuitBreakerOpen, exp_alerts: [] }
+      - eval_time: 30s
+        alertname: DLQNotEmpty
+        exp_alerts:
+          - exp_labels: { severity: warning, service: rabbitmq, queue: notification.dlq }
+            exp_annotations:
+              summary: 1 message(s) in notification.dlq
+              description: Notification Service gave up on these messages. Nobody received the email or SMS.

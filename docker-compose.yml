@@ -13,7 +13,7 @@
 #   debug       debug-ports: direct access to every service
 #   seed        product-seed: loads the book catalog (make seed)
 #   e2e         end-to-end tests (make e2e)
-#   monitoring  Prometheus and Grafana, added in Phase 11
+#   monitoring  Prometheus, Alertmanager and Grafana (make monitoring, docs/runbooks/monitoring.md)
 # Image versions are pinned and documented in docs/adr/0002-tech-stack.md.
 
 name: bookshop
@@ -488,6 +488,78 @@ services:
       - "127.0.0.1:${NOTIFICATION_SERVICE_PORT:-4005}:4005"
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
 
+  # Monitoring (ADR-0020): `make monitoring`. Config, alerts and dashboards: deploy/monitoring/.
+  # Reads /metrics of the services, Kong and RabbitMQ every 5 s and checks the alert rules.
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    mem_limit: 384m
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=1GB
+      - --web.external-url=http://localhost:${PROMETHEUS_PORT:-9090}
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./deploy/monitoring:/etc/prometheus:ro # the folder: a replaced file would not reach the container
+      - prometheus_data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Groups the alerts and sends them as emails to Mailpit.
+  alertmanager:
+    profiles: [monitoring]
+    image: prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    mem_limit: 64m
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --cluster.listen-address= # one instance, no cluster
+      - --web.external-url=http://localhost:${ALERTMANAGER_PORT:-9093}
+    ports:
+      - "127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093"
+    volumes:
+      - ./deploy/monitoring:/etc/alertmanager:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9093/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Dashboards: http://localhost:3001. Everything comes from files, so there is no volume.
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-local-grafana-pw}
+      GF_SERVER_ROOT_URL: http://localhost:${GRAFANA_PORT:-3001}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/service-health.json
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_LOG_LEVEL: warn
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - ./deploy/monitoring/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/dashboards:/etc/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
   # End-to-end tests against the running stack: `make e2e`. Needs no Node.js on this computer.
   e2e:
     profiles: [e2e]
@@ -509,3 +581,4 @@ volumes:
   mongo_data:
   redis_data:
   rabbitmq_data:
+  prometheus_data:
