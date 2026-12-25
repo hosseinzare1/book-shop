@@ -7,7 +7,9 @@ configMapGenerator:
     literals:
       - PORT=4005
       - LOG_LEVEL=info
-      - SMTP_HOST=mailpit
+      # The full name: the mail library asks DNS itself and skips the cluster's search domains, so
+      # "mailpit" alone can reach the outside DNS server, which may answer it with a wrong address.
+      - SMTP_HOST=mailpit.bookshop.svc.cluster.local
       - SMTP_PORT=1025
       - SMTP_SECURE=false
       - EMAIL_FROM=no-reply@bookshop.local

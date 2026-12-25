@@ -868,14 +868,14 @@ admin pages.
 
 **9a — Minikube (local)**
 
-- [ ] `scripts/k8s/minikube-up.sh`: `minikube start --cpus=4 --memory=6g --cni=calico` (NetworkPolicy support), `metrics-server` addon; namespaces `bookshop`, `kong`, `monitoring`.
+- [x] `scripts/k8s/minikube-up.sh`: `minikube start --cpus=4 --memory=6g --cni=calico` (NetworkPolicy support), `metrics-server` addon; namespaces `bookshop`, `kong`, `monitoring`.
 - [x] `deploy/k8s/base/<service>/`: Deployment (2 replicas, the web app 1; probes on `/health/*`, requests/limits, non-root + read-only rootfs, rolling updates), Service, ConfigMap, Secret (`secretGenerator` from gitignored env files), HPA (CPU 70% for product/order; web stays at one replica, see [ADR-0016](docs/adr/0016-web-foundation-and-bff.md)), PDB.
 - [x] Data tier: one Postgres StatefulSet + init Job (3 DBs/roles), one Mongo StatefulSet + init (2 DBs/users), Redis, RabbitMQ (official images), Mailpit (minikube overlay only).
 - [x] Migration Jobs; product seed Job.
 - [x] NetworkPolicies: default-deny; gateway → web/services; backend services → their DB server, RabbitMQ, Redis (product only); order → product/payment gRPC; monitoring → `/metrics`. Kong and web cannot reach any DB.
-- [ ] Kong Ingress Controller (Helm `kong/ingress`), `Ingress` + `KongPlugin`s (jwt, rate-limiting, cors, correlation-id, prometheus); access via `minikube tunnel`, host `bookshop.local`.
+- [x] Kong Ingress Controller (Helm `kong/ingress`), `Ingress` + `KongPlugin`s (jwt, rate-limiting, cors, correlation-id, prometheus); access via `minikube tunnel` on `http://localhost:8088` (the `Secure` login cookies need `localhost`).
 - [x] Overlays `minikube` and `ci` (kind, 1 replica, small resources).
-- [ ] `make k8s-up`, `make k8s-deploy`, `make k8s-e2e` (Phase 7 e2e against the ingress); HPA demo script.
+- [x] `make k8s-up`, `make k8s-deploy`, `make k8s-e2e` (Phase 7 e2e against the ingress); HPA demo script.
 - [x] `docs/runbooks/kubernetes.md`.
 
 **9b — Online demo server** ([ADR-0019](docs/adr/0019-compose-online-kubernetes-on-minikube.md): Compose online, no cloud Kubernetes)
@@ -1141,7 +1141,7 @@ Rows are in execution order.
 | 7 | Gateway, Compose, E2E, Chaos | Hossein | ✅ fresh clone passes `make up`, `make seed`, `make e2e` (19 tests) and `make verify` 85/85; admin login through Kong in the browser; breaker and DLQ chaos scripts, Part 3 report (open: teammate follows the README) | Phase 7 PR |
 | 8b | Storefront | Hossein | ✅ registration, catalog, cart and checkout checked in the browser through Kong; declined card, payment outage and good card gave one confirmed order and its emails; 121 web tests, Playwright test, `make e2e` 19/19, `make verify` 85/85 | Phase 8b PR |
 | 8c | Account + remaining admin | Hossein | ⬜ | |
-| 9 | Deployment (9a Minikube, 9b Online server) | Hossein | 🟨 9a: deploys on kind in CI, e2e 19/19 through the Kong ingress, NetworkPolicies 12/12; open: run on Minikube (HPA, self-healing). 9b rehearsed on a laptop over HTTPS, backup restored; open: the deploy/rollback script and the real server | `v0.8.0-k8s` |
+| 9 | Deployment (9a Minikube, 9b Online server) | Hossein | 🟨 9a done: on Minikube all pods Ready, e2e 19/19 through the Kong ingress, NetworkPolicies 12/12, product-service scaled 2 → 4 → 2 under load, a deleted pod was replaced; also runs on kind in CI. 9b rehearsed on a laptop over HTTPS, backup restored; open: the deploy/rollback script and the real server | `v0.8.0-k8s` |
 | 10 | CI/CD | Hossein | 🟨 PR pipeline with kind, Trivy, multi-arch publish; open: deploy and rollback on the real server | |
 | 11 | Monitoring & Alerts | Hossein | ⬜ | |
 | 12 | Testing & Load | Hossein | ⬜ | |
