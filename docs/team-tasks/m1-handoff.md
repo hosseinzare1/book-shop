@@ -23,7 +23,7 @@ Look for **fail 0** at the end. The steps show an order, a replay, a cancellatio
 
 ## Mahdieh
 
-**Start Track M.** Complete [M0](mahdieh-payment.md#m0--warm-up-any-time) if outstanding, then work on [M1 — Simulation engine](mahdieh-payment.md#m1--simulation-engine). This is your first coding task. It shares a name with the release milestone.
+**Track M is finished** (M1 to M4 are merged); only the warm-up M0 is open. The steps below show how it started. Complete [M0](mahdieh-payment.md#m0--warm-up-any-time) if outstanding, then work on [M1 — Simulation engine](mahdieh-payment.md#m1--simulation-engine). This is your first coding task. It shares a name with the release milestone.
 
 - Read [Payment](../../team-learning/phase-04-payment-service.md) and [Order](../../team-learning/phase-05-order-service.md). Try the [Payment gRPC examples](../../services/payment-service/README.md#run-and-try-it). Use a new payment attempt key for each new outcome.
 - Branch from updated `main` with `git switch -c feat/payment-simulation-engine`. Paste the M1 prompt from your brief into Cursor and review the plan before editing.
@@ -48,7 +48,7 @@ Request Hossein's review. Continue with M2, M3 and M4 in separate PRs after the 
 
 - Read [Product](../../team-learning/phase-03-product-service.md) and [Order](../../team-learning/phase-05-order-service.md). In [Swagger UI](http://localhost:8081/?urls.primaryName=Product%20Service), try `GET /books` with `q=harry`. Find the available stock and price in rials.
 - In [Swagger UI, Order Service](http://localhost:8081/?urls.primaryName=Order%20Service), look at the admin list and status operations. Identify which two status changes an admin can make. You can inspect the schemas without signing in.
-- Wait for Hossein to merge Phase 8a and mark [Track P](parisa-admin-panel.md) **Ready**. Then update `main`, read the web README and copy the Admin → Users example for P1. Use `feat/web-admin-books-list` for that PR. Hossein owns authentication, shared components and the generated client.
+- Phase 8a is merged and [Track P](parisa-admin-panel.md) is **Ready**. Update `main`, read the web README and copy the Admin → Users example for P1. Use `feat/web-admin-books-list` for that PR. Hossein owns authentication, shared components and the generated client.
 - Submit one task per PR, starting with P1 and ending with P6. Include web lint and typecheck results and screenshots of the Persian RTL layout.
 
 ## Place an order in Swagger

@@ -497,7 +497,7 @@ flowchart LR
     P13 -.optional.-> P14[14 Bonus]
 ```
 
-**Execution order (Hossein):** 0 ✅ → 1 → 2 → 3 → 4 (core) → 5 → **M1** → 8a → 6 → 7 → 8b → 8c → 9a → 9b → 10 → 11 → 12 → 13.
+**Execution order (Hossein):** 0 → 1 → 2 → 3 → 4 (core) → 5 → **M1** → 8a → 6 → 7 → 8b → 9a → 10 → 11 (all done) → **8c (next)** → 9b and the server part of 10 (need the real server) → 12 → 13.
 
 **Team tracks:** Mahdieh starts Track M at M1. Parisa starts Track P when 8a is merged. Both run in parallel with Hossein's Phases 6–9. Hossein reviews their PRs between his own sessions.
 
@@ -599,7 +599,7 @@ Also establishes the **NestJS service blueprint** reused by Product, Order and N
 
 **DoD:** register/login/me via curl through compose; coverage ≥ 70%; CI green.
 
-**Result:** done, see the Phase 2 PR. Design details and deviations: [ADR-0012](docs/adr/0012-nestjs-service-blueprint.md).
+**Result:** done, see [#5](https://github.com/hosseinzare1/book-shop/pull/5). Design details and deviations: [ADR-0012](docs/adr/0012-nestjs-service-blueprint.md).
 
 **Kickoff prompt**
 
@@ -627,7 +627,7 @@ team-learning/phase-02-user-service.md (auth, JWT, password hashing, what a "ser
 
 **DoD:** search/filter works via curl; seeded catalog visible; concurrency test green; CI green.
 
-**Result:** done, see the Phase 3 PR. Stock, cache and deviations from the design: [ADR-0013](docs/adr/0013-product-service-stock-and-cache.md).
+**Result:** done, see [#6](https://github.com/hosseinzare1/book-shop/pull/6). Stock, cache and deviations from the design: [ADR-0013](docs/adr/0013-product-service-stock-and-cache.md).
 
 **Kickoff prompt**
 
@@ -713,7 +713,8 @@ User, Product, Payment (core) and Order work together over gRPC in Docker Compos
 
 - [x] Published `v0.5.0-services` at the [Phase 5 merge](https://github.com/hosseinzare1/book-shop/pull/8). The [quick start](README.md#run-locally-with-docker-compose) runs all four services.
 - [x] [Mahdieh’s brief](docs/team-tasks/mahdieh-payment.md) is **Ready**. The [team handoff](docs/team-tasks/m1-handoff.md) covers Track M, Parisa’s P0 warm-up and the walkthrough.
-- [ ] Hossein notifies Mahdieh to start Track M and shares the handoff with Parisa.
+- [x] Hossein notifies Mahdieh to start Track M (finished in [#18](https://github.com/hosseinzare1/book-shop/pull/18) to [#21](https://github.com/hosseinzare1/book-shop/pull/21)).
+- [ ] Hossein shares the handoff with Parisa.
 - [ ] Short walkthrough with both teammates (30–45 min): run the stack, place an order with `curl`/Swagger, show where their code will go.
 
 ---
@@ -916,9 +917,11 @@ I do all sign-ups and type all secrets myself.
 - [x] Reusable workflows `_node-service.yml`, `_go-service.yml`: lint → unit → integration (Testcontainers) → build image → Trivy scan; called per service with `paths` filters.
 - [x] `contracts.yml`: OpenAPI/AsyncAPI lint, `buf lint` + `buf breaking`.
 - [x] **PR pipeline** (`pr.yml`): affected service jobs + compose e2e + **deploy to a throwaway kind cluster** (`overlays/ci`), wait for rollouts, run e2e + k6 smoke.
-- [ ] **Main pipeline** (`deploy.yml`): build **multi-arch** images tagged `sha-<short>` → push to GHCR → deploy to the **online server** over SSH (key and host in the `production` **GitHub Environment**) → wait for healthy containers → smoke test against the public URL → go back to the previous tag on failure.
+- [x] **Main pipeline, images** (`deploy.yml`): build **multi-arch** images tagged `sha-<short>` → push to GHCR.
+- [ ] **Main pipeline, server** (written, waits for the real server): deploy to the **online server** over SSH (key and host in the `production` **GitHub Environment**) → wait for healthy containers → smoke test against the public URL → go back to the previous tag on failure.
 - [x] Manual `workflow_dispatch` to redeploy a given tag (rollback button).
-- [ ] Budget controls from §7.3 (caching, concurrency groups, GHCR cleanup workflow); required checks in branch protection; status badges in README.
+- [x] Budget controls from §7.3 (caching, concurrency groups, GHCR cleanup workflow); status badges in README.
+- [ ] Required checks in branch protection (needs GitHub Pro, see Phase 0).
 - [x] `docs/runbooks/cicd.md` with a pipeline diagram (Mermaid) and how to read a failed run.
 
 **DoD:** a PR shows all checks including the kind deploy; merging to `main` deploys to the server automatically and the smoke test passes; a deliberately broken deploy is rolled back (screenshots in `docs/reports/assets/cicd/`).
@@ -1124,25 +1127,34 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 
 ## 13. Progress Tracker
 
-Rows are in execution order.
+**State on 2026-12-25:** the services, gateway, storefront, Kubernetes, CI and monitoring work. Open, in this order:
+
+1. **8c** — account pages and the remaining admin pages. Nothing blocks it.
+2. **9b + 10** — the real server. Hossein provides the server, host name and email provider.
+3. **Track P** — admin Books and Orders (Parisa). Needed for the demo video.
+4. **12** testing and load, then **13** report, PDFs, video and submission.
+
+Smaller open points: instructor access and `main` protection (Phase 0), the walkthrough with both teammates (M1), a teammate following the README (Phase 7).
+
+Rows are roughly in execution order.
 
 | Phase | Title | Owner | Status | PR / Tag |
 |---|---|---|---|---|
-| 0 | Foundation | Hossein | ✅ infra healthy, DB isolation 38/38, CI green (open: `main` protection needs GitHub Pro; add instructor) | #1 |
-| 1 | Design & Contracts | Hossein | ✅ specs/protos lint clean, Swagger UI shows 5 specs, 15 diagrams exported, CI green | #3 · `v0.1.0-design` |
-| 2 | User Service | Hossein | ✅ register/login/me via compose + curl, 51 tests, coverage 97.9% lines, `make verify` 48/48 | Phase 2 PR |
-| 3 | Product Service | Hossein | ✅ catalog seeded from Open Library, search/filter via curl, gRPC via grpcurl, concurrency test (50 orders / 10 copies) green, 77 tests, coverage 96.9% lines, `make verify` 55/55 | Phase 3 PR |
-| 4 | Payment Service core (Go) | Hossein | ✅ gRPC replay, decline and refunds, race tests, 92.8% core coverage, `make verify` 61/61, Track M brief ready | Phase 4 PR |
+| 0 | Foundation | Hossein | ✅ infra healthy, DB isolation 38/38, CI green (open: `main` protection needs GitHub Pro; add instructor) | [#1](https://github.com/hosseinzare1/book-shop/pull/1) |
+| 1 | Design & Contracts | Hossein | ✅ specs/protos lint clean, Swagger UI shows 5 specs, 15 diagrams exported, CI green | [#3](https://github.com/hosseinzare1/book-shop/pull/3) · `v0.1.0-design` |
+| 2 | User Service | Hossein | ✅ register/login/me via compose + curl, 51 tests, coverage 97.9% lines, `make verify` 48/48 | [#5](https://github.com/hosseinzare1/book-shop/pull/5) |
+| 3 | Product Service | Hossein | ✅ catalog seeded from Open Library, search/filter via curl, gRPC via grpcurl, concurrency test (50 orders / 10 copies) green, 77 tests, coverage 96.9% lines, `make verify` 55/55 | [#6](https://github.com/hosseinzare1/book-shop/pull/6) |
+| 4 | Payment Service core (Go) | Hossein | ✅ gRPC replay, decline and refunds, race tests, 92.8% core coverage, `make verify` 61/61, Track M brief ready | [#7](https://github.com/hosseinzare1/book-shop/pull/7) |
 | 5 | Order Service + resilience | Hossein | ✅ 37 tests, 97.02% line coverage, `make verify` 65/65, live decline, breaker recovery and 11 confirmed RabbitMQ publishes | [#8](https://github.com/hosseinzare1/book-shop/pull/8) |
-| M1 | Initial version | Hossein | 🟨 Services tagged, 65/65 checks and checkout demo passed. Team notification and walkthrough pending | [`v0.5.0-services`](https://github.com/hosseinzare1/book-shop/tree/v0.5.0-services) |
-| 8a | Web foundation + admin shell | Hossein | ✅ admin login, search, paging and role change checked in the browser, customers and visitors blocked, 88 tests, `make verify` 70/70, Track P brief ready | Phase 8a PR |
-| 6 | Notification Service | Hossein | ✅ 77 tests, 96.29% line coverage, `make verify` 75/75, live Persian emails for all six events, duplicates sent once, delivery after a Mailpit outage, DLQ and admin resend | Phase 6 PR |
-| 7 | Gateway, Compose, E2E, Chaos | Hossein | ✅ fresh clone passes `make up`, `make seed`, `make e2e` (19 tests) and `make verify` 85/85; admin login through Kong in the browser; breaker and DLQ chaos scripts, Part 3 report (open: teammate follows the README) | Phase 7 PR |
-| 8b | Storefront | Hossein | ✅ registration, catalog, cart and checkout checked in the browser through Kong; declined card, payment outage and good card gave one confirmed order and its emails; 121 web tests, Playwright test, `make e2e` 19/19, `make verify` 85/85 | Phase 8b PR |
+| M1 | Initial version | Hossein | 🟨 Services tagged, 65/65 checks and checkout demo passed. Mahdieh finished Track M. Handoff to Parisa and walkthrough pending | [`v0.5.0-services`](https://github.com/hosseinzare1/book-shop/tree/v0.5.0-services) |
+| 8a | Web foundation + admin shell | Hossein | ✅ admin login, search, paging and role change checked in the browser, customers and visitors blocked, 88 tests, `make verify` 70/70, Track P brief ready | [#29](https://github.com/hosseinzare1/book-shop/pull/29) |
+| 6 | Notification Service | Hossein | ✅ 77 tests, 96.29% line coverage, `make verify` 75/75, live Persian emails for all six events, duplicates sent once, delivery after a Mailpit outage, DLQ and admin resend | [#31](https://github.com/hosseinzare1/book-shop/pull/31) |
+| 7 | Gateway, Compose, E2E, Chaos | Hossein | ✅ fresh clone passes `make up`, `make seed`, `make e2e` (19 tests) and `make verify` 85/85; admin login through Kong in the browser; breaker and DLQ chaos scripts, Part 3 report (open: teammate follows the README) | [#32](https://github.com/hosseinzare1/book-shop/pull/32) |
+| 8b | Storefront | Hossein | ✅ registration, catalog, cart and checkout checked in the browser through Kong; declined card, payment outage and good card gave one confirmed order and its emails; 121 web tests, Playwright test, `make e2e` 19/19, `make verify` 85/85 | [#33](https://github.com/hosseinzare1/book-shop/pull/33) |
 | 8c | Account + remaining admin | Hossein | ⬜ | |
-| 9 | Deployment (9a Minikube, 9b Online server) | Hossein | 🟨 9a done: on Minikube all pods Ready, e2e 19/19 through the Kong ingress, NetworkPolicies 12/12, product-service scaled 2 → 4 → 2 under load, a deleted pod was replaced; also runs on kind in CI. 9b rehearsed on a laptop over HTTPS, backup restored, deploy script rolled back a broken release; open: the real server | `v0.8.0-k8s` |
-| 10 | CI/CD | Hossein | 🟨 PR pipeline with kind, Trivy, multi-arch publish; open: deploy and rollback on the real server | |
-| 11 | Monitoring & Alerts | Hossein | ✅ two dashboards with live data from all 5 services; payment outage fired `ServiceDown` and `CircuitBreakerOpen` with emails in Mailpit; `HighErrorRate`, `HighCPUUsage` and `DLQNotEmpty` fired too; screenshots saved; hanging gRPC reconnect in Order fixed; `make e2e` 19/19, `make verify` 90/90 | Phase 11 PR |
+| 9 | Deployment (9a Minikube, 9b Online server) | Hossein | 🟨 9a done: on Minikube all pods Ready, e2e 19/19 through the Kong ingress, NetworkPolicies 12/12, product-service scaled 2 → 4 → 2 under load, a deleted pod was replaced; also runs on kind in CI. 9b rehearsed on a laptop over HTTPS, backup restored, deploy script rolled back a broken release; open: the real server | [#35](https://github.com/hosseinzare1/book-shop/pull/35) · [#36](https://github.com/hosseinzare1/book-shop/pull/36) · [#37](https://github.com/hosseinzare1/book-shop/pull/37) · [`v0.8.0-k8s`](https://github.com/hosseinzare1/book-shop/tree/v0.8.0-k8s) |
+| 10 | CI/CD | Hossein | 🟨 PR pipeline with kind, Trivy, multi-arch publish; open: deploy and rollback on the real server | [#36](https://github.com/hosseinzare1/book-shop/pull/36) |
+| 11 | Monitoring & Alerts | Hossein | ✅ two dashboards with live data from all 5 services; payment outage fired `ServiceDown` and `CircuitBreakerOpen` with emails in Mailpit; `HighErrorRate`, `HighCPUUsage` and `DLQNotEmpty` fired too; screenshots saved; hanging gRPC reconnect in Order fixed; `make e2e` 19/19, `make verify` 90/90 | [#40](https://github.com/hosseinzare1/book-shop/pull/40) |
 | 12 | Testing & Load | Hossein | ⬜ | |
 | 13 | Docs, Report, Video, Submission | Hossein | ⬜ | `v1.0.0-submission` |
 | 14 | Bonus (optional) | Hossein | ⬜ | |

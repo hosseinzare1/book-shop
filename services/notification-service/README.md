@@ -60,7 +60,7 @@ Good to know:
 - **Resend:** one attempt. The old copy in the DLQ stays until you purge the queue, and a failed resend adds another.
 - **Texts** are in [`src/templates/`](src/templates/). HTML views escape every value from an event.
 - **SMS:** the mock provider writes the text to the log. For a real company, implement `SmsProvider` and change one line in [`notifications.module.ts`](src/notifications/notifications.module.ts).
-- **"Pay again" and tracking links** point to `/orders/{id}` on the web app. That page arrives in Phase 8b.
+- **"Pay again" and tracking links** point to `/orders/{id}` on the web app. That page arrives in Phase 8c.
 - **Queue arguments** cannot change on an existing queue. After changing `RETRY_DELAY_MS`, delete `notification.retry` first (when it is empty).
 
 ## Configuration

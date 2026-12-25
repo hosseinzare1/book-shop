@@ -1,6 +1,6 @@
 # Track M — Payment simulation & API (Mahdieh)
 
-> **Status: Ready.** The services tag `v0.5.0-services` is published. Follow the [M1 handoff](m1-handoff.md#mahdieh), finish M0 if needed and start the simulation engine.
+> **Status: Done.** M1 to M4 are merged (PRs [#18](https://github.com/hosseinzare1/book-shop/pull/18) to [#21](https://github.com/hosseinzare1/book-shop/pull/21)). Only the warm-up row [M0](#m0--warm-up-any-time) is open.
 
 **Goal:** turn the Payment Service from "approves almost everything" into a realistic **payment simulator** that fails on demand. This covers the brief's requirement *"Simulate payment errors for testing"* and powers the circuit-breaker demo (Part 3).
 
