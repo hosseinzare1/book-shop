@@ -941,12 +941,12 @@ team-learning/phase-10-cicd.md (what CI/CD is, how to read a failing pipeline).
 
 Scope: one monitoring setup, in Docker Compose ([ADR-0020](docs/adr/0020-monitoring-in-compose.md)).
 
-- [ ] Prometheus, Grafana and Alertmanager in `docker-compose.yml` under `--profile monitoring`, configured from `deploy/monitoring/`; Prometheus reads all 5 services, Kong and RabbitMQ; ports bound to `127.0.0.1`; alert emails → Mailpit.
-- [ ] payment-service: register the standard Go and process collectors, so its CPU and memory appear in `/metrics` like the NestJS services.
-- [ ] Two dashboards as code (`deploy/monitoring/dashboards/*.json`): **Service health and resources** (up/down, RPS, error %, p95, CPU, memory per service) and **Orders, payments and queues** (orders and payments by result, breaker state, queue depth, DLQ).
-- [ ] Six alert rules: `ServiceDown`, `HighErrorRate`, `HighCPUUsage`, `HighMemoryUsage`, `CircuitBreakerOpen`, `DLQNotEmpty`.
-- [ ] Trigger alerts deliberately (chaos scripts) and capture **screenshots** → `docs/reports/assets/monitoring/`.
-- [ ] `docs/runbooks/monitoring.md`: how to start it, what each alert means and how to respond.
+- [x] Prometheus, Grafana and Alertmanager in `docker-compose.yml` under `--profile monitoring`, configured from `deploy/monitoring/`; Prometheus reads all 5 services, Kong and RabbitMQ; ports bound to `127.0.0.1`; alert emails → Mailpit.
+- [x] payment-service: register the standard Go and process collectors, so its CPU and memory appear in `/metrics` like the NestJS services.
+- [x] Two dashboards as code (`deploy/monitoring/dashboards/*.json`): **Service health and resources** (up/down, RPS, error %, p95, CPU, memory per service) and **Orders, payments and queues** (orders and payments by result, breaker state, queue depth, DLQ).
+- [x] Six alert rules: `ServiceDown`, `HighErrorRate`, `HighCPUUsage`, `HighMemoryUsage`, `CircuitBreakerOpen`, `DLQNotEmpty`.
+- [x] Trigger alerts deliberately (chaos scripts) and capture **screenshots** → `docs/reports/assets/monitoring/`.
+- [x] `docs/runbooks/monitoring.md`: how to start it, what each alert means and how to respond.
 
 **DoD:** both dashboards show live data from all 5 services; stopping payment-service and placing orders fires `ServiceDown` + `CircuitBreakerOpen`, and the alert emails arrive in Mailpit; a high-resource alert has fired once; screenshots committed.
 
@@ -1142,7 +1142,7 @@ Rows are in execution order.
 | 8c | Account + remaining admin | Hossein | ⬜ | |
 | 9 | Deployment (9a Minikube, 9b Online server) | Hossein | 🟨 9a done: on Minikube all pods Ready, e2e 19/19 through the Kong ingress, NetworkPolicies 12/12, product-service scaled 2 → 4 → 2 under load, a deleted pod was replaced; also runs on kind in CI. 9b rehearsed on a laptop over HTTPS, backup restored, deploy script rolled back a broken release; open: the real server | `v0.8.0-k8s` |
 | 10 | CI/CD | Hossein | 🟨 PR pipeline with kind, Trivy, multi-arch publish; open: deploy and rollback on the real server | |
-| 11 | Monitoring & Alerts | Hossein | ⬜ | |
+| 11 | Monitoring & Alerts | Hossein | ✅ two dashboards with live data from all 5 services; payment outage fired `ServiceDown` and `CircuitBreakerOpen` with emails in Mailpit; `HighErrorRate`, `HighCPUUsage` and `DLQNotEmpty` fired too; screenshots saved; hanging gRPC reconnect in Order fixed; `make e2e` 19/19, `make verify` 90/90 | Phase 11 PR |
 | 12 | Testing & Load | Hossein | ⬜ | |
 | 13 | Docs, Report, Video, Submission | Hossein | ⬜ | `v1.0.0-submission` |
 | 14 | Bonus (optional) | Hossein | ⬜ | |

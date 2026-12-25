@@ -3,6 +3,8 @@
 # Expected: 503 payment-unavailable after retries; the 5th failure opens Order's circuit breaker;
 # the 6th checkout fails at once; stock is released; after Payment returns, the same order is paid.
 # Usage: ./scripts/chaos/payment-outage.sh   (local stack running; needs curl and Python 3)
+#        WITH_ALERTS=1 ./scripts/chaos/payment-outage.sh   also waits until ServiceDown and
+#        CircuitBreakerOpen fire and their emails are in Mailpit (needs make monitoring)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -36,6 +38,28 @@ breaker() { # Kong does not route /metrics: ask inside the container
     const line=t.split('\n').find(l=>l.startsWith('circuit_breaker_state{')&&l.includes('target=\"payment\"'));
     console.log(['closed','open','half-open'][Number(line.split(' ').pop())])})"
 }
+firing() { # firing <alert> <service>
+  curl -fsS "http://$(docker compose port prometheus 9090)/api/v1/alerts" -o "$workdir/alerts.json"
+  python3 -c 'import json, sys
+alerts = json.load(open(sys.argv[1], encoding="utf-8"))["data"]["alerts"]
+sys.exit(not any(a["state"] == "firing" and a["labels"]["alertname"] == sys.argv[2] and a["labels"]["service"] == sys.argv[3] for a in alerts))' \
+    "$workdir/alerts.json" "$1" "$2"
+}
+emailed() { # emailed <alert> <service>  -> an email since the start of this script
+  curl -fsSG "http://$(docker compose port mailpit 8025)/api/v1/search" -o "$workdir/mails.json" \
+    --data-urlencode "query=subject:\"[FIRING] $1: $2\""
+  python3 -c 'import datetime, json, sys
+since = datetime.datetime.fromtimestamp(int(sys.argv[2]), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+sys.exit(not any(m["Created"][:19] >= since for m in json.load(open(sys.argv[1], encoding="utf-8"))["messages"]))' \
+    "$workdir/mails.json" "$started"
+}
+wait_for() { # wait_for <firing|emailed> <alert> <service>
+  for _ in $(seq 1 45); do
+    if "$@"; then echo "$2 ($3): $1"; return; fi
+    sleep 2
+  done
+  echo "FAILED: $2 ($3) not $1 after 90 s" >&2; exit 1
+}
 stock() { curl -fsS "$GATEWAY_URL/books/$book" -o "$answer"; field stock.available; }
 
 send POST /auth/register "{\"email\":\"$(uuid)@example.com\",\"password\":\"$(uuid)\",\"fullName\":\"Chaos Customer\"}" -H "Authorization:"
@@ -49,6 +73,7 @@ order="{\"items\":[{\"bookId\":\"$book\",\"quantity\":1}],\"payment\":$card,\"sh
 
 echo "Breaker before the outage: $(breaker)"
 echo "Stopping payment-service ..."
+started=$(date +%s)
 stopped=1
 docker compose stop payment-service
 
@@ -63,6 +88,12 @@ done
 failed_order=$(field orderId)
 must "$stock_before" "$(stock)" "stock during the outage"
 echo "Stock is unchanged: $stock_before copies."
+if [ "${WITH_ALERTS:-0}" = 1 ]; then
+  for check in firing emailed; do
+    wait_for "$check" ServiceDown payment-service
+    wait_for "$check" CircuitBreakerOpen order-service
+  done
+fi
 
 echo "Starting payment-service and waiting 16 s (the breaker allows a trial call after 15 s) ..."
 docker compose start payment-service

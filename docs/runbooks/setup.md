@@ -124,9 +124,10 @@ Both scripts call the gateway and restore `mode=normal` on exit (including Ctrl-
 ```bash
 ./scripts/chaos/payment-outage.sh        # stops Payment: retries, open breaker, recovery (about 60 s)
 ./scripts/chaos/poison-notification.sh   # broken message: dead-letter queue + 1, the queue goes on
+./scripts/chaos/cpu-load.sh              # two minutes of load on product-service
 ```
 
-What they prove, with real output: [communication report](../reports/communication-strategies.md).
+What they prove, with real output: [communication report](../reports/communication-strategies.md). The alerts they fire: [monitoring runbook](monitoring.md).
 
 ## Direct access to one service
 

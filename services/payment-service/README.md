@@ -98,6 +98,8 @@ curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application
 | `payment_simulated_failures_total` | counter | `mode`, `reason` | Incremented for `DECLINED` and `FAILED` (`card_declined`, `insufficient_funds`, `processing_error`, `simulated_outage`, …) |
 | `payment_processing_seconds` | histogram | — | Time to commit that simulation (`_bucket`, `_count`, `_sum`) |
 
+Every service also exports CPU and memory (`process_cpu_seconds_total`, `process_resident_memory_bytes`); this one adds the Go runtime (`go_*`).
+
 A replay of a stored success or decline does not increment these. A `FAILED` row may be simulated again (that is Order's retry); each new commit counts.
 
 ```bash

@@ -1,0 +1,8 @@
+# The dashboards are the JSON files in deploy/monitoring/dashboards. Edit them there, not in Grafana.
+apiVersion: 1
+providers:
+  - name: bookshop
+    folder: BookShop
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards

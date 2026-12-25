@@ -16,7 +16,7 @@ export function trailer(error: unknown, key: string) {
 
 // gRPC deadlines cancel work at the server too. Each retry gets a fresh deadline.
 // A healthy server returning a business error counts as reachable, even half-open.
-export function policy(target: string, gauge: Gauge<'target'>, cooldown = 15_000) {
+export function policy(target: string, gauge: Gauge<'target'>, cooldown = 15_000, beforeTrial?: () => void) {
   const logger = new Logger('Downstream');
   const transient = handleWhen((e) => {
     const code = (e as ServiceError).code;
@@ -25,6 +25,7 @@ export function policy(target: string, gauge: Gauge<'target'>, cooldown = 15_000
   const breaker = circuitBreaker(transient, { breaker: new ConsecutiveBreaker(5), halfOpenAfter: cooldown });
   const retries = retry(transient, { maxAttempts: 2, backoff: new ExponentialBackoff({ initialDelay: 100, maxDelay: 500 }) });
   gauge.set({ target }, CircuitState.Closed);
+  if (beforeTrial) breaker.onHalfOpen(beforeTrial);
   breaker.onStateChange((state) => {
     gauge.set({ target }, state);
     logger.log({ target, state: CircuitState[state] }, 'circuit changed');
@@ -54,8 +55,35 @@ function client(dir: string, url: string, schema: { protobufPackage: string; pro
       'grpc.initial_reconnect_backoff_ms': 250,
       'grpc.max_reconnect_backoff_ms': 1000,
       'grpc.dns_min_time_between_resolutions_ms': 1000,
+      // Without this, a new channel would share the stuck connection attempt of the old one.
+      'grpc.use_local_subchannel_pool': 1,
     },
   });
+}
+
+/**
+ * A gRPC service and the channel to it. grpc-js has no connect timeout: when a container is replaced,
+ * an attempt to reach its old address can hang for a minute, and DNS is only asked again after it
+ * fails. So the circuit breaker calls reconnect() before its trial call.
+ */
+class Remote<T extends object> {
+  private proxy: ClientGrpcProxy;
+  service: T;
+
+  constructor(private readonly open: () => ClientGrpcProxy, private readonly name: string) {
+    this.proxy = open();
+    this.service = this.proxy.getService<T>(name);
+  }
+
+  reconnect() {
+    this.close();
+    this.proxy = this.open();
+    this.service = this.proxy.getService<T>(this.name);
+  }
+
+  close() {
+    this.proxy.close();
+  }
 }
 
 // ts-proto declares request and metadata. Nest forwards the optional grpc-js call options too.
@@ -68,44 +96,40 @@ function unary<T, R>(method: (body: T, meta: Metadata, options: CallOptions) => 
 
 @Injectable()
 export class Downstream implements OnModuleDestroy {
-  private readonly products;
-  private readonly payments;
-  private readonly stock;
-  private readonly pay;
+  private readonly products: Remote<stock.ProductServiceClient>;
+  private readonly payments: Remote<pay.PaymentServiceClient>;
   private readonly productPolicy;
   private readonly paymentPolicy;
 
   constructor(@Inject(APP_CONFIG) config: AppConfig, metrics: MetricsService) {
     const { product, payment, protoDir } = config.grpc;
-    this.products = client(protoDir, product, stock);
-    this.payments = client(protoDir, payment, pay);
-    this.stock = this.products.getService<stock.ProductServiceClient>(stock.PRODUCT_SERVICE_NAME);
-    this.pay = this.payments.getService<pay.PaymentServiceClient>(pay.PAYMENT_SERVICE_NAME);
+    this.products = new Remote(() => client(protoDir, product, stock), stock.PRODUCT_SERVICE_NAME);
+    this.payments = new Remote(() => client(protoDir, payment, pay), pay.PAYMENT_SERVICE_NAME);
     const gauge = new Gauge<'target'>({
       name: 'circuit_breaker_state', help: '0 closed, 1 open, 2 half-open.',
       labelNames: ['target'], registers: [metrics.registry],
     });
-    this.productPolicy = policy('product', gauge);
-    this.paymentPolicy = policy('payment', gauge);
+    this.productPolicy = policy('product', gauge, undefined, () => this.products.reconnect());
+    this.paymentPolicy = policy('payment', gauge, undefined, () => this.payments.reconnect());
   }
 
   books(bookIds: string[], id: string) {
-    return this.productPolicy(() => unary(this.stock.getBooks, { bookIds }, id, 1000));
+    return this.productPolicy(() => unary(this.products.service.getBooks, { bookIds }, id, 1000));
   }
   reserve(orderId: string, items: stock.StockItem[], id: string) {
-    return this.productPolicy(() => unary(this.stock.reserveStock, { orderId, items }, id, 1000));
+    return this.productPolicy(() => unary(this.products.service.reserveStock, { orderId, items }, id, 1000));
   }
   commit(orderId: string, id: string) {
-    return this.productPolicy(() => unary(this.stock.commitStock, { orderId }, id, 1000));
+    return this.productPolicy(() => unary(this.products.service.commitStock, { orderId }, id, 1000));
   }
   release(orderId: string, id: string) {
-    return this.productPolicy(() => unary(this.stock.releaseStock, { orderId }, id, 1000));
+    return this.productPolicy(() => unary(this.products.service.releaseStock, { orderId }, id, 1000));
   }
   charge(body: pay.ProcessPaymentRequest, id: string) {
-    return this.paymentPolicy(() => unary(this.pay.processPayment, body, id, 2000));
+    return this.paymentPolicy(() => unary(this.payments.service.processPayment, body, id, 2000));
   }
   refund(paymentId: string, reason: string, id: string) {
-    return this.paymentPolicy(() => unary(this.pay.refundPayment, { paymentId, reason }, id, 2000));
+    return this.paymentPolicy(() => unary(this.payments.service.refundPayment, { paymentId, reason }, id, 2000));
   }
   onModuleDestroy() {
     this.products.close();

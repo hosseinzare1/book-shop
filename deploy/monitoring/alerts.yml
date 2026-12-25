@@ -1,0 +1,81 @@
+# The six alerts of ADR-0020. What each one means and what to do: docs/runbooks/monitoring.md
+# Tests: alerts_test.yml (make lint-monitoring).
+groups:
+  # Values that both the alerts and the dashboards use. Health checks and metrics reads are not traffic.
+  - name: service-values
+    rules:
+      - record: service:requests:rate1m
+        expr: sum by (service) (rate({__name__=~"http_requests_total|grpc_requests_total|grpc_server_handled_total|events_consumed_total", route!~"/health/.*|/metrics"}[1m]))
+      # Technical errors only. A declined card or a missing book is a normal answer.
+      - record: service:errors:rate1m
+        expr: |
+          sum by (service) (
+              rate(http_requests_total{status=~"5..", route!~"/health/.*|/metrics"}[1m])
+            or
+              rate(grpc_requests_total{status=~"Unknown|DeadlineExceeded|Internal|Unavailable"}[1m])
+            or
+              rate(grpc_server_handled_total{code=~"UNKNOWN|DEADLINE_EXCEEDED|INTERNAL|UNAVAILABLE"}[1m])
+          )
+      - record: service:error_ratio:rate1m
+        expr: (service:errors:rate1m or service:requests:rate1m * 0) / (service:requests:rate1m > 0)
+      # 1 = one full CPU core. Node.js runs our code on one core; only helpers like garbage collection use more.
+      - record: service:cpu_cores:rate1m
+        expr: sum by (service) (rate(process_cpu_seconds_total{job="services"}[1m]))
+      # Share of the container's mem_limit in docker-compose.yml. Change both together.
+      - record: service:memory_limit:ratio
+        expr: |
+          sum by (service) (
+              process_resident_memory_bytes{job="services", service="payment-service"} / (128 * 1024 * 1024)
+            or
+              process_resident_memory_bytes{job="services", service!="payment-service"} / (384 * 1024 * 1024)
+          )
+
+  - name: bookshop
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service }} is down"
+          description: "Prometheus has not reached {{ $labels.instance }} for 30 seconds."
+
+      - alert: HighErrorRate
+        expr: service:error_ratio:rate1m > 0.05
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service }} fails {{ $value | humanizePercentage }} of its requests"
+          description: "More than 5% of the requests ended with a technical error for 1 minute."
+
+      - alert: HighCPUUsage
+        expr: service:cpu_cores:rate1m > 0.8
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.service }} uses {{ $value | humanizePercentage }} of a CPU core"
+          description: "CPU usage was above 80% of one core for 1 minute."
+
+      - alert: HighMemoryUsage
+        expr: service:memory_limit:ratio > 0.85
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.service }} uses {{ $value | humanizePercentage }} of its memory limit"
+          description: "Memory was above 85% of the container limit for 1 minute. At 100% Docker kills the container."
+
+      - alert: CircuitBreakerOpen
+        expr: circuit_breaker_state == 1
+        # The breaker is half-open for a moment during each trial call. Do not send "resolved" for that.
+        keep_firing_for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service }} stopped calling {{ $labels.target }}"
+          description: "Five calls in a row failed, so the circuit breaker is open and new calls fail at once."
+
+      - alert: DLQNotEmpty
+        expr: rabbitmq_detailed_queue_messages{queue=~".+[.]dlq"} > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} message(s) in {{ $labels.queue }}"
+          description: "Notification Service gave up on these messages. Nobody received the email or SMS."

@@ -26,6 +26,8 @@ jobs:
       - name: YAML lint
         run: |
           pipx run yamllint==1.38.0 --strict .
+      - name: Prometheus and Alertmanager config, alert rule tests
+        run: make lint-monitoring
 
   secrets:
     name: Secret scan (gitleaks)

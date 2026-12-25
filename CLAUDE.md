@@ -19,7 +19,7 @@ BookShop is an online book shop built as microservices for the MSc course *Scala
 
 Entry point: Kong on 8000 (`GATEWAY_PORT`): `/` is the web app, `/api/*` the services. Service and web ports above are published only after `make debug-ports`; the web app calls Kong on the internal port 8010 ([ADR-0018](docs/adr/0018-gateway-in-compose.md)).
 
-Local infra ports (bound to `127.0.0.1`): Postgres 5432, Mongo 27017, Redis 6379, RabbitMQ 5672 (AMQP) / 15672 (UI) / 15692 (metrics), Mailpit 1025 (SMTP) / 8025 (UI), Swagger UI 8081. Later: Grafana 3001, Prometheus 9090.
+Local infra ports (bound to `127.0.0.1`): Postgres 5432, Mongo 27017, Redis 6379, RabbitMQ 5672 (AMQP) / 15672 (UI) / 15692 (metrics), Mailpit 1025 (SMTP) / 8025 (UI), Swagger UI 8081. After `make monitoring`: Grafana 3001, Prometheus 9090, Alertmanager 9093.
 
 Layout: see [ROADMAP §6](ROADMAP.md#6-repository-layout). Contracts (Phase 1): REST [`docs/api/openapi/`](docs/api/openapi/) + conventions and error catalogue in [`docs/api/README.md`](docs/api/README.md), gRPC [`proto/`](proto/), events [`docs/api/asyncapi.yaml`](docs/api/asyncapi.yaml), design in [`docs/architecture/`](docs/architecture/README.md) and [`docs/database/`](docs/database/README.md). TS packages are pnpm workspaces (`apps/*`, `services/*`). Payment is its own Go module. NestJS services copy the blueprint of `services/user-service` ([README](services/user-service/README.md#the-nestjs-blueprint), [ADR-0012](docs/adr/0012-nestjs-service-blueprint.md)). **Services never import each other's code.** They share contracts only (`proto/`, `docs/api/`).
 
@@ -98,6 +98,8 @@ make seed      # (re)load the book catalog into product_db; idempotent, never re
 make e2e       # customer story + gateway rules through Kong (runs in a container)
 make e2e-web   # Playwright: browse, login, declined card, checkout through Kong (needs pnpm install)
 make verify    # health + per-service DB isolation + Redis auth + RabbitMQ/Mailpit/Swagger UI + service endpoints + Kong + web
+make monitoring   # Prometheus, Alertmanager, Grafana (docs/runbooks/monitoring.md); make monitoring-off stops them
+make lint-monitoring  # check the monitoring config and test the alert rules (Docker)
 make debug-ports  # open the service ports on this computer; make debug-ports-off closes them
 ./scripts/chaos/payment-outage.sh; ./scripts/chaos/poison-notification.sh   # breaker and DLQ demos
 make test      # every service's unit + Testcontainers integration tests with coverage (needs Docker)
@@ -111,7 +113,7 @@ pnpm exec markdownlint-cli2   # docs lint (same as CI)
 
 Web app: <http://localhost:8000> through Kong. Run, folder layout and "How to add an admin page": [`apps/web/README.md`](apps/web/README.md). The browser calls `/bff/*` on the web app, never a service; the web app calls `API_URL` ([ADR-0016](docs/adr/0016-web-foundation-and-bff.md)).
 
-UIs: RabbitMQ <http://localhost:15672>, Mailpit <http://localhost:8025>, Swagger UI <http://localhost:8081>. Credentials are in `.env`.
+UIs: RabbitMQ <http://localhost:15672>, Mailpit <http://localhost:8025>, Swagger UI <http://localhost:8081>, Grafana <http://localhost:3001>. Credentials are in `.env`.
 
 ## Commits and PRs
 

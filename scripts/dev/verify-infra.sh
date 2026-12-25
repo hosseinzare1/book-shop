@@ -13,6 +13,8 @@
 #   7. Kong routes the APIs, checks tokens and hides internal paths (Phase 7); the web app
 #      behind it is Persian and RTL, reaches the services and guards /admin (Phase 8a)
 #
+#   8. while monitoring runs: Prometheus targets and rules, Alertmanager, Grafana dashboards (Phase 11)
+#
 # Usage: ./scripts/dev/verify-infra.sh   (or: make verify)
 # Exit code 0 = all checks passed. Works with macOS' default bash 3.2.
 set -uo pipefail
@@ -214,6 +216,27 @@ expect_ok "web BFF reaches product-service through Kong (/bff/api/books)" sh -c 
 expect_ok "web sends a signed-out visitor from /admin/users to /login" \
   sh -c "curl -sS -o /dev/null -D - $G/admin/users | tr -d '\r' | grep -qiE '^location: ($G)?/login\?next='"
 expect_ok "web BFF rejects /bff/api/admin/users without a session (401 problem+json)" status_is "$NEEDS_TOKEN" "$G/bff/api/admin/users"
+
+# Only while it runs: monitoring is a separate profile (make monitoring).
+if [[ -n "$(docker compose ps -q --status running prometheus)" ]]; then
+  echo
+  echo "8) Monitoring"
+  M="http://$(docker compose port prometheus 9090)/api/v1"
+  expect_ok "Prometheus reads the 5 services, Kong and RabbitMQ" \
+    sh -c "curl -fsS --data-urlencode 'query=sum(up)' '$M/query' | grep -q '\"7\"'"
+  expect_ok "Prometheus has the 6 alert rules" \
+    sh -c "[ \"\$(curl -fsS '$M/rules?type=alert' | grep -o '\"type\":\"alerting\"' | wc -l | tr -d ' ')\" = 6 ]"
+  expect_ok "Prometheus knows the length of the dead-letter queue" \
+    sh -c "curl -fsS --data-urlencode 'query=rabbitmq_detailed_queue_messages' '$M/query' | grep -q 'notification.dlq'"
+  expect_ok "Alertmanager is ready" curl -fsS -o /dev/null "http://$(docker compose port alertmanager 9093)/-/ready"
+  both_dashboards() { # the login goes through stdin, so it is not visible in the process list
+    local found
+    found=$(printf 'user = "%s:%s"\n' "${GRAFANA_ADMIN_USER:-admin}" "${GRAFANA_ADMIN_PASSWORD:-local-grafana-pw}" |
+      curl -fsS -K - "http://$(docker compose port grafana 3000)/api/search?tag=bookshop") || return 1
+    [[ "$(grep -o '"uid":"bookshop-' <<<"$found" | wc -l | tr -d ' ')" == 2 ]]
+  }
+  expect_ok "Grafana has both dashboards" both_dashboards
+fi
 
 echo
 echo "Result: $pass passed, $fail failed"
