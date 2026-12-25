@@ -12,9 +12,9 @@ import { USER_ID } from './events';
 import { writeTestKeys } from './keys';
 
 // Same versions as docker-compose.yml.
-const MONGO_IMAGE = 'mongo:9.0.8';
+const MONGO_IMAGE = 'mongo:9.0.9';
 const RABBITMQ_IMAGE = 'rabbitmq:4.4.1-management-alpine';
-const MAILPIT_IMAGE = 'axllent/mailpit:v1.34.1';
+const MAILPIT_IMAGE = 'axllent/mailpit:v1.35.1';
 
 export interface Mail {
   ID: string;

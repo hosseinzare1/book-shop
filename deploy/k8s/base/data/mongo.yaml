@@ -22,7 +22,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: mongo
-          image: mongo:9.0.8
+          image: mongo:9.0.9
           ports:
             - { name: mongo, containerPort: 27017 }
           envFrom:

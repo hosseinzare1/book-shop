@@ -13,8 +13,8 @@ import { MongoService } from '../../src/mongo/mongo.service';
 import { SeedCategory } from '../../src/seed/seed.service';
 import { writeTestKeys } from './keys';
 
-export const MONGO_IMAGE = 'mongo:9.0.8';
-export const REDIS_IMAGE = 'redis:8.12.1-alpine';
+export const MONGO_IMAGE = 'mongo:9.0.9';
+export const REDIS_IMAGE = 'redis:8.12.2-alpine';
 const REDIS_PASSWORD = 'test-redis-pw';
 
 export const CATEGORIES: SeedCategory[] = [
