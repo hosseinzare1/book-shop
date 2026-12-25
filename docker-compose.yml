@@ -98,7 +98,7 @@ services:
 
   # Message broker: management UI (:15672) + Prometheus metrics (:15692/metrics).
   rabbitmq:
-    image: rabbitmq:4.4.1-management-alpine
+    image: rabbitmq:4.4.2-management-alpine
     restart: unless-stopped
     mem_limit: 512m
     hostname: rabbitmq # data dir is keyed by node name -> keep it stable
