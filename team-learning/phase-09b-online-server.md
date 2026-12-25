@@ -32,7 +32,7 @@ You should see four `PASS` lines and then `fail 0`.
 
 ## Deploys that undo themselves
 
-`scripts/server/deploy.sh` starts the new version and then asks the site real questions: is the book list there, is the login page Persian, is a private page refused? If any answer is wrong, it starts the previous version again. This limits damage; it does not undo database changes.
+`scripts/server/deploy.sh` starts the new version and then asks the site real questions: is the book list there, is the login page Persian, is a private page refused? If any answer is wrong, it starts the previous version again. This limits damage; it does not undo database changes. We tried it on a laptop with a deliberately broken website: the deploy failed and the previous version came back.
 
 ## What to check when reviewing the PR
 

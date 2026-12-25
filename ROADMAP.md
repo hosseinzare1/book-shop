@@ -100,8 +100,8 @@ flowchart LR
     NS -->|SMS adapter| SMS[SMS mock]
 
     subgraph Observability
-      PROM[Prometheus / Grafana Alloy] --> GRAF[Grafana / Grafana Cloud]
-      PROM --> AM[Alerting]
+      PROM[Prometheus] --> GRAF[Grafana]
+      PROM --> AM[Alertmanager]
     end
     PROM -.scrape /metrics.-> US & PS & OS & PAY & NS & MQ & GW
 ```
@@ -195,12 +195,12 @@ sequenceDiagram
 | Email | **Mailpit** locally (fake inbox) · **free-tier transactional email provider** over SMTP on the online server (the lead picks it, e.g. Brevo/Resend) | Same Nodemailer code, different SMTP config. SMS: provider interface + mock adapter (logged + stored). |
 | Containers | Docker multi-stage; Go → distroless non-root; Node → slim non-root; **multi-arch** (amd64 + arm64) builds | Small, secure images that also run on ARM free-tier nodes. |
 | Local orchestration | **Docker Compose** (profiles: default, `monitoring`) | Required by the brief. |
-| Kubernetes | **Kustomize** base + overlays: `minikube`, `ci` (kind) | Plain YAML deliverables; Helm only for 3rd-party charts (Kong, monitoring). |
+| Kubernetes | **Kustomize** base + overlays: `minikube`, `ci` (kind) | Plain YAML deliverables; Helm only for the Kong chart. |
 | Online demo | **Docker Compose on one small server** with Caddy for HTTPS ([ADR-0019](docs/adr/0019-compose-online-kubernetes-on-minikube.md)) | No card or student verification needed. Trade-off: one copy per service, no autoscaling, short downtime on updates. |
 | K8s scalability & security | Probes, requests/limits, **HPA**, **PDBs**, **NetworkPolicies** (DB servers reachable only from backend services; gateway/web can't reach DBs), non-root securityContext; TLS from Let's Encrypt (Caddy) on the online server | "Best practices for security and scalability". |
 | CI/CD | **GitHub Actions** + **GHCR**: PRs → tests + deploy to throwaway **kind** cluster + smoke tests; merge to `main` → build & push images → **deploy to the online server over SSH** + smoke test + rollback on failure | Fully automated build/test/deploy with no extra CD tool. Budgeted for private-repo Actions minutes (path filters, caching). |
 | Security scanning | **Trivy** (images), **Dependabot**, **gitleaks** | Cheap, visible security practice. |
-| Monitoring | **Minikube/compose:** kube-prometheus-stack (Prometheus, Grafana, Alertmanager → Mailpit). **Online server:** Grafana Alloy agent → **Grafana Cloud free tier** (metrics, dashboards, alerting → email) | Full stack where resources allow; lightweight agent on a small server. Same dashboard JSON and alert rules in both. |
+| Monitoring | **Prometheus, Grafana and Alertmanager** in Docker Compose (`monitoring` profile), alert emails to Mailpit ([ADR-0020](docs/adr/0020-monitoring-in-compose.md)) | Covers the brief with one setup. Kubernetes scaling is shown with `kubectl`. |
 | Logs | Structured JSON (pino / slog) with `X-Request-ID` correlation | Requests traceable across services. |
 | Testing | Jest + Supertest (Nest), Go `testing` + testify, **Testcontainers**, Playwright smoke (web) | Real integration tests. |
 | Load testing | **k6** | JS scripts, thresholds as pass/fail, HTML report export. |
@@ -373,11 +373,11 @@ book-shop/
 │   ├── runbooks/                    # setup, run, kubernetes, server, cicd, monitoring, demo script
 │   └── references.md                # citations + AI-usage disclosure
 ├── deploy/
-│   ├── compose/                     # kong.yml, db init scripts, prometheus/grafana provisioning
+│   ├── compose/                     # kong.yml, db init scripts
 │   ├── k8s/
 │   │   ├── base/                    # per-service Deployment/Service/ConfigMap/HPA/PDB/NetPol
 │   │   └── overlays/{minikube,ci}/
-│   └── monitoring/                  # dashboards JSON, alert rules, Helm values, Alloy config
+│   └── monitoring/                  # Prometheus, Alertmanager and Grafana config, dashboards JSON, alert rules
 ├── tests/
 │   ├── e2e/                         # API-level end-to-end checkout test
 │   └── load/                        # k6 scripts + results/
@@ -939,25 +939,25 @@ team-learning/phase-10-cicd.md (what CI/CD is, how to read a failing pipeline).
 
 **Tasks**
 
-- [ ] **Minikube:** kube-prometheus-stack (Helm values in `deploy/monitoring/values.yaml`), ServiceMonitors for all services, Kong, RabbitMQ; Alertmanager → Mailpit.
-- [ ] **Compose:** same Prometheus/Grafana/Alertmanager under `--profile monitoring`, provisioned from the same files.
-- [ ] **Online server:** Grafana Alloy (a Compose service) scraping the same targets → Grafana Cloud free tier via `remote_write`; keep metric cardinality within free-tier limits (drop unused series); import the same dashboards; Grafana Cloud alerting → email.
-- [ ] Dashboards as code (`deploy/monitoring/dashboards/*.json`): **Overview** (up/down, RPS, error %, p95 per service), **Per-service RED**, **Checkout & Payments** (orders by status, payment success rate, breaker state), **Messaging** (queue depth, consume rate, DLQ), **Resources** (CPU/mem vs limits, HPA replicas), **Cache** (hit ratio).
-- [ ] Alert rules (one source, used by Prometheus and Grafana Cloud): `ServiceDown`, `HighErrorRate`, `HighLatencyP95`, `PodCrashLooping`, `HighCPUUsage` (> 80% of limit), `HighMemoryUsage`, `CircuitBreakerOpen`, `PaymentFailureRateHigh`, `RabbitMQQueueBacklog`, `DLQNotEmpty`.
-- [ ] Trigger alerts deliberately (chaos scripts) and capture **screenshots** → `docs/reports/assets/monitoring/`.
-- [ ] `docs/runbooks/monitoring.md`: what each alert means and how to respond.
+Scope: one monitoring setup, in Docker Compose ([ADR-0020](docs/adr/0020-monitoring-in-compose.md)).
 
-**DoD:** dashboards show live data from all 5 services in Minikube and in Grafana Cloud (online server); stopping payment-service fires `ServiceDown` + `CircuitBreakerOpen` and an alert email arrives; screenshots committed.
+- [ ] Prometheus, Grafana and Alertmanager in `docker-compose.yml` under `--profile monitoring`, configured from `deploy/monitoring/`; Prometheus reads all 5 services, Kong and RabbitMQ; ports bound to `127.0.0.1`; alert emails → Mailpit.
+- [ ] payment-service: register the standard Go and process collectors, so its CPU and memory appear in `/metrics` like the NestJS services.
+- [ ] Two dashboards as code (`deploy/monitoring/dashboards/*.json`): **Service health and resources** (up/down, RPS, error %, p95, CPU, memory per service) and **Orders, payments and queues** (orders and payments by result, breaker state, queue depth, DLQ).
+- [ ] Six alert rules: `ServiceDown`, `HighErrorRate`, `HighCPUUsage`, `HighMemoryUsage`, `CircuitBreakerOpen`, `DLQNotEmpty`.
+- [ ] Trigger alerts deliberately (chaos scripts) and capture **screenshots** → `docs/reports/assets/monitoring/`.
+- [ ] `docs/runbooks/monitoring.md`: how to start it, what each alert means and how to respond.
+
+**DoD:** both dashboards show live data from all 5 services; stopping payment-service and placing orders fires `ServiceDown` + `CircuitBreakerOpen`, and the alert emails arrive in Mailpit; a high-resource alert has fired once; screenshots committed.
 
 **Kickoff prompt**
 
 ```text
-Implement Phase 11 (Monitoring & Alerting) from ROADMAP.md: kube-prometheus-stack in
-minikube, the compose monitoring profile, and Grafana Alloy → Grafana Cloud free tier
-for the online server, sharing one set of dashboards and alert rules. I will create the
-Grafana Cloud account myself. Fire each critical alert on purpose and capture
-screenshots. Write team-learning/phase-11-monitoring.md (metrics, dashboards, alerts,
-the RED method).
+Implement Phase 11 (Monitoring & Alerting) from ROADMAP.md: Prometheus, Grafana and
+Alertmanager in the compose monitoring profile, with the two dashboards and six alert
+rules from ADR-0020. No monitoring on Minikube and no Grafana Cloud. Fire the alerts on
+purpose and capture screenshots. Write team-learning/phase-11-monitoring.md (metrics,
+dashboards, alerts, the RED method).
 ```
 
 ---
@@ -991,7 +991,7 @@ Write team-learning/phase-12-testing.md including how to read k6 output.
 **Tasks**
 
 - [ ] README final: overview, architecture image, stack table, **public URL**, quick start (compose), Minikube & server guides, URLs & demo credentials, repo map, team, badges.
-- [ ] `docs/reports/final-report.md` (**≤ 2000 words**, `scripts/docs/wordcount.sh`): introduction; architecture & design decisions (incl. alternatives); implementation highlights; communication & fault tolerance; deployment (Minikube + online server); CI/CD & monitoring; testing & load results; **challenges faced**; **future improvements** (Kafka, Istio/mTLS, DB instance per service / managed DBs, search engine, real payment & SMS providers, tracing, multi-region, secret management); AI-usage statement; references.
+- [ ] `docs/reports/final-report.md` (**≤ 2000 words**, `scripts/docs/wordcount.sh`): introduction; architecture & design decisions (incl. alternatives); implementation highlights; communication & fault tolerance; deployment (Minikube + online server); CI/CD & monitoring; testing & load results; **challenges faced**; **future improvements** (monitoring on Kubernetes and Grafana Cloud, Kafka, Istio/mTLS, DB instance per service / managed DBs, search engine, real payment & SMS providers, tracing, multi-region, secret management); AI-usage statement; references.
 - [ ] API docs PDF: Redocly `build-docs` per spec → HTML → PDF (headless Chrome), merged into `docs/api/api-documentation.pdf`.
 - [ ] Report PDF via `scripts/docs/build-pdfs.sh` (Mermaid pre-rendered, then Pandoc or md-to-pdf) → `docs/reports/final-report.pdf`; also the Part 3 report and Part 1 design docs.
 - [ ] Demo video (5–8 min) following `docs/runbooks/demo-script.md`: pods/HPA/ingress on Minikube, the public URL, UI purchase, real email received, Grafana dashboards, payment failure → breaker open → alert, HPA scaling under k6, a merge triggering an automatic deploy. Upload unlisted; link in README.
@@ -1016,7 +1016,7 @@ references (including the AI-usage disclosure), and run the full traceability ch
 
 Only after `v1.0.0-submission` is safe:
 
-- [ ] OpenTelemetry distributed tracing (Jaeger locally / Grafana Cloud Tempo).
+- [ ] OpenTelemetry distributed tracing (Jaeger, local).
 - [ ] Contract testing (Pact) between Order and Payment/Product.
 - [ ] Istio/Linkerd experiment: mesh-level retries/breakers vs library-level (Minikube only).
 
@@ -1053,7 +1053,7 @@ Only after `v1.0.0-submission` is safe:
 | 4.D | Demo video on Kubernetes | 13 | link in README |
 | 5.1 | CI/CD build, test, deploy | 10 | `.github/workflows/*` (kind test deploy + server deploy) |
 | 5.2 | Prometheus + Grafana | 11 | `deploy/monitoring/**` |
-| 5.3 | Alerts (failures, high resource usage) | 11 | alert rules + Alertmanager / Grafana Cloud alerting |
+| 5.3 | Alerts (failures, high resource usage) | 11 | alert rules + Alertmanager |
 | 5.D | Dashboard screenshot | 11 | `docs/reports/assets/monitoring/*.png` |
 | 6.1 | Unit + integration tests (critical services) | 2–6, 12 | `*_test.go`, `*.spec.ts`, Testcontainers, coverage reports |
 | 6.2 | Load testing (k6/JMeter) | 12 | `tests/load/*`, `docs/reports/load-testing.md` |
@@ -1073,11 +1073,10 @@ Only after `v1.0.0-submission` is safe:
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| 16 GB laptops can't run everything in Minikube | Pods pending / OOM | Shared DB servers, small requests/limits, 8 GB Minikube, monitoring enabled only when needed, `ci` overlay with 1 replica |
+| 16 GB laptops can't run everything in Minikube | Pods pending / OOM | Shared DB servers, small requests/limits, 6 GB Minikube, monitoring only in Compose, `ci` overlay with 1 replica |
 | The demo server is one machine | Downtime or lost data | Backups, automatic restart, rollback in the pipeline; Minikube remains a complete fallback for the video |
 | ARM server | Images don't start | Multi-arch builds from Phase 2 onward |
 | GitHub Actions minutes / storage (private repo) | CI blocked late in the project | Budget rules §7.3; monitor usage monthly |
-| Grafana Cloud free-tier series limits | Metrics dropped | Drop unused series in Alloy; low-cardinality labels |
 | Email provider limits / spam folder | Demo email missing | Verified sender domain or provider sandbox; Mailpit fallback; check spam before recording |
 | Open Library API rate limits / availability | Seed fails | Fetch once, commit `books.json`; seeding never calls the API |
 | Scope creep (full frontend, bonus) | Core unfinished | Frontend after Phase 7; bonus only after `v1.0.0`; services (40%) first |
@@ -1106,7 +1105,7 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 | Frontend | Full scope (storefront, account, admin incl. payment simulator panel); Hossein builds all UI with Claude Code except admin Books & Orders (Parisa) |
 | Deployment (updated 2026-12-23) | Kubernetes on Minikube; the public demo runs Docker Compose on one small server, no cloud Kubernetes ([ADR-0019](docs/adr/0019-compose-online-kubernetes-on-minikube.md)) |
 | CD | PRs → throwaway kind cluster + smoke tests; `main` → automatic deploy to the server over SSH; no Argo CD |
-| Monitoring | In-cluster Prometheus/Grafana/Alertmanager on Minikube & compose; Grafana Cloud free tier for the online server |
+| Monitoring (updated 2026-12-25) | One setup: Prometheus, Grafana and Alertmanager in Compose, two dashboards, six alerts, emails to Mailpit; no monitoring on Minikube, no Grafana Cloud ([ADR-0020](docs/adr/0020-monitoring-in-compose.md)) |
 | Email/SMS | Mailpit locally, real free-tier email provider on the online server; SMS mocked |
 | Book data | Open Library (fetched once, committed, cited) |
 | Simplifications | Outbox only in Order; JWT access + simple refresh token; one retry queue + DLQ; design-first specs in Phase 1, code-first afterwards (no drift tooling) |
@@ -1141,7 +1140,7 @@ Rows are in execution order.
 | 7 | Gateway, Compose, E2E, Chaos | Hossein | ✅ fresh clone passes `make up`, `make seed`, `make e2e` (19 tests) and `make verify` 85/85; admin login through Kong in the browser; breaker and DLQ chaos scripts, Part 3 report (open: teammate follows the README) | Phase 7 PR |
 | 8b | Storefront | Hossein | ✅ registration, catalog, cart and checkout checked in the browser through Kong; declined card, payment outage and good card gave one confirmed order and its emails; 121 web tests, Playwright test, `make e2e` 19/19, `make verify` 85/85 | Phase 8b PR |
 | 8c | Account + remaining admin | Hossein | ⬜ | |
-| 9 | Deployment (9a Minikube, 9b Online server) | Hossein | 🟨 9a done: on Minikube all pods Ready, e2e 19/19 through the Kong ingress, NetworkPolicies 12/12, product-service scaled 2 → 4 → 2 under load, a deleted pod was replaced; also runs on kind in CI. 9b rehearsed on a laptop over HTTPS, backup restored; open: the deploy/rollback script and the real server | `v0.8.0-k8s` |
+| 9 | Deployment (9a Minikube, 9b Online server) | Hossein | 🟨 9a done: on Minikube all pods Ready, e2e 19/19 through the Kong ingress, NetworkPolicies 12/12, product-service scaled 2 → 4 → 2 under load, a deleted pod was replaced; also runs on kind in CI. 9b rehearsed on a laptop over HTTPS, backup restored, deploy script rolled back a broken release; open: the real server | `v0.8.0-k8s` |
 | 10 | CI/CD | Hossein | 🟨 PR pipeline with kind, Trivy, multi-arch publish; open: deploy and rollback on the real server | |
 | 11 | Monitoring & Alerts | Hossein | ⬜ | |
 | 12 | Testing & Load | Hossein | ⬜ | |
