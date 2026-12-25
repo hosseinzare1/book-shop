@@ -78,4 +78,6 @@ minikube delete   # remove the cluster and its data
 | Jobs do not complete | `kubectl -n bookshop logs job/<name>` |
 | A service is not ready | `kubectl -n bookshop logs deploy/<name>`; a config error lists every bad variable |
 | 404 on every API path | `kubectl -n kong logs deploy/kong-controller`: a rejected plugin or route |
+| Pods wait in `ContainerCreating` for many minutes | images are downloaded one at a time, so one stuck download blocks the rest: `kubectl get events -A`, then `docker exec minikube systemctl restart kubelet` |
+| Services restart for a few minutes after the computer or Docker restarts | they wait for RabbitMQ and recover on their own |
 | `minikube start` hangs on a download | stop it and run `make k8s-up` again; finished downloads are cached |
