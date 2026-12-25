@@ -54,7 +54,7 @@ Platform choices (gRPC + Buf, RabbitMQ, Kong, cockatiel, Prisma/Mongoose, pgx/sq
 | k6 | **2.4.0** | setup runbook | Load tests (Phase 12). |
 | gitleaks | **8.30.1** | `.github/workflows/ci.yml` (Docker image) | Secret scanning. |
 | yamllint | **1.38.0** | `.github/workflows/ci.yml` | |
-| markdownlint-cli2 | **0.24.2** (CI action v25.1.0) | `package.json`, `ci.yml` | |
+| markdownlint-cli2 | **0.25.0** (CI action v25.1.0) | `package.json`, `ci.yml` | |
 | commitlint | **21.3.0** | `package.json` | Conventional Commits. |
 | husky | **9.1.7** | `package.json` | Git hooks (`commit-msg`). |
 
@@ -63,10 +63,10 @@ Platform choices (gRPC + Buf, RabbitMQ, Kong, cockatiel, Prisma/Mongoose, pgx/sq
 | Component | Image | Notes |
 |---|---|---|
 | PostgreSQL | `postgres:18.7-alpine` | 19.0 was released recently; we wait for its first patch releases and Prisma support (policy rule 2). PG 18 has native `uuidv7()`. |
-| MongoDB | `mongo:9.0.8` | Single node, no replica set ([ROADMAP §4.2](../../ROADMAP.md#42-product-service-books--nestjs--mongodb-product_db--redis--4002--grpc-5002)). |
-| Redis | `redis:8.12.1-alpine` | Password required, AOF persistence. |
+| MongoDB | `mongo:9.0.9` | Single node, no replica set ([ROADMAP §4.2](../../ROADMAP.md#42-product-service-books--nestjs--mongodb-product_db--redis--4002--grpc-5002)). |
+| Redis | `redis:8.12.2-alpine` | Password required, AOF persistence. |
 | RabbitMQ | `rabbitmq:4.4.1-management-alpine` | Plugins: `rabbitmq_management`, `rabbitmq_prometheus`. |
-| Mailpit | `axllent/mailpit:v1.34.1` | Local fake SMTP inbox. |
+| Mailpit | `axllent/mailpit:v1.35.1` | Local fake SMTP inbox. |
 | Kong | `kong:3.9.5` | API gateway, DB-less (Phase 7). The last open-source line with ready-made images; newer versions are `kong/kong-gateway` (Enterprise). |
 | socat | `alpine/socat:1.8.1.3` | Opens the service ports on request (`make debug-ports`). |
 | Prometheus | `prom/prometheus:v3.17.0` | Monitoring profile (Phase 11). |
@@ -97,11 +97,11 @@ These were the current releases on 2026-12-08. Each phase pins the exact version
 
 | Area | Library | Current release |
 |---|---|---|
-| NestJS | `@nestjs/core` / `@nestjs/cli` | 12.6.3 / 12.0.15 |
+| NestJS | `@nestjs/core` / `@nestjs/cli` | 12.7.3 / 12.0.15 |
 | Web | `next` | 16.5.1 |
 | Language | `typescript` | 7.0.2 → **6.0.3 used** (Phase 2: `ts-jest` and the Nest CLI don't support 7.x yet, see [ADR-0012](0012-nestjs-service-blueprint.md)) |
 | Postgres ORM (TS) | `prisma` | 7.10.1 stable (8.0 is still a release candidate, so we don't use it) |
-| Mongo ODM | `mongoose` | 9.13.2 |
+| Mongo ODM | `mongoose` | 9.13.6 |
 | Resilience | `cockatiel` | 4.0.0 |
 | RabbitMQ client | `amqplib` | 2.4.3 |
 | Redis client | `ioredis` | 6.1.1 |
@@ -111,7 +111,7 @@ These were the current releases on 2026-12-08. Each phase pins the exact version
 | API docs | `@redocly/cli` / `@asyncapi/cli` / `openapi-typescript` | 2.92.0 / 6.3.0 (Docker images, pinned in Phase 1) / 7.13.0 |
 | Go HTTP | `go-chi/chi/v5` + `danielgtaylor/huma/v2` | v5.5.0 + v2.41.0 |
 | Go DB | `jackc/pgx/v5`, `sqlc`, `pressly/goose/v3` | v5.13.0, v1.31.1, v3.30.2 |
-| Go gRPC | `google.golang.org/grpc` | v1.85.0 |
+| Go gRPC | `google.golang.org/grpc` | v1.86.0 |
 | Go lint | `golangci-lint` v2 | v2.15.0 |
 
 ### Pinned in Phase 2 (user-service, the NestJS blueprint)
@@ -120,7 +120,7 @@ Exact versions in [`services/user-service/package.json`](../../services/user-ser
 
 | Area | Library | Version |
 |---|---|---|
-| Framework | `@nestjs/{core,common,platform-express,testing}` / `@nestjs/swagger` / `@nestjs/throttler` / `@nestjs/schedule` | 12.6.3 / 12.1.3 / 6.8.0 / 12.0.4 |
+| Framework | `@nestjs/{core,common,platform-express,testing}` / `@nestjs/swagger` / `@nestjs/throttler` / `@nestjs/schedule` | 12.7.3 / 12.1.3 / 6.8.0 / 12.0.4 |
 | ORM | `prisma`, `@prisma/client`, `@prisma/adapter-pg` | 7.10.1 |
 | Logs | `nestjs-pino` / `pino` / `pino-http` | 5.3.2 / 10.4.0 / 11.0.0 |
 | Metrics | `@prometheus-io/client` (successor of the deprecated `prom-client`) | 0.16.1 |
@@ -128,7 +128,7 @@ Exact versions in [`services/user-service/package.json`](../../services/user-ser
 | Broker | `amqplib` (ships its own types) | 2.4.4 |
 | Validation / config | `class-validator` / `class-transformer` / `zod` | 0.15.1 / 0.5.1 / 4.6.7 |
 | Security headers | `helmet` | 9.0.0 |
-| Tests | `jest` / `ts-jest` / `supertest` / `@testcontainers/postgresql` | 30.5.2 / 29.4.15 / 7.3.2 / 12.2.2 |
+| Tests | `jest` / `ts-jest` / `supertest` / `@testcontainers/postgresql` | 30.5.2 / 29.4.15 / 7.3.2 / 12.2.3 |
 | Lint | `eslint` / `typescript-eslint` | 10.17.0 / 8.76.0 |
 | CI actions | `docker/setup-buildx-action` / `docker/build-push-action` / `actions/upload-artifact` | v4.4.1 / v7.4.0 / v7.0.2 |
 
@@ -140,7 +140,7 @@ Exact versions in [`services/notification-service/package.json`](../../services/
 |---|---|---|
 | Email | `nodemailer` | 10.6.7 (11.x came out during this phase, so we stay on the proven line) |
 | Templates | `handlebars` | 4.7.10 |
-| Mongo ODM / resilience | `mongoose` / `cockatiel` | 9.13.2 / 4.0.0 |
+| Mongo ODM / resilience | `mongoose` / `cockatiel` | 9.13.6 / 4.0.0 |
 
 ### Pinned in Phase 8a (web)
 

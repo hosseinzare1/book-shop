@@ -17,7 +17,7 @@ esac
 
 apps=(user-service product-service order-service payment-service notification-service web)
 images=("${apps[@]}" user-service-migrate order-service-migrate)
-infra=(postgres:18.7-alpine mongo:9.0.8 redis:8.12.1-alpine rabbitmq:4.4.1-management-alpine axllent/mailpit:v1.34.1 kong:3.9.5)
+infra=(postgres:18.7-alpine mongo:9.0.9 redis:8.12.2-alpine rabbitmq:4.4.1-management-alpine axllent/mailpit:v1.35.1 kong:3.9.5)
 
 ./scripts/k8s/gen-secrets.sh
 work=$(mktemp -d)

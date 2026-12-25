@@ -150,7 +150,7 @@ plugins:
       allowed_payload_size: 100 # the same limit as in the services
       size_unit: kilobytes
 
-  # Read by Prometheus in Phase 11 on the internal port 8100.
+  # Read by Prometheus on the internal port 8100 (make monitoring).
   - name: prometheus
     config:
       status_code_metrics: true
