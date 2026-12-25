@@ -46,3 +46,12 @@ func TestObservePaymentReplayExcluded(t *testing.T) {
 	m.Handler().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/metrics", nil))
 	require.Contains(t, w.Body.String(), `payments_total{service="payment-service",status="failed"} 1`)
 }
+
+func TestProcessMetrics(t *testing.T) {
+	w := httptest.NewRecorder()
+	New().Handler().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	// Prometheus reads CPU and memory of every service under these names.
+	require.Contains(t, w.Body.String(), `process_cpu_seconds_total{service="payment-service"}`)
+	require.Contains(t, w.Body.String(), `process_resident_memory_bytes{service="payment-service"}`)
+	require.Contains(t, w.Body.String(), `go_goroutines{service="payment-service"}`)
+}

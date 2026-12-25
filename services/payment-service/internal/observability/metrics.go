@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
@@ -30,6 +31,8 @@ type Metrics struct {
 func New() *Metrics {
 	m := &Metrics{Registry: prometheus.NewRegistry()}
 	reg := prometheus.WrapRegistererWith(prometheus.Labels{"service": "payment-service"}, m.Registry)
+	// CPU, memory, goroutines and garbage collection, as the NestJS services export them.
+	reg.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
 	metrics := func(prefix string, labels ...string) (*prometheus.CounterVec, *prometheus.HistogramVec) {
 		count := prometheus.NewCounterVec(prometheus.CounterOpts{Name: prefix + "_requests_total", Help: "Requests handled."}, labels)
 		duration := prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: prefix + "_request_duration_seconds", Help: "Request duration in seconds."}, labels)
