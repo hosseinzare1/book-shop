@@ -54,7 +54,7 @@ services:
 
   # One MongoDB server (single node, no replica set) holding product_db and notification_db.
   mongo:
-    image: mongo:9.0.8
+    image: mongo:9.0.9
     restart: unless-stopped
     mem_limit: 1g
     environment:
