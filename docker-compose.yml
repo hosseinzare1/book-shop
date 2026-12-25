@@ -80,7 +80,7 @@ services:
 
   # Cache for the Product service (cache-aside, Phase 3).
   redis:
-    image: redis:8.12.1-alpine
+    image: redis:8.12.2-alpine
     restart: unless-stopped
     mem_limit: 256m
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set in .env}", "--appendonly", "yes"]
