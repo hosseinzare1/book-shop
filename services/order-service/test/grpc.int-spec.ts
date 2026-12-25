@@ -1,3 +1,4 @@
+import { AddressInfo, createServer, Socket } from 'node:net';
 import { join } from 'node:path';
 import { ServerUnaryCall, sendUnaryData, Server, ServerCredentials, ServiceDefinition, status } from '@grpc/grpc-js';
 import { loadSync } from '@grpc/proto-loader';
@@ -79,6 +80,36 @@ describe('real gRPC transport', () => {
       expect(hits).toEqual(['o:1:restart']);
     } finally {
       client.onModuleDestroy();
+    }
+  });
+
+  it('opens a new connection for the trial call when the old connection attempt hangs', async () => {
+    // Accepts the connection but never answers, like a packet sent to the address of a removed container.
+    const sockets: Socket[] = [];
+    const silent = createServer((socket) => sockets.push(socket));
+    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+    const address = '127.0.0.1:' + (silent.address() as AddressInfo).port;
+    const restarted = new Server();
+    const schema = loadSync(join(protoDir, 'payment/v1/payment.proto'));
+    restarted.addService(schema['payment.v1.PaymentService'] as ServiceDefinition, {
+      processPayment: (_: unknown, callback: sendUnaryData<unknown>) => callback(null, { payment: { status: 2, paymentId: 'new' } }),
+    });
+    const client = new Downstream({ grpc: { protoDir, payment: address, product: address } } as AppConfig, new MetricsService());
+    const now = Date.now;
+    try {
+      const calls = await Promise.allSettled([1, 2, 3, 4, 5].map(() => client.charge(request, 'outage')));
+      expect(calls.every((call) => call.status === 'rejected')).toBe(true);
+      silent.close(); // stops listening; the hanging connection stays open
+      await new Promise<void>((resolve, reject) =>
+        restarted.bindAsync(address, ServerCredentials.createInsecure(), (err) => err ? reject(err) : resolve()));
+      await expect(client.charge(request, 'open')).rejects.toThrow('open');
+      jest.spyOn(Date, 'now').mockImplementation(() => now() + 15_000); // the breaker's cooldown is over
+      await expect(client.charge(request, 'trial')).resolves.toMatchObject({ payment: { paymentId: 'new' } });
+    } finally {
+      jest.restoreAllMocks();
+      client.onModuleDestroy();
+      restarted.forceShutdown();
+      sockets.forEach((socket) => socket.destroy());
     }
   });
 
