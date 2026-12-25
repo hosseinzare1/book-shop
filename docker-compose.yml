@@ -21,7 +21,7 @@ name: bookshop
 services:
   # One PostgreSQL server holding user_db, order_db, payment_db (one role each).
   postgres:
-    image: postgres:18.7-alpine
+    image: postgres:19.0-alpine
     restart: unless-stopped
     mem_limit: 512m
     environment:
