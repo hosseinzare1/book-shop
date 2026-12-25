@@ -24,3 +24,4 @@ New ADRs copy [`template.md`](template.md) and take the next number. An accepted
 | [0017](0017-notification-delivery.md) | Claim each notification before sending and store its event until it is sent | Accepted | 6 |
 | [0018](0018-gateway-in-compose.md) | Trust the customer address only on an internal gateway port | Accepted | 7 |
 | [0019](0019-compose-online-kubernetes-on-minikube.md) | Run the public demo with Compose on one server and show Kubernetes on Minikube | Accepted | 9 |
+| [0020](0020-monitoring-in-compose.md) | Run monitoring once, in Docker Compose | Accepted | 11 |

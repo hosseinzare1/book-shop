@@ -8,7 +8,7 @@ The same container images run in three places ([ADR-0019](../adr/0019-compose-on
 | Entry point | Kong on `localhost:8000` | Kong Ingress Controller, `minikube tunnel` | Caddy (HTTPS, Let's Encrypt) → Kong |
 | Databases | containers + named volumes | StatefulSets + PVCs | containers + named volumes, backups |
 | Email | Mailpit | Mailpit | free-tier SMTP provider |
-| Monitoring | `monitoring` profile: Prometheus, Grafana, Alertmanager → Mailpit | kube-prometheus-stack | Grafana Alloy agent → Grafana Cloud |
+| Monitoring | `monitoring` profile: Prometheus, Grafana, Alertmanager → Mailpit | none, shown with `kubectl` ([ADR-0020](../adr/0020-monitoring-in-compose.md)) | none by default; the `monitoring` profile needs 8 GB RAM |
 | Scaling | one container each | HPA on product and order, PDBs | one container each |
 
 ## Minikube
@@ -35,9 +35,6 @@ flowchart TB
             mq{{"rabbitmq<br/>StatefulSet + PVC"}}
             mail["mailpit"]
         end
-        subgraph mon["namespace: monitoring"]
-            prom["Prometheus · Grafana · Alertmanager<br/>(kube-prometheus-stack)"]
-        end
     end
 
     dev -->|"minikube tunnel → http://bookshop.local"| kic
@@ -49,10 +46,9 @@ flowchart TB
     product & notification --- mongo
     product --- redis
     notification --> mail
-    prom -.->|scrape /metrics| app
 
     classDef ns fill:#f4f8fd,stroke:#438dd5
-    class app,kongns,mon ns
+    class app,kongns ns
 ```
 
 NetworkPolicies allow database ports only from the backend services, so the gateway and web pods cannot reach any database.
