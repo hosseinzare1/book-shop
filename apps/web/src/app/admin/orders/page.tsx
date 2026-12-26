@@ -1,10 +1,17 @@
 import type { Metadata } from 'next';
-import { PlaceholderSection } from '@/components/admin/placeholder-section';
+import { PageHeader } from '@/components/shared/page-header';
+import { OrdersList } from '@/features/admin-orders/orders-list';
 import { fa } from '@/messages/fa';
+import { requireAdmin } from '@/server/auth/session';
 
 export const metadata: Metadata = { title: fa.adminOrders.title };
 
-/** Placeholder: Parisa builds this section in Track P (P4–P5). */
-export default function AdminOrdersPage() {
-  return <PlaceholderSection title={fa.adminOrders.title} description={fa.adminOrders.description} />;
+export default async function AdminOrdersPage() {
+  await requireAdmin();
+  return (
+    <>
+      <PageHeader title={fa.adminOrders.title} description={fa.adminOrders.description} />
+      <OrdersList />
+    </>
+  );
 }
