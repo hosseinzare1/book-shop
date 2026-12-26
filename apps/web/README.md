@@ -1,6 +1,6 @@
 # Web app
 
-The BookShop website: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui and TanStack Query. Persian and right-to-left. It contains the shop (catalog, cart, checkout), login and registration, the customer's account pages (orders, profile, messages) and the admin panel. Two admin sections (notifications, payments) are still placeholders; they follow in Phase 8c.
+The BookShop website: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui and TanStack Query. Persian and right-to-left. It contains the shop (catalog, cart, checkout), login and registration, the customer's account pages (orders, profile, messages) and the admin panel (books, orders, users, notifications, payment simulator).
 
 Design decisions: [ADR-0016](../../docs/adr/0016-web-foundation-and-bff.md). Persian and English boundaries: [ADR-0011](../../docs/adr/0011-persian-ui-and-localization-boundaries.md).
 
@@ -50,7 +50,7 @@ src/
     bff/                  the server side the browser talks to
   features/<section>/     the code of one section: list, forms, queries
   components/ui/          shadcn/ui base components
-  components/shared/      DataTable, StatusBadge, ConfirmDialog, SearchInput, OrderTimeline, …
+  components/shared/      DataTable, Section, StatusBadge, ConfirmDialog, SearchInput, OrderTimeline, …
   components/form/        form fields
   components/admin/       sidebar and page frame
   components/shop/        header of the shop
@@ -119,6 +119,11 @@ The attempt lives in memory. After a page reload the next click is a new order. 
 - **Not found:** someone else's order (404), a malformed id (422), and for an admin an order of another customer. An admin opens those in the admin panel.
 - **New password:** User Service ends every session. The page logs in again with the new password, and other devices are signed out within 15 minutes.
 - **New name:** the header and new orders take the name from the access token, so they follow within 15 minutes.
+
+## Notifications and payments in the admin panel
+
+- **Notifications:** only `FAILED` ones can be sent again. The API answers before the result is known, so the list reloads every 3 seconds while something on the page is being sent, and for 30 seconds after a resend ([`queries.ts`](src/features/admin-notifications/queries.ts)). The column "last error" shows the technical English text on purpose: an admin needs the cause. Customers never see it.
+- **Payments:** the control panel of the [payment simulator](../../services/payment-service/README.md#simulation). A change works from the next payment on, for every customer. The API sets a number that is not sent to 0, so "back to normal" sends only the mode and also removes a delay. After an outage mode, payments can fail for up to 15 more seconds, until Order Service tries Payment again.
 
 ## How to add an admin page
 
@@ -191,7 +196,7 @@ onError: (error) => {
 },
 ```
 
-For an action without a form, `toast.error(getErrorMessage(error))` is enough. For a page that loads one thing, use `<LoadingState />` and `<ErrorState error={error} onRetry={refetch} />`.
+For an action without a form, `toast.error(getErrorMessage(error))` is enough. For a page that loads one thing, use `<LoadingState />` and `<ErrorState error={error} onRetry={refetch} />` inside a `<Section>`, and keep the `PageHeader` above them (see [`order-detail.tsx`](src/features/admin-orders/order-detail.tsx)).
 
 ### 6. Ask before a dangerous action
 
