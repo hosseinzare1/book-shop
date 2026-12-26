@@ -1,6 +1,7 @@
 'use client';
 
 import { PageHeader } from '@/components/shared/page-header';
+import { Section } from '@/components/shared/section';
 import { ErrorState, LoadingState } from '@/components/shared/states';
 import { fa } from '@/messages/fa';
 import { AdjustStockButton } from './adjust-stock-dialog';
@@ -9,10 +10,16 @@ import { DeleteBookButton } from './delete-book-button';
 import { useBook } from './queries';
 
 export function BookEditor({ bookId }: { bookId: string }) {
-  const book = useBook(bookId);
+  const { data: book, error, refetch } = useBook(bookId);
 
-  if (book.isPending) return <LoadingState />;
-  if (book.error || !book.data) return <ErrorState error={book.error} onRetry={() => void book.refetch()} />;
+  if (error || !book) {
+    return (
+      <>
+        <PageHeader title={fa.adminBooks.editBook} />
+        <Section>{error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <LoadingState />}</Section>
+      </>
+    );
+  }
 
   return (
     <>
@@ -20,12 +27,12 @@ export function BookEditor({ bookId }: { bookId: string }) {
         title={fa.adminBooks.editBook}
         actions={
           <div className="flex flex-wrap gap-2">
-            <AdjustStockButton book={book.data} />
-            <DeleteBookButton book={book.data} />
+            <AdjustStockButton book={book} size="default" />
+            <DeleteBookButton book={book} />
           </div>
         }
       />
-      <BookForm book={book.data} />
+      <BookForm book={book} />
     </>
   );
 }
