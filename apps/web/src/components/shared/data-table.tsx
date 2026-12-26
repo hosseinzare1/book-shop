@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { Page } from '@/lib/api/types';
 import { cn } from '@/lib/utils';
@@ -76,7 +76,7 @@ export function DataTable<T>({
                 <TableRow
                   key={getRowId(row)}
                   className={cn(onRowClick && 'cursor-pointer')}
-                  onClick={onRowClick && ((event) => !isControl(event.target) && onRowClick(row))}
+                  onClick={onRowClick && ((event) => isRowClick(event) && onRowClick(row))}
                 >
                   {columns.map((column) => (
                     <TableCell key={column.id} className={cn('px-3 py-3', column.className)}>
@@ -132,7 +132,10 @@ function ariaSort(id: string, sort?: string): 'ascending' | 'descending' | 'none
   return 'none';
 }
 
-/** A click on a button or link inside the row (or in a dialog it opened) is not a row click. */
-function isControl(target: EventTarget): boolean {
-  return target instanceof Element && target.closest('button, a, input, [role="dialog"], [role="alertdialog"]') !== null;
+/**
+ * A click on a button or link inside the row is not a row click. Neither is a click in a dialog the row
+ * opened or on its backdrop: React passes those on to the row, although they are elsewhere on the page.
+ */
+function isRowClick({ target, currentTarget }: MouseEvent<HTMLTableRowElement>): boolean {
+  return target instanceof Element && currentTarget.contains(target) && target.closest('button, a, input') === null;
 }
