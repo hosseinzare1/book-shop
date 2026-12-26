@@ -1127,12 +1127,11 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 
 ## 13. Progress Tracker
 
-**State on 2026-12-25:** the services, gateway, storefront, Kubernetes, CI and monitoring work. Open, in this order:
+**State on 2026-12-26:** the services, gateway, storefront, admin books and orders, Kubernetes, CI and monitoring work. Both team tracks are finished. Open, in this order:
 
 1. **8c** — account pages and the remaining admin pages. Nothing blocks it.
 2. **9b + 10** — the real server. Hossein provides the server, host name and email provider.
-3. **Track P** — admin Books and Orders (Parisa). Needed for the demo video.
-4. **12** testing and load, then **13** report, PDFs, video and submission.
+3. **12** testing and load, then **13** report, PDFs, video and submission.
 
 Smaller open points: instructor access and `main` protection (Phase 0), the walkthrough with both teammates (M1), a teammate following the README (Phase 7).
 
@@ -1168,12 +1167,12 @@ Rows are roughly in execution order.
 | M2 | Admin simulation API | Mahdieh | ✅ `GET/PUT /admin/simulation`, admin only; live: `down` → order 503, survives restart, `normal` → 201 without a restart | [#19](https://github.com/hosseinzare1/book-shop/pull/19) |
 | M3 | Payment queries & metrics | Mahdieh | ✅ `GET /payments?orderId=` for owner and admin, 404 for others; three payment metrics checked on `/metrics` | [#20](https://github.com/hosseinzare1/book-shop/pull/20) |
 | M4 | Coverage, docs, chaos scripts | Mahdieh | ✅ 93.4% coverage in CI, README Simulation section; both chaos scripts run live on the service ports, breaker opened and recovered ; run through Kong in Phase 7 | [#21](https://github.com/hosseinzare1/book-shop/pull/21) |
-| P0 | Warm-up | Parisa | ⬜ | |
-| P1 | Admin books list | Parisa | ⬜ | |
-| P2 | Book create / edit / delete | Parisa | ⬜ | |
-| P3 | Stock adjustment | Parisa | ⬜ | |
-| P4 | Admin orders list | Parisa | ⬜ | |
-| P5 | Order detail & status actions | Parisa | ⬜ | |
-| P6 | Admin polish | Parisa | ⬜ | |
+| P0 | Warm-up | Parisa | ✅ setup on Windows 10 added to the verified setups | [#51](https://github.com/hosseinzare1/book-shop/pull/51) |
+| P1 | Admin books list | Parisa | ✅ search, category filter, sorting and paging kept in the URL; checked in the browser | [#52](https://github.com/hosseinzare1/book-shop/pull/52) |
+| P2 | Book create / edit / delete | Parisa | ✅ one form with field errors in Persian; create, edit, duplicate ISBN and delete checked in the browser | [#53](https://github.com/hosseinzare1/book-shop/pull/53) |
+| P3 | Stock adjustment | Parisa | ✅ dialog on the list and edit page; +5 shown at once, too many removed gives the Persian error | [#54](https://github.com/hosseinzare1/book-shop/pull/54) |
+| P4 | Admin orders list | Parisa | ✅ status filter and page kept in the URL; failed payments filtered in the browser | [#55](https://github.com/hosseinzare1/book-shop/pull/55) |
+| P5 | Order detail & status actions | Parisa | ✅ live: confirmed → shipped → delivered and cancel, with the emails in Mailpit; only valid buttons shown | [#56](https://github.com/hosseinzare1/book-shop/pull/56) |
+| P6 | Admin polish | Parisa | ✅ loading, empty and error states, 375 px and wide windows, keyboard; stock column visible on a laptop screen | [#57](https://github.com/hosseinzare1/book-shop/pull/57) |
 
 Legend: ⬜ not started · 🟨 in progress · ✅ done
