@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DataTable, type Column } from '@/components/shared/data-table';
 import { FilterSelect } from '@/components/shared/filter-select';
@@ -27,9 +28,9 @@ export function OrdersList() {
       id: 'id',
       header: t.columns.id,
       cell: (order) => (
-        <bdi dir="ltr" className="font-medium">
-          {order.id.slice(0, 8)}
-        </bdi>
+        <Link href={`/admin/orders/${order.id}`} className="font-medium hover:underline">
+          <bdi dir="ltr">{order.id.slice(0, 8)}</bdi>
+        </Link>
       ),
     },
     { id: 'createdAt', header: t.columns.date, cell: (order) => formatDateTime(order.createdAt) },
