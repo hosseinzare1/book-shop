@@ -3,6 +3,7 @@
 import { PageHeader } from '@/components/shared/page-header';
 import { ErrorState, LoadingState } from '@/components/shared/states';
 import { fa } from '@/messages/fa';
+import { AdjustStockButton } from './adjust-stock-dialog';
 import { BookForm } from './book-form';
 import { DeleteBookButton } from './delete-book-button';
 import { useBook } from './queries';
@@ -15,7 +16,15 @@ export function BookEditor({ bookId }: { bookId: string }) {
 
   return (
     <>
-      <PageHeader title={fa.adminBooks.editBook} actions={<DeleteBookButton book={book.data} />} />
+      <PageHeader
+        title={fa.adminBooks.editBook}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <AdjustStockButton book={book.data} />
+            <DeleteBookButton book={book.data} />
+          </div>
+        }
+      />
       <BookForm book={book.data} />
     </>
   );

@@ -40,4 +40,14 @@ export const adminBooks = {
     title: 'این کتاب حذف شود؟',
     description: 'کتاب از فهرست فروشگاه برداشته می‌شود.',
   },
+  adjustStock: 'تغییر موجودی',
+  stock: {
+    available: 'موجودی قابل فروش',
+    reserved: 'موجودی رزروشده',
+    delta: 'مقدار تغییر',
+    deltaHint: 'عدد مثبت اضافه می‌کند و عدد منفی کم می‌کند.',
+    reason: 'دلیل',
+    submit: 'ثبت تغییر',
+    updated: 'موجودی به‌روز شد.',
+  },
 };

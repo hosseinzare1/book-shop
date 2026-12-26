@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  adjustBookStock,
   createBook,
   deleteBook,
   getBook,
@@ -8,7 +9,7 @@ import {
   updateBook,
   type ListBooksParams,
 } from '@/lib/api/books';
-import type { CreateBookInput, UpdateBookInput } from '@/lib/api/types';
+import type { Book, CreateBookInput, Page, StockAdjustmentInput, UpdateBookInput } from '@/lib/api/types';
 
 /** Every query of this section starts with this key, so one call can refresh them all. */
 export const booksKey = ['admin-books'];
@@ -50,6 +51,23 @@ export function useUpdateBook(bookId: string) {
   return useMutation({
     mutationFn: (input: UpdateBookInput) => updateBook(bookId, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: booksKey }),
+  });
+}
+
+export function useAdjustBookStock() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ bookId, input }: { bookId: string; input: StockAdjustmentInput }) => adjustBookStock(bookId, input),
+    onSuccess: (updated) => {
+      // Search pages can stay cached for a few seconds after a stock change, so write the
+      // PATCH result into the list instead of refetching a stale page.
+      queryClient.setQueryData([...booksKey, updated.id], updated);
+      queryClient.setQueriesData({ queryKey: booksKey }, (current) => {
+        if (!current || typeof current !== 'object' || !('items' in current)) return current;
+        const page = current as Page<Book>;
+        return { ...page, items: page.items.map((book) => (book.id === updated.id ? updated : book)) };
+      });
+    },
   });
 }
 

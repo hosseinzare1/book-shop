@@ -12,6 +12,7 @@ import type { BookSort } from '@/lib/api/books';
 import type { Book } from '@/lib/api/types';
 import { formatMoney, formatNumber } from '@/lib/format';
 import { fa } from '@/messages/fa';
+import { AdjustStockButton } from './adjust-stock-dialog';
 import { useBooks, useCategories } from './queries';
 
 const t = fa.adminBooks;
@@ -79,6 +80,11 @@ export function BooksList() {
         ) : (
           formatNumber(book.stock.available)
         ),
+    },
+    {
+      id: 'actions',
+      header: fa.common.table.actions,
+      cell: (book) => <AdjustStockButton book={book} />,
     },
   ];
 
