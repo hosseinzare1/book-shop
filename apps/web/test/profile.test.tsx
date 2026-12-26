@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
+import { focusManager } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Providers } from '@/app/providers';
@@ -75,6 +76,44 @@ it('changes the password and logs in again, because the API ends every session',
     { call: 'POST /bff/auth/login', body: { email: user.email, password: 'new-password' } },
   ]);
   expect(screen.getByLabelText(t.newPassword)).toHaveValue('');
+});
+
+it('ends the old session when the new login fails, so the login page really opens', async () => {
+  const assign = vi.fn();
+  vi.stubGlobal('location', { ...window.location, href: window.location.href, assign });
+  answer = (call) => (call.endsWith('/login') ? problem('rate-limited', 429) : new Response(null, { status: 204 }));
+  open();
+  await userEvent.type(await screen.findByLabelText(t.currentPassword), 'old-password');
+  await userEvent.type(screen.getByLabelText(t.newPassword), 'new-password');
+  await click(t.password);
+  await waitFor(() => expect(assign).toHaveBeenCalledWith('/login?next=/profile'));
+  expect(sent.map(({ call }) => call)).toEqual([
+    'PUT /users/me/password',
+    'POST /bff/auth/login',
+    'POST /bff/auth/logout',
+  ]);
+});
+
+it('keeps typed text when a reload in the background fails', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    open();
+    await userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) }).type(
+      await screen.findByLabelText(t.newPassword),
+      'typed-text',
+    );
+    const reload = vi.fn(async () => problem('service-unavailable', 503));
+    vi.stubGlobal('fetch', reload);
+    await vi.advanceTimersByTimeAsync(11_000); // older than staleTime
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await vi.advanceTimersByTimeAsync(5_000); // with the one retry
+    expect(reload.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByLabelText(t.newPassword)).toHaveValue('typed-text');
+  } finally {
+    focusManager.setFocused(undefined);
+    vi.useRealTimers();
+  }
 });
 
 it('shows a wrong current password next to its field and does not log in', async () => {

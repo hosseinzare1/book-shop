@@ -9,8 +9,8 @@ import { useMe } from './queries';
 export function Profile() {
   const { data: user, error, refetch } = useMe();
 
-  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  if (!user) return <LoadingState />;
+  // With a user on screen, a failed reload in the background must not throw away what was typed.
+  if (!user) return error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <LoadingState />;
 
   return (
     <div className="grid items-start gap-6 md:grid-cols-2">
