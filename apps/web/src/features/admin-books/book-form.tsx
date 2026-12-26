@@ -157,7 +157,7 @@ export function BookForm({ book }: { book?: Book }) {
   }
 
   return (
-    <form method="post" noValidate className="max-w-2xl space-y-5" onSubmit={form.handleSubmit(onSubmit)}>
+    <form method="post" noValidate className="bg-card max-w-2xl space-y-5 rounded-lg border p-4" onSubmit={form.handleSubmit(onSubmit)}>
       <TextField control={form.control} name="title" label={t.form.title} dir="ltr" />
       <TextareaField
         control={form.control}

@@ -1,6 +1,7 @@
 /** Short names for the generated API types. Import types from here, not from `generated/`. */
 import type { components as Notification_ } from './generated/notification';
 import type { components as Order_ } from './generated/order';
+import type { components as Payment_ } from './generated/payment';
 import type { components as Product } from './generated/product';
 import type { components as User_ } from './generated/user';
 
@@ -43,3 +44,7 @@ export type Notification = Notification_['schemas']['NotificationDto'];
 export type NotificationStatus = Notification['status'];
 export type NotificationChannel = Notification['channel'];
 export type NotificationEvent = Notification['eventType'];
+
+export type Simulation = Payment_['schemas']['SimulationView'];
+export type SimulationMode = Simulation['mode'];
+export type SimulationInput = Payment_['schemas']['SimulationUpdate'];

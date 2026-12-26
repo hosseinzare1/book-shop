@@ -1,10 +1,17 @@
 import type { Metadata } from 'next';
-import { PlaceholderSection } from '@/components/admin/placeholder-section';
+import { PageHeader } from '@/components/shared/page-header';
+import { NotificationsList } from '@/features/admin-notifications/notifications-list';
 import { fa } from '@/messages/fa';
+import { requireAdmin } from '@/server/auth/session';
 
-export const metadata: Metadata = { title: fa.common.nav.notifications };
+export const metadata: Metadata = { title: fa.adminNotifications.title };
 
-/** Placeholder: built in Phase 8c. */
-export default function AdminNotificationsPage() {
-  return <PlaceholderSection title={fa.common.nav.notifications} />;
+export default async function AdminNotificationsPage() {
+  await requireAdmin();
+  return (
+    <>
+      <PageHeader title={fa.adminNotifications.title} description={fa.adminNotifications.description} />
+      <NotificationsList />
+    </>
+  );
 }

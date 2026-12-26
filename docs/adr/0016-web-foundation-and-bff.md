@@ -19,7 +19,7 @@ The browser must use five services without its JavaScript ever seeing a token ([
 
 **Added in Phase 8b:** `/bff/auth/register` is the third route that handles tokens, because User Service logs a new customer in at once. It shares its code with the login route. `proxy.ts` also sends signed-out visitors from `/checkout` to the login page.
 
-**Added in Phase 8c:** `proxy.ts` keeps one list of pages that need a login: `/checkout`, `/orders`, `/profile` and `/notifications`. After the login the visitor returns to the same address, so the order links in the emails work. A password change ends every session at User Service. The browser then logs in again with the new password through `/bff/auth/login`, so no new token route was needed. The name in the header comes from the access token, so a new name appears after the next refresh.
+**Added in Phase 8c:** `proxy.ts` keeps one list of pages that need a login: `/checkout`, `/orders`, `/profile` and `/notifications`. After the login the visitor returns to the same address, so the order links in the emails work. The BFF also forwards `GET /notifications/me` for customers and `/admin/notifications` for admins. A password change ends every session at User Service. The browser then logs in again with the new password through `/bff/auth/login`, so no new token route was needed. The name in the header comes from the access token, so a new name appears after the next refresh.
 
 ## Alternatives considered
 

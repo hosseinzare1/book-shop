@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 import { AddressLines } from '@/components/shared/address-lines';
 import { OrderTimeline } from '@/components/shared/order-timeline';
 import { PageHeader } from '@/components/shared/page-header';
+import { Section } from '@/components/shared/section';
 import { EmptyState, ErrorState, LoadingState } from '@/components/shared/states';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
@@ -85,15 +85,6 @@ export function MyOrder({ orderId, userId }: { orderId: string; userId: string }
         </div>
       </div>
     </>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="bg-card space-y-3 rounded-lg border p-4">
-      <h2 className="font-bold">{title}</h2>
-      {children}
-    </section>
   );
 }
 

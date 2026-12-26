@@ -1,7 +1,7 @@
 # BookShop — Microservices Online Book Shop
 
 > We’re designing, building and deploying BookShop together for our MSc *Scalable Systems* course.
-> **The shop runs** with Docker Compose and on Minikube, with CI and monitoring. Still open: two admin pages and the public server ([progress tracker](ROADMAP.md#13-progress-tracker)). Teammates start with the [team handoff](docs/team-tasks/m1-handoff.md) and the [learning guide](team-learning/README.md).
+> **The shop runs** with Docker Compose and on Minikube, with CI and monitoring. Still open: the public server ([progress tracker](ROADMAP.md#13-progress-tracker)). Teammates start with the [team handoff](docs/team-tasks/m1-handoff.md) and the [learning guide](team-learning/README.md).
 > Milestones: [`v0.1.0-design`](https://github.com/hosseinzare1/book-shop/tree/v0.1.0-design), [`v0.5.0-services`](https://github.com/hosseinzare1/book-shop/tree/v0.5.0-services), [`v0.8.0-k8s`](https://github.com/hosseinzare1/book-shop/tree/v0.8.0-k8s).
 
 Customers browse and search books, register, order, pay (simulated) and get an email confirmation. Admins manage the catalog, update order status and can make the payment simulator fail on purpose for demos. The website and emails are in **Persian** (right-to-left); prices are in Iranian rials; APIs and code are in English.

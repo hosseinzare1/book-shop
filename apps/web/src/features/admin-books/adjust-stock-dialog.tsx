@@ -38,7 +38,8 @@ const schema = z.object({
 
 type StockFormValues = z.input<typeof schema>;
 
-export function AdjustStockButton({ book }: { book: Book }) {
+/** `size`: small in a table row, default next to other buttons of a page header. */
+export function AdjustStockButton({ book, size = 'sm' }: { book: Book; size?: 'sm' | 'default' }) {
   const [open, setOpen] = useState(false);
   // Snapshot the row when the dialog opens, so a refresh cannot change the numbers mid-edit.
   const [current, setCurrent] = useState(book);
@@ -74,7 +75,7 @@ export function AdjustStockButton({ book }: { book: Book }) {
 
   return (
     <>
-      <Button variant="outline" size="sm" onClick={openDialog}>
+      <Button variant="outline" size={size} onClick={openDialog}>
         {t.adjustStock}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

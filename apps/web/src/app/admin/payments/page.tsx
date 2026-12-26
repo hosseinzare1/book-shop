@@ -1,10 +1,17 @@
 import type { Metadata } from 'next';
-import { PlaceholderSection } from '@/components/admin/placeholder-section';
+import { PageHeader } from '@/components/shared/page-header';
+import { SimulatorPanel } from '@/features/admin-payments/simulator-panel';
 import { fa } from '@/messages/fa';
+import { requireAdmin } from '@/server/auth/session';
 
-export const metadata: Metadata = { title: fa.common.nav.payments };
+export const metadata: Metadata = { title: fa.adminPayments.title };
 
-/** Placeholder: built in Phase 8c. */
-export default function AdminPaymentsPage() {
-  return <PlaceholderSection title={fa.common.nav.payments} />;
+export default async function AdminPaymentsPage() {
+  await requireAdmin();
+  return (
+    <>
+      <PageHeader title={fa.adminPayments.title} description={fa.adminPayments.description} />
+      <SimulatorPanel />
+    </>
+  );
 }

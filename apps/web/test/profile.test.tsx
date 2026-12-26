@@ -1,4 +1,3 @@
-import { focusManager } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -8,6 +7,7 @@ import { Profile } from '@/features/profile/profile';
 import type { Address } from '@/lib/api/types';
 import { fa } from '@/messages/fa';
 import { fieldErrorMessages } from '@/messages/fa/errors';
+import { failBackgroundReload } from './background-reload';
 import { address, problem } from './shop-data';
 
 vi.mock('next/navigation', () => ({
@@ -102,16 +102,9 @@ it('keeps typed text when a reload in the background fails', async () => {
       await screen.findByLabelText(t.newPassword),
       'typed-text',
     );
-    const reload = vi.fn(async () => problem('service-unavailable', 503));
-    vi.stubGlobal('fetch', reload);
-    await vi.advanceTimersByTimeAsync(11_000); // older than staleTime
-    focusManager.setFocused(false);
-    focusManager.setFocused(true);
-    await vi.advanceTimersByTimeAsync(5_000); // with the one retry
-    expect(reload.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(await failBackgroundReload()).toBeGreaterThanOrEqual(2);
     expect(screen.getByLabelText(t.newPassword)).toHaveValue('typed-text');
   } finally {
-    focusManager.setFocused(undefined);
     vi.useRealTimers();
   }
 });

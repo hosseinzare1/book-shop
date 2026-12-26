@@ -40,5 +40,4 @@ export const common = {
     notifications: 'اعلان‌ها',
     payments: 'پرداخت‌ها',
   },
-  placeholder: 'این بخش هنوز ساخته نشده است.',
 };

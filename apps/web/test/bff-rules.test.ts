@@ -19,6 +19,8 @@ describe('findRoute', () => {
     ['PUT', 'users/me/password', 'user', 'user'],
     ['DELETE', 'users/me/addresses/1', 'user', 'user'],
     ['GET', 'notifications/me', 'notification', 'user'],
+    ['GET', 'admin/notifications', 'notification', 'admin'],
+    ['POST', 'admin/notifications/1/resend', 'notification', 'admin'],
   ])('%s /%s -> %s (%s)', (method, path, service, access) => {
     expect(findRoute(method, path.split('/'))).toEqual({ service, access });
   });
