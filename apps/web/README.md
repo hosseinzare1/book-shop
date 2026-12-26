@@ -196,7 +196,7 @@ onError: (error) => {
 },
 ```
 
-For an action without a form, `toast.error(getErrorMessage(error))` is enough. For a page that loads one thing, use `<LoadingState />` and `<ErrorState error={error} onRetry={refetch} />` inside a `<Section>`, and keep the `PageHeader` above them (see [`order-detail.tsx`](src/features/admin-orders/order-detail.tsx)).
+For an action without a form, `toast.error(getErrorMessage(error))` is enough. For a page that loads one thing, use `<LoadingState />` and `<ErrorState error={error} onRetry={refetch} />` inside a `<Section>`, and keep the `PageHeader` above them (see [`order-detail.tsx`](src/features/admin-orders/order-detail.tsx)). If the page has a form, show the error only while there is no data (see [`book-editor.tsx`](src/features/admin-books/book-editor.tsx)): the data reloads in the background, and a failed reload must not throw away what was typed.
 
 ### 6. Ask before a dangerous action
 

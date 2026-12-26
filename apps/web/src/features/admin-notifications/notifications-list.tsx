@@ -110,7 +110,8 @@ export function NotificationsList() {
       </div>
       <DataTable
         columns={columns}
-        query={notifications}
+        // Dim the rows for a new page or filter, not every 3 seconds.
+        query={{ ...notifications, isFetching: notifications.isPlaceholderData }}
         getRowId={(notification) => notification.id}
         onPageChange={(next) => setParams({ page: next })}
         emptyMessage={t.empty}

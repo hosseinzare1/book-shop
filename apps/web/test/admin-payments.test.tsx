@@ -6,6 +6,7 @@ import { SimulatorPanel } from '@/features/admin-payments/simulator-panel';
 import type { Simulation, SimulationInput } from '@/lib/api/types';
 import { fa } from '@/messages/fa';
 import { fieldErrorMessages } from '@/messages/fa/errors';
+import { failBackgroundReload } from './background-reload';
 import { problem } from './shop-data';
 
 const t = fa.adminPayments;
@@ -91,6 +92,29 @@ it.each([
   await submit();
   expect(await screen.findByText(fieldErrorMessages[code]!)).toBeInTheDocument();
   expect(sent).toEqual([]);
+});
+
+it.each(['101', 'abc', ''])('does not let the hidden failure rate "%s" block another mode', async (value) => {
+  await open();
+  await choose('flaky');
+  await fill(t.failurePercent, value);
+  await choose('down');
+  await submit();
+  await vi.waitFor(() => expect(sent).toEqual([{ mode: 'down', failureRate: 0, latencyMs: 0, jitterMs: 0 }]));
+});
+
+it('keeps the chosen mode when a reload in the background fails', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    await open();
+    await userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) }).click(
+      screen.getByRole('radio', { name: new RegExp(labels.down.label) }),
+    );
+    expect(await failBackgroundReload()).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole('radio', { name: new RegExp(labels.down.label) })).toBeChecked();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('warns about a delay in the normal mode, because it can break payments too', async () => {

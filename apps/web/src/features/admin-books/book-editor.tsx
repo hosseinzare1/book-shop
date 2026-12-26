@@ -12,7 +12,8 @@ import { useBook } from './queries';
 export function BookEditor({ bookId }: { bookId: string }) {
   const { data: book, error, refetch } = useBook(bookId);
 
-  if (error || !book) {
+  // With a book on screen, a failed reload in the background must not throw away the admin's changes.
+  if (!book) {
     return (
       <>
         <PageHeader title={fa.adminBooks.editBook} />

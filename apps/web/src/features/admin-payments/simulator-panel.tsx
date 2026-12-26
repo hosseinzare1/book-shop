@@ -19,7 +19,8 @@ export function SimulatorPanel() {
   const { data: simulation, error, refetch } = useSimulation();
   const update = useUpdateSimulation();
 
-  if (error || !simulation) {
+  // With data on screen, a failed reload in the background must not throw away the admin's changes.
+  if (!simulation) {
     return <Section>{error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <LoadingState />}</Section>;
   }
 

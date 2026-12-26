@@ -23,21 +23,24 @@ const wholeNumber = (max: number) =>
     .max(max, getFieldErrorMessage('too_large'))
     .nullable();
 
+/** Flaky with 0 % would be the normal mode under another name. */
+const flakyPercent = wholeNumber(100)
+  .refine((value) => value !== null, getFieldErrorMessage('required'))
+  .refine((value) => value !== 0, getFieldErrorMessage('too_small'));
+
 const schema = z
   .object({
     mode: z.enum(modes),
-    failurePercent: wholeNumber(100),
+    failurePercent: z.custom<number | null>(),
     latencyMs: wholeNumber(10_000),
     jitterMs: wholeNumber(5_000),
   })
-  // Flaky with 0 % would be the normal mode under another name.
-  .refine(({ mode, failurePercent }) => mode !== 'flaky' || failurePercent !== 0, {
-    path: ['failurePercent'],
-    message: getFieldErrorMessage('too_small'),
-  })
-  .refine(({ mode, failurePercent }) => mode !== 'flaky' || failurePercent !== null, {
-    path: ['failurePercent'],
-    message: getFieldErrorMessage('required'),
+  // Checked only while the field is on screen: an error in a hidden field would block the form without a word.
+  .superRefine(({ mode, failurePercent }, context) => {
+    if (mode !== 'flaky') return;
+    for (const { message } of flakyPercent.safeParse(failurePercent).error?.issues ?? []) {
+      context.addIssue({ code: 'custom', path: ['failurePercent'], message });
+    }
   });
 
 type SimulationFormValues = z.input<typeof schema>;

@@ -2,10 +2,14 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Providers } from '@/app/providers';
+import { BookEditor } from '@/features/admin-books/book-editor';
 import { BookForm } from '@/features/admin-books/book-form';
 import { DeleteBookButton } from '@/features/admin-books/delete-book-button';
 import type { Book, Category } from '@/lib/api/types';
+import { fa } from '@/messages/fa';
 import { fieldErrorMessages } from '@/messages/fa/errors';
+import { failBackgroundReload } from './background-reload';
+import { book as bookData } from './shop-data';
 
 const push = vi.fn();
 
@@ -79,4 +83,20 @@ it('asks for confirmation before deleting a book', async () => {
   await waitFor(() => expect(requests.some((request) => request.method === 'DELETE')).toBe(true));
   expect(new URL(requests.find((request) => request.method === 'DELETE')!.url).pathname).toBe('/bff/api/books/dune');
   expect(push).toHaveBeenCalledWith('/admin/books');
+});
+
+it('keeps the changes to a book when a reload in the background fails', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    vi.stubGlobal('fetch', async (request: Request) =>
+      Response.json(request.url.endsWith('/categories') ? { items: [] } : bookData('dune')),
+    );
+    render(<BookEditor bookId="dune" />, { wrapper: Providers });
+    const publisher = await screen.findByLabelText(fa.adminBooks.form.publisher);
+    await userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) }).type(publisher, ' Books');
+    expect(await failBackgroundReload()).toBeGreaterThanOrEqual(2);
+    expect(screen.getByLabelText(fa.adminBooks.form.publisher)).toHaveValue('Ace Books');
+  } finally {
+    vi.useRealTimers();
+  }
 });
