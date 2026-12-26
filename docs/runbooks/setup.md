@@ -147,3 +147,4 @@ Each team member adds a row after `make up && make verify` passes on their machi
 
 | Who | OS | Docker | Node | Go | Date |
 |---|---|---|---|---|---|
+| Parisa | Windows 10 | 29.10.1 | 26.15.1 | — | 2026-12-26 |
