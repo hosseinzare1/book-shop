@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { CheckboxGroupField, MoneyField, SelectField, TextareaField } from '@/components/form';
 import { DataTable, type Column } from '@/components/shared/data-table';
 import { StatusBadge } from '@/components/shared/status-badge';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { ApiError } from '@/lib/problem';
 import { problemMessages } from '@/messages/fa/errors';
 
@@ -39,6 +40,23 @@ describe('DataTable', () => {
     expect(onRowClick).not.toHaveBeenCalled();
     await userEvent.click(screen.getByText('Dune'));
     expect(onRowClick).toHaveBeenCalledWith(page.items[0]);
+  });
+
+  it('does not open the row for a click in or next to a dialog of that row', async () => {
+    const onRowClick = vi.fn();
+    const dialog = () => (
+      <Dialog defaultOpen>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>stock</DialogTitle>
+        </DialogContent>
+      </Dialog>
+    );
+    render(<DataTable {...base} columns={[{ id: 'stock', header: 'stock', cell: dialog }]} query={ok} onRowClick={onRowClick} />);
+
+    await userEvent.click(screen.getByText('stock', { selector: 'h2' }));
+    await userEvent.click(document.querySelector('[data-slot="dialog-overlay"]')!);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onRowClick).not.toHaveBeenCalled();
   });
 
   it('shows the loading, empty and error states', async () => {
