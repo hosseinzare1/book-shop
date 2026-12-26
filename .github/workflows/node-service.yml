@@ -1,6 +1,7 @@
 # Reusable CI for one NestJS service (Phase 2 blueprint). Each service has a tiny
 # caller workflow (ci-<service>.yml) with its own path filter; this file holds the steps.
-#   lint -> typecheck -> unit + integration tests (Testcontainers) with the 70% coverage gate
+#   lint -> typecheck -> unit + integration tests (Testcontainers) with the service's coverage gate
+#      (jest.config.js: 70%, order-service 75%)
 #   -> build -> Docker build of every image target (not pushed; Phase 10 pushes to GHCR).
 name: node-service
 
