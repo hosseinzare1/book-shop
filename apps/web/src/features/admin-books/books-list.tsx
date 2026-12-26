@@ -48,6 +48,8 @@ export function BooksList() {
     {
       id: 'title',
       header: t.columns.title,
+      // Long texts wrap, so the stock and its button stay on screen.
+      className: 'whitespace-normal',
       sortable: true,
       cell: (book) => (
         <Link href={`/admin/books/${book.id}`} className="font-medium hover:underline">
@@ -58,11 +60,13 @@ export function BooksList() {
     {
       id: 'authors',
       header: t.columns.authors,
+      className: 'whitespace-normal',
       cell: (book) => <bdi>{book.authors.join('، ')}</bdi>,
     },
     {
       id: 'category',
       header: t.columns.category,
+      className: 'whitespace-normal',
       cell: (book) => book.categories.map(categoryName).join('، ') || fa.common.noValue,
     },
     {

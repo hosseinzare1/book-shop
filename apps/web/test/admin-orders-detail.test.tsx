@@ -83,3 +83,18 @@ it('hides every action for a delivered order', async () => {
   expect(screen.queryByRole('button', { name: 'تحویل شد' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'لغو سفارش' })).toBeNull();
 });
+
+it('shows the reason codes of the services in Persian and other reasons as they are', async () => {
+  const at = '2026-12-22T11:00:00.000Z';
+  current = {
+    ...order('CANCELLED'),
+    statusHistory: [
+      { fromStatus: 'STOCK_RESERVED', toStatus: 'PAYMENT_FAILED', reason: 'card_declined', at },
+      { fromStatus: 'PAYMENT_FAILED', toStatus: 'CANCELLED', reason: 'Asked by phone', at },
+    ],
+  };
+  render(<OrderDetail orderId={current.id} />, { wrapper: Providers });
+  expect(await screen.findByText('بانک، پرداخت با این کارت را نپذیرفت.')).toBeInTheDocument();
+  expect(screen.queryByText(/card_declined/)).toBeNull();
+  expect(screen.getByText('Asked by phone')).toBeInTheDocument();
+});

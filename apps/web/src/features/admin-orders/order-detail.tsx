@@ -96,7 +96,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               <p className="text-muted-foreground">{formatDateTime(change.at)}</p>
               {change.reason && (
                 <p>
-                  {t.reason}: {change.reason}
+                  {t.reason}: <bdi>{t.reasons[change.reason] ?? change.reason}</bdi>
                 </p>
               )}
             </li>
