@@ -796,7 +796,7 @@ Not graded directly, but it makes the demo video convincing and the system real.
 
 **8c — Account + remaining admin** (after 8b and Track M tasks M1–M2)
 
-- [ ] Customer: orders + tracking timeline, cancel / retry payment, profile & addresses, notifications page.
+- [x] Customer: orders + tracking timeline, cancel / retry payment, profile & addresses, notifications page.
 - [ ] Admin: Notifications log (resend), **Payments & simulator control panel** (calls Mahdieh's admin simulation API).
 - [ ] Visual consistency pass over all admin pages, including Parisa's sections.
 
@@ -1129,7 +1129,7 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 
 **State on 2026-12-26:** the services, gateway, storefront, admin books and orders, Kubernetes, CI and monitoring work. Both team tracks are finished. Open, in this order:
 
-1. **8c** — account pages and the remaining admin pages. Nothing blocks it.
+1. **8c** — the remaining admin pages (notifications, payment simulator) and the consistency pass. The account pages are done.
 2. **9b + 10** — the real server. Hossein provides the server, host name and email provider.
 3. **12** testing and load, then **13** report, PDFs, video and submission.
 
@@ -1150,7 +1150,7 @@ Rows are roughly in execution order.
 | 6 | Notification Service | Hossein | ✅ 77 tests, 96.29% line coverage, `make verify` 75/75, live Persian emails for all six events, duplicates sent once, delivery after a Mailpit outage, DLQ and admin resend | [#31](https://github.com/hosseinzare1/book-shop/pull/31) |
 | 7 | Gateway, Compose, E2E, Chaos | Hossein | ✅ fresh clone passes `make up`, `make seed`, `make e2e` (19 tests) and `make verify` 85/85; admin login through Kong in the browser; breaker and DLQ chaos scripts, Part 3 report (open: teammate follows the README) | [#32](https://github.com/hosseinzare1/book-shop/pull/32) |
 | 8b | Storefront | Hossein | ✅ registration, catalog, cart and checkout checked in the browser through Kong; declined card, payment outage and good card gave one confirmed order and its emails; 121 web tests, Playwright test, `make e2e` 19/19, `make verify` 85/85 | [#33](https://github.com/hosseinzare1/book-shop/pull/33) |
-| 8c | Account + remaining admin | Hossein | ⬜ | |
+| 8c | Account + remaining admin | Hossein | 🟨 account pages: a declined order paid again from its email link and then cancelled in the browser, still one order; other customers see "not found"; open: admin notifications, payment simulator, consistency pass | [#59](https://github.com/hosseinzare1/book-shop/pull/59) |
 | 9 | Deployment (9a Minikube, 9b Online server) | Hossein | 🟨 9a done: on Minikube all pods Ready, e2e 19/19 through the Kong ingress, NetworkPolicies 12/12, product-service scaled 2 → 4 → 2 under load, a deleted pod was replaced; also runs on kind in CI. 9b rehearsed on a laptop over HTTPS, backup restored, deploy script rolled back a broken release; open: the real server | [#35](https://github.com/hosseinzare1/book-shop/pull/35) · [#36](https://github.com/hosseinzare1/book-shop/pull/36) · [#37](https://github.com/hosseinzare1/book-shop/pull/37) · [`v0.8.0-k8s`](https://github.com/hosseinzare1/book-shop/tree/v0.8.0-k8s) |
 | 10 | CI/CD | Hossein | 🟨 PR pipeline with kind, Trivy, multi-arch publish; open: deploy and rollback on the real server | [#36](https://github.com/hosseinzare1/book-shop/pull/36) |
 | 11 | Monitoring & Alerts | Hossein | ✅ two dashboards with live data from all 5 services; payment outage fired `ServiceDown` and `CircuitBreakerOpen` with emails in Mailpit; `HighErrorRate`, `HighCPUUsage` and `DLQNotEmpty` fired too; screenshots saved; hanging gRPC reconnect in Order fixed; `make e2e` 19/19, `make verify` 90/90 | [#40](https://github.com/hosseinzare1/book-shop/pull/40) |

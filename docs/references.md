@@ -191,3 +191,4 @@ The university allows AI-assisted development for this assignment. We disclose i
 | 11 | Monitoring profile, dashboards, alert rules and their tests, chaos script options, the fix for Order's hanging gRPC connection, runbook; firing the alerts and taking the screenshots |
 | 9a, 10 | Kubernetes manifests and scripts, GitHub Actions workflows, runbooks; running them in CI |
 | 8b | Storefront (registration, catalog, book page, cart, checkout, confirmation), Persian texts, unit tests, Playwright test and CI steps, docs; running the tests, the stack and the browser checks |
+| 8c | Customer account pages (orders, pay again, cancel, profile, addresses, messages), Persian texts, unit tests, Playwright test, docs; running the tests, the stack and the browser checks |
