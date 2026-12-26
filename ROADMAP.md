@@ -1145,7 +1145,7 @@ Rows are roughly in execution order.
 | 3 | Product Service | Hossein | ✅ catalog seeded from Open Library, search/filter via curl, gRPC via grpcurl, concurrency test (50 orders / 10 copies) green, 77 tests, coverage 96.9% lines, `make verify` 55/55 | [#6](https://github.com/hosseinzare1/book-shop/pull/6) |
 | 4 | Payment Service core (Go) | Hossein | ✅ gRPC replay, decline and refunds, race tests, 92.8% core coverage, `make verify` 61/61, Track M brief ready | [#7](https://github.com/hosseinzare1/book-shop/pull/7) |
 | 5 | Order Service + resilience | Hossein | ✅ 37 tests, 97.02% line coverage, `make verify` 65/65, live decline, breaker recovery and 11 confirmed RabbitMQ publishes | [#8](https://github.com/hosseinzare1/book-shop/pull/8) |
-| M1 | Initial version | Hossein | 🟨 Services tagged, 65/65 checks and checkout demo passed. Mahdieh finished Track M. Handoff to Parisa and walkthrough pending | [`v0.5.0-services`](https://github.com/hosseinzare1/book-shop/tree/v0.5.0-services) |
+| M1 | Initial version | Hossein | 🟨 Services tagged, 65/65 checks and checkout demo passed. Mahdieh finished Track M and Parisa finished Track P. Walkthrough pending | [`v0.5.0-services`](https://github.com/hosseinzare1/book-shop/tree/v0.5.0-services) |
 | 8a | Web foundation + admin shell | Hossein | ✅ admin login, search, paging and role change checked in the browser, customers and visitors blocked, 88 tests, `make verify` 70/70, Track P brief ready | [#29](https://github.com/hosseinzare1/book-shop/pull/29) |
 | 6 | Notification Service | Hossein | ✅ 77 tests, 96.29% line coverage, `make verify` 75/75, live Persian emails for all six events, duplicates sent once, delivery after a Mailpit outage, DLQ and admin resend | [#31](https://github.com/hosseinzare1/book-shop/pull/31) |
 | 7 | Gateway, Compose, E2E, Chaos | Hossein | ✅ fresh clone passes `make up`, `make seed`, `make e2e` (19 tests) and `make verify` 85/85; admin login through Kong in the browser; breaker and DLQ chaos scripts, Part 3 report (open: teammate follows the README) | [#32](https://github.com/hosseinzare1/book-shop/pull/32) |
@@ -1162,7 +1162,7 @@ Rows are roughly in execution order.
 
 | Task | Title | Owner | Status | PR |
 |---|---|---|---|---|
-| M0 | Warm-up | Mahdieh | ⬜ | |
+| M0 | Warm-up | Mahdieh | ✅ finished, confirmed by Hossein (open: the setup row for this machine) | |
 | M1 | Simulation engine | Mahdieh | ✅ five modes, magic cards, latency/jitter, validated env config; CI race tests green, coverage 93.3%; live orders: decline 402, technical 503, `down` 503 fast | [#18](https://github.com/hosseinzare1/book-shop/pull/18) |
 | M2 | Admin simulation API | Mahdieh | ✅ `GET/PUT /admin/simulation`, admin only; live: `down` → order 503, survives restart, `normal` → 201 without a restart | [#19](https://github.com/hosseinzare1/book-shop/pull/19) |
 | M3 | Payment queries & metrics | Mahdieh | ✅ `GET /payments?orderId=` for owner and admin, 404 for others; three payment metrics checked on `/metrics` | [#20](https://github.com/hosseinzare1/book-shop/pull/20) |

@@ -23,7 +23,7 @@ Look for **fail 0** at the end. The steps show an order, a replay, a cancellatio
 
 ## Mahdieh
 
-**Track M is finished** (M1 to M4 are merged); only the warm-up M0 is open. The steps below show how it started. Complete [M0](mahdieh-payment.md#m0--warm-up-any-time) if outstanding, then work on [M1 — Simulation engine](mahdieh-payment.md#m1--simulation-engine). This is your first coding task. It shares a name with the release milestone.
+**Track M is finished** (M0 to M4). The steps below show how it started. Complete [M0](mahdieh-payment.md#m0--warm-up-any-time) if outstanding, then work on [M1 — Simulation engine](mahdieh-payment.md#m1--simulation-engine). This is your first coding task. It shares a name with the release milestone.
 
 - Read [Payment](../../team-learning/phase-04-payment-service.md) and [Order](../../team-learning/phase-05-order-service.md). Try the [Payment gRPC examples](../../services/payment-service/README.md#run-and-try-it). Use a new payment attempt key for each new outcome.
 - Branch from updated `main` with `git switch -c feat/payment-simulation-engine`. Paste the M1 prompt from your brief into Cursor and review the plan before editing.

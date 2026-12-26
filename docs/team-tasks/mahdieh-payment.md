@@ -1,6 +1,6 @@
 # Track M — Payment simulation & API (Mahdieh)
 
-> **Status: Done.** M1 to M4 are merged (PRs [#18](https://github.com/hosseinzare1/book-shop/pull/18) to [#21](https://github.com/hosseinzare1/book-shop/pull/21)). Only the warm-up row [M0](#m0--warm-up-any-time) is open.
+> **Status: Done.** M1 to M4 are merged (PRs [#18](https://github.com/hosseinzare1/book-shop/pull/18) to [#21](https://github.com/hosseinzare1/book-shop/pull/21)). The warm-up [M0](#m0--warm-up-any-time) is finished too.
 
 **Goal:** turn the Payment Service from "approves almost everything" into a realistic **payment simulator** that fails on demand. This covers the brief's requirement *"Simulate payment errors for testing"* and powers the circuit-breaker demo (Part 3).
 
