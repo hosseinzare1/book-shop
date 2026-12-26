@@ -13,7 +13,7 @@ function env(name: string, devDefault: string): string {
 }
 
 /** The owner of an API path. Used in the logs. */
-export type ServiceName = 'user' | 'product' | 'order' | 'payment';
+export type ServiceName = 'user' | 'product' | 'order' | 'payment' | 'notification';
 
 /** Base URL of every API: the Kong gateway, which sends each path to the service that owns it. */
 export function apiUrl(): string {

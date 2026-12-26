@@ -1,5 +1,6 @@
 import createClient from 'openapi-fetch';
 import { ApiError, toApiError } from '@/lib/problem/problem';
+import type { paths as NotificationPaths } from './generated/notification';
 import type { paths as OrderPaths } from './generated/order';
 import type { paths as ProductPaths } from './generated/product';
 import type { paths as UserPaths } from './generated/user';
@@ -10,6 +11,7 @@ const options = { baseUrl: '/bff/api', fetch: (request: Request) => globalThis.f
 export const userApi = createClient<UserPaths>(options);
 export const productApi = createClient<ProductPaths>(options);
 export const orderApi = createClient<OrderPaths>(options);
+export const notificationApi = createClient<NotificationPaths>(options);
 
 type Result<T> = { data?: T; error?: unknown; response: Response };
 

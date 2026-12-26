@@ -26,6 +26,8 @@ export function findRoute(method: string, segments: string[]): BffRoute | null {
       return { service: 'order', access: 'user' };
     case 'payments':
       return { service: 'payment', access: 'user' };
+    case 'notifications':
+      return isRead(method) && second === 'me' ? { service: 'notification', access: 'user' } : null;
     case 'admin':
       if (second === 'users') return { service: 'user', access: 'admin' };
       if (second === 'orders') return { service: 'order', access: 'admin' };

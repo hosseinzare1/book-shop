@@ -1,4 +1,5 @@
 /** Short names for the generated API types. Import types from here, not from `generated/`. */
+import type { components as Notification_ } from './generated/notification';
 import type { components as Order_ } from './generated/order';
 import type { components as Product } from './generated/product';
 import type { components as User_ } from './generated/user';
@@ -7,6 +8,12 @@ export type Page<T> = { items: T[]; page: number; limit: number; total: number }
 
 export type User = User_['schemas']['UserDto'];
 export type UserRole = User['role'];
+export type UpdateProfileInput = User_['schemas']['UpdateProfileRequest'];
+export type ChangePasswordInput = User_['schemas']['ChangePasswordRequest'];
+export type Address = User_['schemas']['AddressDto'];
+/** The API has defaults for the other two fields: country IR, and the first address becomes the default. */
+export type AddressInput = Omit<User_['schemas']['AddressInput'], 'country' | 'isDefault'>;
+export type AddressPatch = User_['schemas']['AddressPatch'];
 
 export type Money = Product['schemas']['MoneyDto'];
 export type Book = Product['schemas']['BookDto'];
@@ -31,3 +38,8 @@ export type CreateOrderInput = {
   payment: Order_['schemas']['CardInput'];
 };
 export type PaymentStatus = NonNullable<OrderDto['payment']['status']>;
+
+export type Notification = Notification_['schemas']['NotificationDto'];
+export type NotificationStatus = Notification['status'];
+export type NotificationChannel = Notification['channel'];
+export type NotificationEvent = Notification['eventType'];

@@ -6,16 +6,20 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { TextField } from '@/components/form';
 import { ErrorState, LoadingState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
+import { AddressFields } from '@/features/addresses/address-fields';
+import { addressFieldNames, emptyAddress, toAddressForm } from '@/features/addresses/address-schema';
+import { SavedAddressSelect } from '@/features/addresses/saved-address-select';
 import { useCart } from '@/features/cart/cart-store';
 import { EmptyCart } from '@/features/cart/cart-view';
 import { useCartLines } from '@/features/cart/use-cart-lines';
+import type { Address } from '@/lib/api/types';
 import { formatMoney, formatNumber } from '@/lib/format';
 import { applyFieldErrors, getErrorMessage } from '@/lib/problem';
 import { fa } from '@/messages/fa';
 import { afterFailure, nextAttempt, sendAttempt, type Attempt } from './attempt';
+import { CardPicker } from './card-picker';
 import { checkoutSchema, toOrderInput } from './checkout-schema';
 import { testCards } from './test-cards';
 
@@ -30,16 +34,7 @@ export function Checkout({ userName }: { userName: string }) {
 
   const form = useForm({
     resolver: zodResolver(checkoutSchema),
-    defaultValues: {
-      recipientName: userName,
-      phone: '',
-      province: '',
-      city: '',
-      line1: '',
-      line2: '',
-      postalCode: '',
-      cardNumber: testCards[0]!.number,
-    },
+    defaultValues: { ...emptyAddress, recipientName: userName, cardNumber: testCards[0]!.number },
   });
 
   const mutation = useMutation({
@@ -53,12 +48,18 @@ export function Checkout({ userName }: { userName: string }) {
       applyFieldErrors(
         error,
         form,
-        Object.fromEntries(addressFields.map((name) => [`shippingAddress.${name}`, name])),
+        Object.fromEntries(addressFieldNames.map((name) => [`shippingAddress.${name}`, name])),
       );
       // The stock or a price may have changed.
       void queryClient.invalidateQueries({ queryKey: ['book'] });
     },
   });
+
+  function fillAddress(address: Address) {
+    const values = toAddressForm(address);
+    // Validate too, so the errors of the replaced values disappear.
+    for (const name of addressFieldNames) form.setValue(name, values[name], { shouldValidate: true });
+  }
 
   // Checked first: the cart is already empty while the confirmation page loads.
   if (mutation.isSuccess || cart.isPending) return <LoadingState />;
@@ -89,35 +90,14 @@ export function Checkout({ userName }: { userName: string }) {
         <fieldset disabled={locked} className="bg-card space-y-4 rounded-lg border p-4">
           <legend className="sr-only">{t.address}</legend>
           <h2 aria-hidden className="font-bold">{t.address}</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField control={form.control} name="recipientName" label={t.recipientName} autoComplete="name" />
-            <TextField control={form.control} name="phone" label={t.phone} description={t.phoneHint} type="tel" dir="ltr" autoComplete="tel" />
-            <TextField control={form.control} name="province" label={t.province} autoComplete="address-level1" />
-            <TextField control={form.control} name="city" label={t.city} autoComplete="address-level2" />
-          </div>
-          <TextField control={form.control} name="line1" label={t.line1} autoComplete="address-line1" />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField control={form.control} name="line2" label={t.line2} autoComplete="address-line2" />
-            <TextField control={form.control} name="postalCode" label={t.postalCode} description={t.postalCodeHint} dir="ltr" autoComplete="postal-code" />
-          </div>
+          <SavedAddressSelect onSelect={fillAddress} />
+          <AddressFields control={form.control} />
         </fieldset>
 
         <fieldset disabled={locked} className="bg-card space-y-3 rounded-lg border p-4">
           <legend className="sr-only">{t.payment}</legend>
           <h2 aria-hidden className="font-bold">{t.payment}</h2>
-          <p className="text-muted-foreground text-sm">{t.paymentHint}</p>
-          {testCards.map((card) => (
-            <label
-              key={card.number}
-              className="has-checked:border-primary has-checked:bg-accent flex cursor-pointer flex-wrap items-center gap-3 rounded-md border p-3 text-sm"
-            >
-              <input type="radio" value={card.number} className="accent-primary size-4" {...form.register('cardNumber')} />
-              {card.label}
-              <span className="text-muted-foreground ms-auto font-mono text-xs">
-                <bdi>{card.number.replace(/(.{4})(?=.)/g, '$1 ')}</bdi>
-              </span>
-            </label>
-          ))}
+          <CardPicker field={form.register('cardNumber')} />
         </fieldset>
       </div>
 
@@ -161,5 +141,3 @@ export function Checkout({ userName }: { userName: string }) {
     </form>
   );
 }
-
-const addressFields = ['recipientName', 'phone', 'province', 'city', 'line1', 'line2', 'postalCode'] as const;

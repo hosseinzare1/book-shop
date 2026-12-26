@@ -11,19 +11,23 @@ import { refreshTokens } from './server/auth/refresh';
 import { getRequestId, problemResponse } from './server/bff/http';
 import { findRoute } from './server/bff/routes';
 
+/** With everything below them, e.g. /orders/<id>. After the login the visitor returns to the same page. */
+const SIGNED_IN_PAGES = ['/checkout', '/orders', '/profile', '/notifications'];
+
+const isUnder = (pathname: string, page: string) => pathname === page || pathname.startsWith(`${page}/`);
+
 /**
  * Runs before every page and BFF request:
  *   1. refreshes an expired access token (the user notices nothing);
- *   2. lets only admins open /admin/** and only signed-in users open /checkout/**.
+ *   2. lets only admins open /admin/** and only signed-in users open SIGNED_IN_PAGES.
  * BFF routes check the role themselves (app/bff/api/[...path]/route.ts).
  */
 export async function proxy(request: NextRequest): Promise<Response> {
   const { pathname, search } = request.nextUrl;
   const requestId = getRequestId(request.headers);
   const isBff = pathname.startsWith('/bff/');
-  const isAdminPage = pathname === '/admin' || pathname.startsWith('/admin/');
-
-  const needsSession = isAdminPage || pathname === '/checkout' || pathname.startsWith('/checkout/');
+  const isAdminPage = isUnder(pathname, '/admin');
+  const needsSession = isAdminPage || SIGNED_IN_PAGES.some((page) => isUnder(pathname, page));
 
   let session = await verifyAccessToken(request.cookies.get(ACCESS_COOKIE)?.value);
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;

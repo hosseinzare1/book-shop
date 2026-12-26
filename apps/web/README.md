@@ -1,6 +1,6 @@
 # Web app
 
-The BookShop website: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui and TanStack Query. Persian and right-to-left. It contains the shop (catalog, cart, checkout), login and registration, the admin panel frame and **Admin → Users**. Account pages and the remaining admin sections follow in Phase 8c.
+The BookShop website: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui and TanStack Query. Persian and right-to-left. It contains the shop (catalog, cart, checkout), login and registration, the customer's account pages (orders, profile, messages) and the admin panel. Two admin sections (notifications, payments) are still placeholders; they follow in Phase 8c.
 
 Design decisions: [ADR-0016](../../docs/adr/0016-web-foundation-and-bff.md). Persian and English boundaries: [ADR-0011](../../docs/adr/0011-persian-ui-and-localization-boundaries.md).
 
@@ -36,7 +36,7 @@ Log in as admin with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from the root `.env`. If y
 | `pnpm --filter web typecheck` | TypeScript check |
 | `pnpm --filter web test` | tests (`test:cov` adds coverage, as in CI) |
 | `pnpm --filter web build` | production build |
-| `make e2e-web` (repo root) | a purchase in a real browser against the running stack |
+| `make e2e-web` (repo root) | a purchase and an account visit in a real browser against the running stack |
 | `pnpm --filter web api:generate` | new API types after a file in `docs/api/openapi/` changed |
 
 ## Folders
@@ -44,12 +44,13 @@ Log in as admin with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from the root `.env`. If y
 ```text
 src/
   app/                    pages (a folder = a URL) and server routes
-    (shop)/               the shop: home, books, cart, checkout (the brackets are not part of the URL)
+    (shop)/               the shop and the account pages: home, books, cart, checkout, orders, profile,
+                          notifications (the brackets are not part of the URL)
     admin/<section>/      one folder per admin section
     bff/                  the server side the browser talks to
   features/<section>/     the code of one section: list, forms, queries
   components/ui/          shadcn/ui base components
-  components/shared/      DataTable, StatusBadge, ConfirmDialog, SearchInput, …
+  components/shared/      DataTable, StatusBadge, ConfirmDialog, SearchInput, OrderTimeline, …
   components/form/        form fields
   components/admin/       sidebar and page frame
   components/shop/        header of the shop
@@ -59,7 +60,7 @@ src/
   lib/problem/            API error → Persian message
   messages/fa/            every Persian text
   server/                 server-only code: tokens, cookies, service URLs
-  proxy.ts                runs before each request: token refresh and admin guard
+  proxy.ts                runs before each request: token refresh, login and admin guard
 test/                     tests
 e2e/                      Playwright test (make e2e-web)
 ```
@@ -103,6 +104,21 @@ Environment variables (set in `docker-compose.yml`): `API_URL` (the gateway), `J
 | No answer, so the result is unknown | exactly the same request again; the form is locked until then |
 
 The attempt lives in memory. After a page reload the next click is a new order. A failed order holds no stock and takes no money.
+
+## How the account pages work
+
+| Page | Code | Good to know |
+|---|---|---|
+| `/orders` | [`account-orders/my-orders-list.tsx`](src/features/account-orders/my-orders-list.tsx) | the signed-in customer's orders |
+| `/orders/{id}` | [`account-orders/my-order.tsx`](src/features/account-orders/my-order.tsx) | the emails link to it, so the address must not change |
+| `/profile` | [`profile/`](src/features/profile/), [`addresses/`](src/features/addresses/) | the checkout uses the same address fields and can fill in a saved address |
+| `/notifications` | [`notifications/my-notifications-list.tsx`](src/features/notifications/my-notifications-list.tsx) | names of the messages; their text is only in the email |
+
+- **Login:** `proxy.ts` sends signed-out visitors to the login page and back to the same address. A new account page must be added to `SIGNED_IN_PAGES`.
+- **Paying again** uses `POST /orders/:id/pay`, never a new order. The page loads the order again after every answer, also after an error, so it shows what Order Service saved.
+- **Not found:** someone else's order (404), a malformed id (422), and for an admin an order of another customer. An admin opens those in the admin panel.
+- **New password:** User Service ends every session. The page logs in again with the new password, and other devices are signed out within 15 minutes.
+- **New name:** the header and new orders take the name from the access token, so they follow within 15 minutes.
 
 ## How to add an admin page
 

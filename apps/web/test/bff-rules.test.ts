@@ -14,6 +14,11 @@ describe('findRoute', () => {
     ['GET', 'admin/orders', 'order', 'admin'],
     ['POST', 'orders/1/cancel', 'order', 'user'],
     ['PUT', 'admin/simulation', 'payment', 'admin'],
+    ['GET', 'orders', 'order', 'user'],
+    ['POST', 'orders/1/pay', 'order', 'user'],
+    ['PUT', 'users/me/password', 'user', 'user'],
+    ['DELETE', 'users/me/addresses/1', 'user', 'user'],
+    ['GET', 'notifications/me', 'notification', 'user'],
   ])('%s /%s -> %s (%s)', (method, path, service, access) => {
     expect(findRoute(method, path.split('/'))).toEqual({ service, access });
   });
@@ -26,6 +31,8 @@ describe('findRoute', () => {
     ['GET', ['admin']],
     ['GET', ['admin', 'other']],
     ['POST', ['categories']],
+    ['GET', ['notifications']],
+    ['POST', ['notifications', 'me']],
     ['GET', ['books', '..', 'auth', 'login']],
     ['GET', ['books', '../admin/users']],
     ['GET', ['books', '..\\metrics']],

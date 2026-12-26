@@ -85,6 +85,23 @@ describe('/checkout guard', () => {
   });
 });
 
+describe('account pages guard', () => {
+  it.each(['/orders', '/orders?page=2', '/orders/0193f8e0-3333-7ccc-8ddd-eeeeffff0003', '/profile', '/notifications'])(
+    'sends a signed-out visitor from %s to login and back, and lets a customer in',
+    async (path) => {
+      const location = new URL((await proxy(request(path))).headers.get('location')!);
+      expect(location.pathname).toBe('/login');
+      expect(location.searchParams.get('next')).toBe(path);
+      const customer = { bookshop_access: await signToken({ role: 'customer' }) };
+      expect((await proxy(request(path, customer))).headers.get('x-middleware-next')).toBe('1');
+    },
+  );
+
+  it('does not match a page that only starts with the same letters', async () => {
+    expect((await proxy(request('/orders-help'))).headers.get('x-middleware-next')).toBe('1');
+  });
+});
+
 describe('silent refresh', () => {
   it('replaces an expired token in the browser and for the page behind the proxy', async () => {
     const fresh = await signToken();

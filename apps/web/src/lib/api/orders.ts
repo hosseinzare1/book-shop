@@ -7,14 +7,19 @@ export type ListOrdersParams = { q?: string; status?: OrderStatus; page?: number
 /** order.yaml describes `page` and `limit` as objects by mistake; the API takes numbers. */
 type SpecNumber = Record<string, never>;
 
+const paging = ({ page, limit }: { page?: number; limit?: number }) => ({
+  page: page as unknown as SpecNumber | undefined,
+  limit: limit as unknown as SpecNumber | undefined,
+});
+
 /** GET /admin/orders (newest first; the API has no sort option) */
 export function adminListOrders({ page, limit, ...filters }: ListOrdersParams): Promise<Page<OrderSummary>> {
-  const query = {
-    ...filters,
-    page: page as unknown as SpecNumber | undefined,
-    limit: limit as unknown as SpecNumber | undefined,
-  };
-  return unwrap(orderApi.GET('/admin/orders', { params: { query } }));
+  return unwrap(orderApi.GET('/admin/orders', { params: { query: { ...filters, ...paging({ page, limit }) } } }));
+}
+
+/** GET /orders (the orders of the signed-in customer, newest first) */
+export function listMyOrders(params: { page?: number; limit?: number }): Promise<Page<OrderSummary>> {
+  return unwrap(orderApi.GET('/orders', { params: { query: paging(params) } }));
 }
 
 /** GET /orders/:orderId (with items, address, payment and status history) */
