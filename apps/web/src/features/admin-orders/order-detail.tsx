@@ -1,5 +1,7 @@
 'use client';
 
+import { AddressLines } from '@/components/shared/address-lines';
+import { OrderTimeline } from '@/components/shared/order-timeline';
 import { PageHeader } from '@/components/shared/page-header';
 import { ErrorState, LoadingState } from '@/components/shared/states';
 import { StatusBadge } from '@/components/shared/status-badge';
@@ -17,7 +19,6 @@ export function OrderDetail({ orderId }: { orderId: string }) {
   if (order.error || !order.data) return <ErrorState error={order.error} onRetry={() => void order.refetch()} />;
 
   const data = order.data;
-  const { recipientName, province, city, line1, line2, postalCode, phone } = data.shippingAddress;
 
   return (
     <div className="space-y-6">
@@ -71,11 +72,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
         </dd>
         <dt className="text-muted-foreground">{t.address}</dt>
         <dd>
-          <bdi>{recipientName}</bdi>
-          <br />
-          {[province, city, line1, line2].filter(Boolean).join('، ')}
-          <br />
-          <bdi>{toPersianDigits(postalCode)}</bdi> · <bdi dir="ltr">{toPersianDigits(phone)}</bdi>
+          <AddressLines address={data.shippingAddress} />
         </dd>
         <dt className="text-muted-foreground">{t.payment}</dt>
         <dd>
@@ -88,20 +85,8 @@ export function OrderDetail({ orderId }: { orderId: string }) {
       </dl>
 
       <section className="space-y-3">
-        <h2 className="font-bold">{t.timeline}</h2>
-        <ol className="space-y-3 border-s ps-4">
-          {data.statusHistory.map((change) => (
-            <li key={`${change.at}-${change.toStatus}`} className="space-y-1 text-sm">
-              <StatusBadge type="order" status={change.toStatus} />
-              <p className="text-muted-foreground">{formatDateTime(change.at)}</p>
-              {change.reason && (
-                <p>
-                  {t.reason}: <bdi>{t.reasons[change.reason] ?? change.reason}</bdi>
-                </p>
-              )}
-            </li>
-          ))}
-        </ol>
+        <h2 className="font-bold">{fa.orders.timeline}</h2>
+        <OrderTimeline history={data.statusHistory} />
       </section>
     </div>
   );

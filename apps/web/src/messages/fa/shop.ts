@@ -100,6 +100,7 @@ export const shop = {
     status: 'وضعیت',
     items: 'کتاب‌ها',
     address: 'نشانی گیرنده',
+    track: 'پیگیری سفارش',
     continue: 'ادامهٔ خرید',
   },
 };

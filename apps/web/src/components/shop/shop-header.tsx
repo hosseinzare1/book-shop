@@ -1,16 +1,28 @@
 'use client';
 
-import { Search, ShoppingCart } from 'lucide-react';
+import { ChevronDown, Search, ShoppingCart, User } from 'lucide-react';
 import Form from 'next/form';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { LogoutButton } from '@/features/auth/logout-button';
 import { withNext } from '@/features/auth/safe-next';
 import { useCartItems } from '@/features/cart/cart-store';
 import { formatNumber } from '@/lib/format';
 import { fa } from '@/messages/fa';
+
+const accountLinks = [
+  { href: '/orders', label: fa.account.orders.title },
+  { href: '/profile', label: fa.account.profile.title },
+  { href: '/notifications', label: fa.account.notifications.title },
+];
 
 type ShopHeaderProps = { user: { name: string; isAdmin: boolean } | null };
 
@@ -54,7 +66,7 @@ export function ShopHeader({ user }: ShopHeaderProps) {
                   <Link href="/admin" prefetch={false}>{fa.common.adminPanel}</Link>
                 </Button>
               )}
-              <bdi className="hidden max-w-32 truncate md:inline">{user.name}</bdi>
+              <AccountMenu userName={user.name} />
               <LogoutButton />
             </>
           ) : (
@@ -65,5 +77,26 @@ export function ShopHeader({ user }: ShopHeaderProps) {
         </div>
       </div>
     </header>
+  );
+}
+
+function AccountMenu({ userName }: { userName: string }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm" aria-label={fa.account.menu}>
+          <User aria-hidden />
+          <bdi className="hidden max-w-32 truncate md:inline">{userName}</bdi>
+          <ChevronDown aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {accountLinks.map(({ href, label }) => (
+          <DropdownMenuItem key={href} asChild>
+            <Link href={href}>{label}</Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

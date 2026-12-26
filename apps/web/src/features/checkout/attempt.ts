@@ -27,7 +27,20 @@ function sameOrder(a: CreateOrderInput, b: CreateOrderInput): boolean {
 
 /** Returns the confirmed order. Everything else is an ApiError. */
 export async function sendAttempt({ key, input, orderId }: Attempt): Promise<Order> {
-  const order = orderId ? await payAgain(orderId, input.payment) : await createOrder(input, key);
+  return orderId ? payOrderAgain(orderId, input.payment) : paidOrError(await createOrder(input, key));
+}
+
+/** Pays an order whose payment failed. Refused because it is no longer waiting for one? An earlier try may have worked. */
+export async function payOrderAgain(orderId: string, payment: CreateOrderInput['payment']): Promise<Order> {
+  try {
+    return paidOrError(await payOrder(orderId, payment));
+  } catch (error) {
+    if (error instanceof ApiError && error.slug === 'invalid-status-transition') return paidOrError(await getOrder(orderId));
+    throw error;
+  }
+}
+
+function paidOrError(order: Order): Order {
   // A repeated request returns the saved order with status 200, also when that order had failed.
   switch (order.status) {
     case 'PENDING':
@@ -46,16 +59,6 @@ export async function sendAttempt({ key, input, orderId }: Attempt): Promise<Ord
     }
     default:
       return order;
-  }
-}
-
-/** Refused because the order is no longer waiting for a payment? An earlier try may have worked after all. */
-async function payAgain(orderId: string, payment: CreateOrderInput['payment']): Promise<Order> {
-  try {
-    return await payOrder(orderId, payment);
-  } catch (error) {
-    if (error instanceof ApiError && error.slug === 'invalid-status-transition') return getOrder(orderId);
-    throw error;
   }
 }
 

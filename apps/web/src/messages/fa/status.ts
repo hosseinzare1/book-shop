@@ -1,4 +1,4 @@
-import type { OrderStatus, PaymentStatus, UserRole } from '@/lib/api/types';
+import type { NotificationStatus, OrderStatus, PaymentStatus, UserRole } from '@/lib/api/types';
 
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 type StatusMap<T extends string> = Record<T, { label: string; tone: Tone }>;
@@ -21,6 +21,11 @@ export const statuses = {
     FAILED: { label: 'خطای پرداخت', tone: 'danger' },
     REFUNDED: { label: 'وجه برگشت داده شد', tone: 'neutral' },
   } satisfies StatusMap<PaymentStatus>,
+  notification: {
+    SENT: { label: 'فرستاده شد', tone: 'success' },
+    RETRYING: { label: 'در حال ارسال', tone: 'warning' },
+    FAILED: { label: 'ارسال نشد', tone: 'danger' },
+  } satisfies StatusMap<NotificationStatus>,
   role: {
     admin: { label: 'مدیر', tone: 'info' },
     customer: { label: 'مشتری', tone: 'neutral' },

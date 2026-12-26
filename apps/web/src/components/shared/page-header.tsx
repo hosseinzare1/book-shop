@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** Title of an admin page. Put buttons such as "New book" in `actions`. */
+/** Title of an admin or account page. Put buttons such as "New book" in `actions`. */
 export function PageHeader({
   title,
   description,

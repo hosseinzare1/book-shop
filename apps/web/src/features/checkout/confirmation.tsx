@@ -3,11 +3,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { CircleCheck } from 'lucide-react';
 import Link from 'next/link';
+import { AddressLines } from '@/components/shared/address-lines';
 import { ErrorState, LoadingState } from '@/components/shared/states';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
 import { getOrder } from '@/lib/api/orders';
-import { formatDateTime, formatMoney, formatNumber, toPersianDigits } from '@/lib/format';
+import { formatDateTime, formatMoney, formatNumber } from '@/lib/format';
 import { fa } from '@/messages/fa';
 
 const t = fa.shop.confirmation;
@@ -19,7 +20,6 @@ export function Confirmation({ orderId }: { orderId: string }) {
   if (!order) return <LoadingState />;
 
   const confirmed = order.status === 'CONFIRMED';
-  const { recipientName, province, city, line1, line2, postalCode, phone } = order.shippingAddress;
 
   return (
     <div className="bg-card mx-auto max-w-2xl space-y-6 rounded-xl border p-6">
@@ -42,11 +42,7 @@ export function Confirmation({ orderId }: { orderId: string }) {
         <dd><StatusBadge type="order" status={order.status} /></dd>
         <dt className="text-muted-foreground">{t.address}</dt>
         <dd>
-          <bdi>{recipientName}</bdi>
-          <br />
-          {[province, city, line1, line2].filter(Boolean).join('، ')}
-          <br />
-          <bdi>{toPersianDigits(postalCode)}</bdi> · <bdi dir="ltr">{toPersianDigits(phone)}</bdi>
+          <AddressLines address={order.shippingAddress} />
         </dd>
       </dl>
 
@@ -68,9 +64,14 @@ export function Confirmation({ orderId }: { orderId: string }) {
         </p>
       </section>
 
-      <Button asChild className="w-full">
-        <Link href="/books">{t.continue}</Link>
-      </Button>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Button asChild>
+          <Link href={`/orders/${order.id}`}>{t.track}</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/books">{t.continue}</Link>
+        </Button>
+      </div>
     </div>
   );
 }

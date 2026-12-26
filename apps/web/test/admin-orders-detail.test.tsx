@@ -3,45 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Providers } from '@/app/providers';
 import { OrderDetail } from '@/features/admin-orders/order-detail';
-import type { Order } from '@/lib/api/types';
+import { fullOrder as order } from './shop-data';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
-
-const order = (status: Order['status']): Order => ({
-  id: '01a2b0fa-b31b-7cd1-9ee4-c6a1f7075fab',
-  userId: 'user-1',
-  customerEmail: 'sara@example.com',
-  customerName: 'Sara Ahmadi',
-  customerPhone: '+989121234567',
-  status,
-  total: { amountMinor: 4500000, currency: 'IRR' },
-  itemCount: 1,
-  createdAt: '2026-12-22T10:00:00.000Z',
-  updatedAt: '2026-12-22T10:00:00.000Z',
-  items: [
-    {
-      bookId: 'book-1',
-      title: 'Dune',
-      unitPrice: { amountMinor: 4500000, currency: 'IRR' },
-      quantity: 1,
-      lineTotal: { amountMinor: 4500000, currency: 'IRR' },
-    },
-  ],
-  shippingAddress: {
-    recipientName: 'Sara Ahmadi',
-    phone: '+989121234567',
-    province: 'تهران',
-    city: 'تهران',
-    line1: 'خیابان آزادی',
-    line2: null,
-    postalCode: '1458889694',
-    country: 'IR',
-  },
-  payment: { paymentId: 'pay-1', status: 'SUCCEEDED', failureCode: null, attempts: 1 },
-  statusHistory: [{ fromStatus: null, toStatus: status, reason: null, at: '2026-12-22T10:00:00.000Z' }],
-});
 
 const requests: Request[] = [];
 let current = order('CONFIRMED');

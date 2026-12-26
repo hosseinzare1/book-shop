@@ -7,7 +7,8 @@ import { Checkout } from '@/features/checkout/checkout';
 import { checkoutSchema } from '@/features/checkout/checkout-schema';
 import { fa } from '@/messages/fa';
 import { fieldErrorMessages, problemMessages } from '@/messages/fa/errors';
-import { book, order, problem } from './shop-data';
+import type { Address } from '@/lib/api/types';
+import { address, book, order, problem } from './shop-data';
 
 const replace = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
@@ -16,15 +17,18 @@ const t = fa.shop.checkout;
 type Sent = { path: string; key: string | null; body: { payment: { cardNumber: string }; shippingAddress?: object } };
 let sent: Sent[];
 let answers: (() => Response)[];
+let savedAddresses: Address[];
 
 beforeEach(() => {
   sent = [];
   answers = [];
+  savedAddresses = [];
   replace.mockReset();
   useCart.setState({ items: [{ bookId: 'a', quantity: 2 }] });
   vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
     const path = new URL(request.url).pathname.replace('/bff/api', '');
     if (path.startsWith('/books/')) return Response.json(book('a'));
+    if (path === '/users/me/addresses') return Response.json({ items: savedAddresses });
     if (request.method === 'POST') {
       sent.push({ path, key: request.headers.get('idempotency-key'), body: await request.json() });
     }
@@ -72,6 +76,25 @@ it('sends the order in the format of the API, empties the cart and opens the con
     payment: { method: 'card', cardNumber: '4242424242424242' },
   });
   expect(useCart.getState().items).toEqual([]);
+});
+
+it('fills the form with a saved address', async () => {
+  savedAddresses = [address('home', { isDefault: true }), address('work', { city: 'مرودشت', line2: 'واحد ۴' })];
+  answers = [() => Response.json(order('CONFIRMED'), { status: 201 })];
+  render(<Checkout userName="Sara Ahmadi" />, { wrapper: Providers });
+  await userEvent.click(await screen.findByRole('combobox', { name: fa.account.addresses.choose }));
+  await userEvent.click(await screen.findByRole('option', { name: /مرودشت/ }));
+  await click(t.submit);
+  await confirmed();
+  expect(sent[0]!.body.shippingAddress).toEqual({
+    recipientName: 'Ali Rezaei',
+    phone: '+989351234567',
+    province: 'فارس',
+    city: 'مرودشت',
+    line1: 'خیابان زند',
+    line2: 'واحد ۴',
+    postalCode: '7134567890',
+  });
 });
 
 it('pays the same order again with another card after a declined card', async () => {
