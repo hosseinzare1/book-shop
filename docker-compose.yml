@@ -13,6 +13,7 @@
 #   debug       debug-ports: direct access to every service
 #   seed        product-seed: loads the book catalog (make seed)
 #   e2e         end-to-end tests (make e2e)
+#   load        k6 load tests (make load-test, docs/reports/load-testing.md)
 #   monitoring  Prometheus, Alertmanager and Grafana (make monitoring, docs/runbooks/monitoring.md)
 # Image versions are pinned and documented in docs/adr/0002-tech-stack.md.
 
@@ -575,6 +576,20 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-local-admin-pw-change-me}
     volumes:
       - ./tests/e2e:/e2e:ro
+
+  # Load tests: `make load-test`. Inside the Docker network, because the ports that Docker Desktop
+  # publishes are slower than the services.
+  k6:
+    profiles: [load]
+    image: grafana/k6:2.4.0 # the same version as in .github/workflows/pr.yml
+    restart: "no"
+    mem_limit: 1g
+    environment:
+      BASE_URL: http://kong:8000
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@bookshop.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-local-admin-pw-change-me}
+    volumes:
+      - ./tests/load:/load
 
 volumes:
   postgres_data:

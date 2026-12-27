@@ -46,6 +46,7 @@ Emails: `kubectl -n bookshop port-forward service/mailpit 8025:8025`, then <http
 | `make k8s-e2e` | the end-to-end tests of Compose, through the Kong ingress |
 | `make k8s-netpol` | who can reach the databases: not Kong, not the website, each service only its own |
 | `make k8s-hpa` | load on the catalog: the autoscaler adds copies of product-service and removes them again |
+| `make k8s-load-test s=checkout` | a k6 load test from inside the cluster (also `browse-search`, `spike`); results in `tests/load/results/` |
 | `kubectl -n bookshop get pods,hpa,pdb` | the current state |
 | `kubectl -n bookshop delete pod -l app=order-service --wait=false` then `get pods -w` | self-healing: new pods replace the deleted ones |
 | `kubectl top pods -n bookshop` | CPU and memory per pod |

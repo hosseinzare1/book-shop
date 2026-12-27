@@ -14,7 +14,7 @@ BUF        ?= $(shell command -v buf >/dev/null 2>&1 && echo buf || \
                 echo 'docker run --rm -u "$(shell id -u):$(shell id -g)" -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache -v "$(CURDIR):/work" -w /work bufbuild/buf:1.76.0')
 
 .PHONY: help env keys up down clean ps logs debug-ports debug-ports-off monitoring monitoring-off lint-monitoring verify seed test lint lint-api proto proto-gen \
-        proto-breaking diagrams e2e e2e-web k8s-up k8s-build k8s-deploy k8s-e2e k8s-netpol k8s-hpa k8s-down load-test docs-pdf
+        proto-breaking diagrams e2e e2e-web k8s-up k8s-build k8s-deploy k8s-e2e k8s-netpol k8s-hpa k8s-load-test k8s-down load-test docs-pdf
 
 help: ## Show this help
 	@echo "BookShop make targets:"
@@ -69,6 +69,9 @@ seed: ## Load the book catalog (scripts/seed/*.json) into product_db; safe to re
 
 e2e: ## Run the end-to-end tests through the gateway (needs a running stack: make up)
 	$(COMPOSE) run --rm -T e2e
+
+load-test: ## Load test through the gateway: make load-test s=browse-search (or checkout, spike)
+	./tests/load/run.sh $(or $(s),browse-search)
 
 server-rehearsal: env keys ## Run the online server setup here over HTTPS and test it (make down first)
 	./scripts/server/rehearse.sh
@@ -129,13 +132,13 @@ k8s-netpol: ## Prove that only the right pods reach the databases
 k8s-hpa: ## Load the catalog and watch the autoscaler
 	./scripts/k8s/hpa-demo.sh
 
+k8s-load-test: ## The same load tests on Minikube: make k8s-load-test s=checkout
+	./tests/load/run-k8s.sh $(or $(s),browse-search)
+
 k8s-down: ## Stop Minikube (its data is kept; `minikube delete` removes it)
 	minikube stop
 
 # ------------------------------------------------------------- stubs (later)
-
-load-test: ## Run k6 load tests (Phase 12)
-	@echo "load-test: not implemented yet — see ROADMAP Phase 12"
 
 docs-pdf: ## Build the report and API docs PDFs (Phase 13)
 	@echo "docs-pdf: not implemented yet — see ROADMAP Phase 13"
