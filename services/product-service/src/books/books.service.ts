@@ -34,9 +34,12 @@ export class BooksService {
     const key = cacheable ? this.cache.listKey(await this.cache.generation(), { ...query }) : undefined;
     if (key) {
       const hit = await this.cache.get<BookPageDto>('book_list', key);
-      if (hit) return hit;
+      return hit ?? this.cache.load(key, this.config.cache.listTtlSeconds, () => this.readPage(query));
     }
+    return this.readPage(query);
+  }
 
+  private async readPage(query: ListBooksQuery): Promise<BookPageDto> {
     const { filter, sort, projection } = buildBookQuery(query);
     const [docs, total] = await Promise.all([
       this.mongo.books
@@ -47,20 +50,18 @@ export class BooksService {
         .lean<BookDoc[]>(),
       this.mongo.books.countDocuments(filter),
     ]);
-    const page: BookPageDto = { items: docs.map(toBookDto), page: query.page, limit: query.limit, total };
-    if (key) await this.cache.set(key, page, this.config.cache.listTtlSeconds);
-    return page;
+    return { items: docs.map(toBookDto), page: query.page, limit: query.limit, total };
   }
 
   async get(id: string): Promise<BookDto> {
     const key = this.cache.bookKey(id);
     const hit = await this.cache.get<BookDto>('book', key);
     if (hit) return hit;
-    const doc = await this.mongo.books.findOne({ _id: id, deletedAt: null }).lean<BookDoc>();
-    if (!doc) throw ProductProblems.bookNotFound();
-    const dto = toBookDto(doc);
-    await this.cache.set(key, dto, this.config.cache.bookTtlSeconds);
-    return dto;
+    return this.cache.load(key, this.config.cache.bookTtlSeconds, async () => {
+      const doc = await this.mongo.books.findOne({ _id: id, deletedAt: null }).lean<BookDoc>();
+      if (!doc) throw ProductProblems.bookNotFound();
+      return toBookDto(doc);
+    });
   }
 
   // --------------------------------------------------------------------------- writes

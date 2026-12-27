@@ -41,6 +41,8 @@ export class CacheService implements OnModuleDestroy {
   private readonly breaker: CircuitBreakerPolicy;
   private readonly policy: IPolicy;
   private readonly requests: Counter<'cache' | 'result'>;
+  /** Database reads that are running now, by cache key. See `load`. */
+  private readonly loading = new Map<string, Promise<unknown>>();
 
   constructor(
     @Inject(APP_CONFIG) private readonly config: AppConfig,
@@ -102,11 +104,34 @@ export class CacheService implements OnModuleDestroy {
     }
   }
 
+  /**
+   * Reads a value from the database after a miss and caches it. Requests that miss the same key at
+   * the same time share one read. Without this, a rush on an empty cache, or on a stopped Redis,
+   * repeats the same query for every visitor (measured in docs/reports/load-testing.md).
+   */
+  load<T>(key: string, ttlSeconds: number, read: () => Promise<T>): Promise<T> {
+    const running = this.loading.get(key) as Promise<T> | undefined;
+    if (running) return running;
+    // False after a write to this key: the value may be old then, so it is not cached.
+    const isCurrent = () => this.loading.get(key) === started;
+    const started: Promise<T> = (async () => {
+      const value = await read();
+      if (isCurrent()) await this.set(key, value, ttlSeconds);
+      return value;
+    })().finally(() => {
+      if (isCurrent()) this.loading.delete(key);
+    });
+    this.loading.set(key, started);
+    return started;
+  }
+
   async set(key: string, value: unknown, ttlSeconds: number): Promise<void> {
     await this.quietly(() => this.redis.set(key, JSON.stringify(value), 'EX', ttlSeconds));
   }
 
   async del(...keys: string[]): Promise<void> {
+    // A request after a write must not join a read that started before it.
+    for (const key of keys) this.loading.delete(key);
     if (keys.length) await this.quietly(() => this.redis.del(...keys));
   }
 
@@ -121,6 +146,7 @@ export class CacheService implements OnModuleDestroy {
 
   /** Makes every cached search page and category count stale at once. */
   async bumpGeneration(): Promise<void> {
+    this.loading.clear();
     await this.quietly(() => this.redis.incr(GENERATION_KEY));
   }
 

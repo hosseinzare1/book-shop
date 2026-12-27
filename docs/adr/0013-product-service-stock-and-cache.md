@@ -63,3 +63,7 @@ MongoDB runs as a **single node** (ADR-0004, ROADMAP §4.2), so multi-document t
 - **Known window 2 (duplicates on tight stock):** if a duplicate `ReserveStock` arrives while the first call is still taking the last copies, the duplicate may see `out_of_stock` before the first call has recorded its reservation. Order then rejects the order, and the sweeper returns the copies after 5 minutes. Order sends retries one after another, so this needs a retry to overlap a slow first call on the very last copies.
 - Search results can show stock up to 30 s old; the book page cannot.
 - A cache delete that fails while Redis is down leaves a stale book page for at most its TTL (5 min) after Redis comes back.
+
+## Update 2026-12-26 (Phase 12)
+
+Load tests showed a weakness of plain cache-aside: when Redis is down, or its breaker opens for a moment, every visitor starts the same MongoDB queries, and the service becomes too busy to recover quickly. Requests that miss the same key at the same time now **share one database read** (`CacheService.load`). A write removes the running read from the list, so no request after a write gets, or caches, an older value. This works per copy of the service, without a lock in Redis. Numbers: [load-testing.md](../reports/load-testing.md#improvement-share-one-database-read).
