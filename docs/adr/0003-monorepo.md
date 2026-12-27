@@ -18,7 +18,7 @@ A single Git monorepo with this top-level layout ([ROADMAP §6](../../ROADMAP.md
 - **Independence rules:**
   1. Each service has its own `package.json`/`go.mod`, `Dockerfile`, config and database credentials.
   2. **No shared runtime library** between services. Services share *contracts* (`proto/`, `docs/api/`), not code. Generated code is generated into each service.
-  3. CI jobs are per service with `paths` filters, so a change to one service builds and tests only that service ([ROADMAP §7.3](../../ROADMAP.md#73-github-actions-budget-private-repo)).
+  3. CI jobs are per service with `paths` filters, so a change to one service builds and tests only that service ([ROADMAP §7.3](../../ROADMAP.md#73-github-actions-rules)).
   4. Images are versioned and deployed per service.
 
 ## Alternatives considered
