@@ -2,7 +2,7 @@
 // real PostgreSQL with Testcontainers (test/**/*.int-spec.ts; needs Docker).
 // NestJS 12 is ESM-only: the scripts run Jest with NODE_OPTIONS=--experimental-vm-modules so
 // Jest's CommonJS runtime can require() it (Node >= 24.9).
-// `pnpm test:cov` runs both and enforces the 70% coverage gate from ROADMAP Phase 2.
+// `pnpm test:cov` runs both and enforces the 75% coverage gate from ROADMAP Phase 12.
 const transform = { '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.json' }] };
 
 /** @type {import('jest').Config} */
@@ -19,5 +19,5 @@ module.exports = {
   ],
   collectCoverageFrom: ['src/**/*.ts', '!src/**/*.spec.ts', '!src/generated/**', '!src/main.ts'],
   coverageReporters: ['text-summary', 'text', 'lcov'],
-  coverageThreshold: { global: { lines: 70, statements: 70, functions: 70, branches: 60 } },
+  coverageThreshold: { global: { lines: 75, statements: 75, functions: 75, branches: 60 } },
 };

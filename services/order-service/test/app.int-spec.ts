@@ -153,6 +153,20 @@ describe('checkout, PostgreSQL and RabbitMQ', () => {
     expect(rpc.charge).not.toHaveBeenCalled();
   });
 
+  it('answers 503 without charging while Product Service is unreachable', async () => {
+    rpc.books.mockRejectedValueOnce(new Error('down'));
+    const lookup = await create().expect(503).expect('Retry-After', '15');
+    expect(lookup.body).toMatchObject({ type: 'https://bookshop.example/problems/product-unavailable' });
+    expect(lookup.body).not.toHaveProperty('orderId'); // no prices, so no order was stored
+
+    rpc.reserve.mockRejectedValueOnce(new Error('down'));
+    const { body: { orderId } } = await create().expect(503);
+    const { body: order } = await get('/orders/' + orderId).expect(200);
+    expect(order.status).toBe('REJECTED');
+    expect(order.statusHistory.at(-1)).toMatchObject({ toStatus: 'REJECTED', reason: 'product_unavailable' });
+    expect(rpc.charge).not.toHaveBeenCalled();
+  });
+
   it('releases on decline, retries once under contention and refunds once', async () => {
     rpc.charge.mockRejectedValueOnce(failure('card_declined'));
     const { body: { orderId } } = await create().expect(402);
