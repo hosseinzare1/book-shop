@@ -152,6 +152,16 @@ Frameworks and libraries added in later phases (Kubernetes tooling, Prometheus/G
 | RabbitMQ Prometheus plugin | metrics per queue (`/metrics/detailed`) | <https://www.rabbitmq.com/docs/prometheus> |
 | RED method (Tom Wilkie) | choice of the panels | <https://grafana.com/blog/2018/08/02/the-red-method-how-to-instrument-your-services/> |
 
+## Load testing (Phase 12)
+
+| Topic | Use | Link |
+|---|---|---|
+| Grafana k6: executors, thresholds, web dashboard | the load tests and their HTML reports | <https://grafana.com/docs/k6/latest/> |
+| Open and closed load models | why requests arrive at a fixed rate | <https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/open-vs-closed/> |
+| Dropped iterations | how to see that the shop is overloaded | <https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/dropped-iterations/> |
+| Kubernetes horizontal pod autoscaling | the autoscaling experiment | <https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/> |
+| GitHub Actions and Packages billing, Actions limits | rules for public repositories ([CI/CD runbook](runbooks/cicd.md#minutes-and-storage)) | <https://docs.github.com/en/billing/concepts/product-billing/github-actions> |
+
 ## Data sources
 
 - Open Library (book metadata and covers, Phase 3): <https://openlibrary.org/developers/api>. Fetched once with `scripts/seed/fetch-openlibrary.ts` (Search API, Works API, ISBN API; one request at a time with a pause, descriptive User-Agent), committed as `scripts/seed/books.json`, used under their terms. Open Library data is published as open data; cover images are served from <https://covers.openlibrary.org> and credited by the `openLibraryId` of each book. Prices and stock in the seed file are generated, not from Open Library.
@@ -189,6 +199,7 @@ The university allows AI-assisted development for this assignment. We disclose i
 | 8a | Web foundation (BFF login, token refresh, admin guard, shared components, Admin → Users page), Persian texts, tests, Dockerfile, Compose and CI, ADR-0016, Track P brief; running the tests, the stack and the browser checks |
 | 9b | Production Compose override, Caddy, deploy, backup and rehearsal scripts, server runbook; running the rehearsal, restore and end-to-end checks |
 | 11 | Monitoring profile, dashboards, alert rules and their tests, chaos script options, the fix for Order's hanging gRPC connection, runbook; firing the alerts and taking the screenshots |
+| 12 | Coverage audit and new tests, k6 scripts, experiments and their analysis, shared database reads in Product Service, both test reports; running all tests and load runs |
 | 9a, 10 | Kubernetes manifests and scripts, GitHub Actions workflows, runbooks; running them in CI |
 | 8b | Storefront (registration, catalog, book page, cart, checkout, confirmation), Persian texts, unit tests, Playwright test and CI steps, docs; running the tests, the stack and the browser checks |
 | 8c | Customer account pages (orders, pay again, cancel, profile, addresses, messages), admin notifications and payment simulator, consistency pass, Persian texts, unit tests, Playwright test, docs; running the tests, the stack and the browser checks |

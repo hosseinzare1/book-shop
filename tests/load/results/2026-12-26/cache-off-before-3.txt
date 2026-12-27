@@ -1,0 +1,63 @@
+ Container bookshop-k6-run-36827b1103c8 Creating 
+ Container bookshop-k6-run-36827b1103c8 Created 
+time="2026-12-26T18:25:19Z" level=warning msg="Insufficient VUs, reached 600 active VUs and cannot initialize more" executor=constant-arrival-rate scenario=warmup
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:browse,minute:1}
+    ✓ 'max>=0' max=1.36s
+
+    http_req_duration{scenario:browse,name:book}
+    ✓ 'p(95)<500' p(95)=318.11ms
+
+    http_req_duration{scenario:browse,name:list}
+    ✓ 'p(95)<500' p(95)=318.81ms
+
+    http_req_duration{scenario:browse,name:search}
+    ✓ 'p(95)<500' p(95)=320.16ms
+
+    http_req_duration{scenario:browse}
+    ✓ 'p(95)<500' p(95)=318.99ms
+
+    http_req_failed{scenario:browse}
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_reqs{scenario:browse}
+    ✓ 'count>0' count=59754
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 73863   983.533113/s
+    checks_succeeded...: 100.00% 73863 out of 73863
+    checks_failed......: 0.00%   0 out of 73863
+
+    ✓ status 200
+
+    HTTP
+    http_req_duration...................: avg=124.88ms med=9.9ms   p(90)=370.93ms p(95)=510.87ms p(99)=966.86ms max=4.32s
+      { expected_response:true }........: avg=124.88ms med=9.9ms   p(90)=370.93ms p(95)=510.87ms p(99)=966.86ms max=4.32s
+      { scenario:browse,minute:1 }......: avg=64.78ms  med=3.61ms  p(90)=238.74ms p(95)=318.99ms p(99)=556.31ms max=1.36s
+      { scenario:browse,name:book }.....: avg=63.97ms  med=2.93ms  p(90)=233.83ms p(95)=318.11ms p(99)=556.68ms max=1.36s
+      { scenario:browse,name:list }.....: avg=64.7ms   med=3.81ms  p(90)=239.55ms p(95)=318.81ms p(99)=553.65ms max=1.36s
+      { scenario:browse,name:search }...: avg=65.88ms  med=3.93ms  p(90)=238.86ms p(95)=320.16ms p(99)=593.96ms max=1.36s
+      { scenario:browse }...............: avg=64.77ms  med=3.6ms   p(90)=238.73ms p(95)=318.99ms p(99)=556.3ms  max=1.36s
+    http_req_failed.....................: 0.00%  0 out of 73867
+      { scenario:browse }...............: 0.00%  0 out of 59754
+    http_reqs...........................: 73867  983.586376/s
+      { scenario:browse }...............: 59754  795.662749/s
+
+    EXECUTION
+    dropped_iterations..................: 1137   15.139883/s
+    iteration_duration..................: avg=125.01ms med=10.05ms p(90)=371.06ms p(95)=511.05ms p(99)=967.79ms max=4.32s
+    iterations..........................: 73863  983.533113/s
+    vus.................................: 20     min=0          max=594
+    vus_max.............................: 600    min=314        max=600
+
+    NETWORK
+    data_received.......................: 1.4 GB 19 MB/s
+    data_sent...........................: 7.3 MB 97 kB/s
+
+
+

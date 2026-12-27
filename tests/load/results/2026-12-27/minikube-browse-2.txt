@@ -1,0 +1,59 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:browse,minute:1}
+    ✓ 'max>=0' max=135.96ms
+
+    http_req_duration{scenario:browse,name:book}
+    ✓ 'p(95)<500' p(95)=3.51ms
+
+    http_req_duration{scenario:browse,name:list}
+    ✓ 'p(95)<500' p(95)=4.83ms
+
+    http_req_duration{scenario:browse,name:search}
+    ✓ 'p(95)<500' p(95)=4.57ms
+
+    http_req_duration{scenario:browse}
+    ✓ 'p(95)<500' p(95)=4.32ms
+
+    http_req_failed{scenario:browse}
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_reqs{scenario:browse}
+    ✓ 'count>0' count=6001
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 7501    99.831794/s
+    checks_succeeded...: 100.00% 7501 out of 7501
+    checks_failed......: 0.00%   0 out of 7501
+
+    ✓ status 200
+
+    HTTP
+    http_req_duration...................: avg=3.2ms  med=1.68ms p(90)=2.91ms p(95)=4.52ms p(99)=52.13ms max=300.12ms
+      { expected_response:true }........: avg=3.2ms  med=1.68ms p(90)=2.91ms p(95)=4.52ms p(99)=52.13ms max=300.12ms
+      { scenario:browse,minute:1 }......: avg=2.92ms med=1.65ms p(90)=2.81ms p(95)=4.32ms p(99)=48.1ms  max=135.96ms
+      { scenario:browse,name:book }.....: avg=2.42ms med=1.25ms p(90)=2.37ms p(95)=3.51ms p(99)=43.7ms  max=90.18ms 
+      { scenario:browse,name:list }.....: avg=3.09ms med=1.8ms  p(90)=2.94ms p(95)=4.83ms p(99)=44.74ms max=109.97ms
+      { scenario:browse,name:search }...: avg=3ms    med=1.85ms p(90)=3.09ms p(95)=4.57ms p(99)=47.33ms max=120.65ms
+      { scenario:browse }...............: avg=2.92ms med=1.65ms p(90)=2.81ms p(95)=4.32ms p(99)=48.1ms  max=135.96ms
+    http_req_failed.....................: 0.00%  0 out of 7505
+      { scenario:browse }...............: 0.00%  0 out of 6001
+    http_reqs...........................: 7505   99.88503/s
+      { scenario:browse }...............: 6001   79.868097/s
+
+    EXECUTION
+    iteration_duration..................: avg=3.39ms med=1.84ms p(90)=3.21ms p(95)=4.79ms p(99)=52.39ms max=301.1ms 
+    iterations..........................: 7501   99.831794/s
+    vus.................................: 0      min=0         max=5  
+    vus_max.............................: 200    min=200       max=200
+
+    NETWORK
+    data_received.......................: 143 MB 1.9 MB/s
+    data_sent...........................: 1.0 MB 14 kB/s
+
+
+

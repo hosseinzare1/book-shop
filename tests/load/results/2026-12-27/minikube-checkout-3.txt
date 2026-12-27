@@ -1,0 +1,80 @@
+time="2026-12-27T06:13:14Z" level=info msg="cancelled 374 test orders, 0 still open" source=console
+
+
+  █ THRESHOLDS 
+
+    checkout_confirmed
+    ✓ 'rate>=0' rate=100.00%
+
+    checkout_duration{result:confirmed}
+    ✓ 'max>=0' max=2.45s
+
+    checkout_duration{result:failed_slowly}
+    ✓ 'max>=0' max=0s
+
+    checkout_duration{result:refused_at_once}
+    ✓ 'max>=0' max=0s
+
+    checkout_failed_slowly
+    ✓ 'count>=0' count=0
+
+    checkout_refused_at_once
+    ✓ 'count>=0' count=0
+
+    checkout_sold_out
+    ✓ 'count>=0' count=0
+
+    http_req_duration{scenario:checkout,name:checkout}
+    ✓ 'p(95)<500' p(95)=163.96ms
+
+    http_req_duration{scenario:checkout}
+    ✓ 'p(95)<500' p(95)=73.47ms
+
+    http_req_failed{scenario:checkout}
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_reqs{scenario:checkout}
+    ✓ 'count>0' count=598
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 374     4.66857/s
+    checks_succeeded...: 100.00% 374 out of 374
+    checks_failed......: 0.00%   0 out of 374
+
+    ✓ order confirmed or sold out
+
+    CUSTOM
+    checkout_confirmed......................: 100.00% 299 out of 299
+    checkout_duration.......................: avg=80.15ms med=28.28ms p(90)=53.06ms p(95)=163.96ms p(99)=1.23s   max=2.45s
+      { result:confirmed }..................: avg=80.15ms med=28.28ms p(90)=53.06ms p(95)=163.96ms p(99)=1.23s   max=2.45s
+      { result:failed_slowly }..............: avg=0s      med=0s      p(90)=0s      p(95)=0s       p(99)=0s      max=0s   
+      { result:refused_at_once }............: avg=0s      med=0s      p(90)=0s      p(95)=0s       p(99)=0s      max=0s   
+    checkout_failed_slowly..................: 0       0/s
+    checkout_refused_at_once................: 0       0/s
+    checkout_sold_out.......................: 0       0/s
+
+    HTTP
+    http_req_duration.......................: avg=38.06ms med=22.31ms p(90)=55.72ms p(95)=79.87ms  p(99)=341.5ms max=2.45s
+      { expected_response:true }............: avg=38.06ms med=22.31ms p(90)=55.72ms p(95)=79.87ms  p(99)=341.5ms max=2.45s
+      { scenario:checkout,name:checkout }...: avg=80.15ms med=28.28ms p(90)=53.06ms p(95)=163.96ms p(99)=1.23s   max=2.45s
+      { scenario:checkout }.................: avg=42.77ms med=20.81ms p(90)=36.79ms p(95)=73.47ms  p(99)=1s      max=2.45s
+    http_req_failed.........................: 0.00%   0 out of 1205
+      { scenario:checkout }.................: 0.00%   0 out of 598
+    http_reqs...............................: 1205    15.041782/s
+      { scenario:checkout }.................: 598     7.464718/s
+
+    EXECUTION
+    dropped_iterations......................: 2       0.024966/s
+    iteration_duration......................: avg=80.01ms med=32.9ms  p(90)=57.88ms p(95)=144.71ms p(99)=1.28s   max=2.46s
+    iterations..............................: 374     4.66857/s
+    vus.....................................: 0       min=0          max=9 
+    vus_max.................................: 12      min=10         max=12
+
+    NETWORK
+    data_received...........................: 3.1 MB  39 kB/s
+    data_sent...............................: 1.2 MB  15 kB/s
+
+
+
