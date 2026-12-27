@@ -1,6 +1,6 @@
 # Testing (Part 6)
 
-What we test, at which level, how to run it, and how much of the code the tests reach. All numbers come from a run on 2026-12-26.
+What we test, at which level, how to run it, and how much of the code the tests reach. All numbers come from a run on 2026-12-27.
 
 ## Coverage
 
@@ -9,7 +9,7 @@ What we test, at which level, how to run it, and how much of the code the tests 
 | payment-service (Go) | 116 | **93.2%** | – | – | – | 80% | 80% |
 | order-service | 39 | 94.6% | 78.0% | 87.5% | **97.3%** | 75% | 75% |
 | user-service | 51 | 96.5% | 72.9% | 93.2% | **97.9%** | 65% | 70% |
-| product-service | 77 | 95.6% | 77.6% | 95.1% | **96.9%** | 65% | 70% |
+| product-service | 79 | 95.6% | 78.1% | 95.3% | **96.8%** | 65% | 70% |
 | notification-service | 77 | 94.3% | 74.0% | 89.9% | **96.3%** | 65% | 70% |
 | web | 198 | 89.1% | 81.1% | 87.1% | **91.0%** | 65% | 70% |
 
@@ -49,7 +49,7 @@ The lower a level, the more tests it has and the faster they are. A higher level
 | **API end-to-end** | register, order, email, cancel, refund; tokens, login limits and hidden paths at the gateway | the whole stack | `make e2e`, on Minikube `make k8s-e2e` | `pr` |
 | **Browser** | buying a book after a declined card; paying a failed order again from its email | the whole stack and Chromium | `make e2e-web` | `pr` |
 | **Chaos** | Payment stops: fast 503, stock returned, recovery. An unreadable message: dead-letter queue, the others go on | the whole stack | `./scripts/chaos/payment-outage.sh`, `./scripts/chaos/poison-notification.sh` | `pr` |
-| **Load** | response times and errors under traffic | the whole stack | `tests/load/` with k6 | `pr`: 20-second smoke test on kind |
+| **Load** | response times and errors under traffic | the whole stack | `make load-test s=browse-search` (or `checkout`, `spike`), on Minikube `make k8s-load-test`; results: [load testing report](load-testing.md) | `pr`: 20-second smoke test on kind |
 
 `make test` runs all unit and integration tests with coverage. `make verify` checks that the stack itself is healthy and that no service can open another one's database.
 
