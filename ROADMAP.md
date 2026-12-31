@@ -800,6 +800,15 @@ Not graded directly, but it makes the demo video convincing and the system real.
 - [x] Admin: Notifications log (resend), **Payments & simulator control panel** (calls Mahdieh's admin simulation API).
 - [x] Visual consistency pass over all admin pages, including Parisa's sections.
 
+**8d — Redesign** (before Phase 13, plan: [`docs/ui-redesign-plan.md`](docs/ui-redesign-plan.md), [ADR-0021](docs/adr/0021-website-redesign.md))
+
+- [x] Step 1: colours, fonts, base components, covers from our own server, header, footer, home page, login.
+- [ ] Step 2: best-seller and low-stock sorting (Product), order statistics (Order).
+- [ ] Step 3: catalog, book page and best-seller shelf.
+- [ ] Step 4: cart, checkout, account.
+- [ ] Step 5: admin dashboard and all admin sections.
+- [ ] Step 6: accessibility, phones, speed, screenshots, learning note.
+
 **DoD:** full purchase journey works in the browser via Kong; admin can manage books and orders (Track P), switch payment to failure mode and see failed orders.
 
 **Kickoff prompts**
@@ -1121,6 +1130,7 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 | Currency (2026-12-14) | Iranian rial only (`IRR`); `amountMinor` holds whole rials; Iranian phone/postal formats |
 | Test payments (2026-12-14) | Checkout sends the test card number; Order passes it to Payment over gRPC and never stores it; Payment stores last 4 only |
 | Browser sessions (2026-12-22) | The browser calls only the web app's `/bff/*` routes, which hold the tokens in cookies ([ADR-0016](docs/adr/0016-web-foundation-and-bff.md)) |
+| Website look (2026-12-31) | Redesign before Phase 13: bright colour blocks on a neutral page, light theme only, shop and admin to the same depth, small API additions allowed ([ADR-0021](docs/adr/0021-website-redesign.md)) |
 | Gateway (2026-12-23) | Only Kong is published. It believes the customer address only from the web app, on an internal port ([ADR-0018](docs/adr/0018-gateway-in-compose.md)) |
 | gRPC stubs (2026-12-14) | Generated per consumer service and committed (no buf needed by teammates or Docker builds) |
 

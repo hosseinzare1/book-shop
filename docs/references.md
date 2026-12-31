@@ -103,6 +103,8 @@ Sources for Phase 3 design details: MongoDB atomicity of single-document updates
 | openapi-typescript, openapi-fetch | typed API client from our OpenAPI files | <https://openapi-ts.dev/> |
 | react-hook-form, zod | forms and validation | <https://react-hook-form.com/>, <https://zod.dev/> |
 | Vazirmatn (Saber Rastikerdar, SIL Open Font License) through Fontsource | Persian font | <https://github.com/rastikerdar/vazirmatn>, <https://fontsource.org/> |
+| Estedad (SIL Open Font License) through Fontsource | Font of the headings | <https://fontsource.org/fonts/estedad> |
+| UI/UX Pro Max (MIT) | Design guidelines for the AI assistant: style, density, layout and accessibility rules | <https://github.com/nextlevelbuilder/ui-ux-pro-max-skill> |
 | Zustand (Phase 8b) | shopping cart, saved in the browser | <https://zustand.docs.pmnd.rs/> |
 | Playwright (Phase 8b) | test in a real browser | <https://playwright.dev/> |
 | Open Library Covers API (Phase 8b) | book covers in two sizes | <https://openlibrary.org/dev/docs/api/covers> |

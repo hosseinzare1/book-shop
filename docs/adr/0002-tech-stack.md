@@ -153,7 +153,7 @@ Exact versions in [`apps/web/package.json`](../../apps/web/package.json). Reason
 | Cart, browser test (Phase 8b) | `zustand` / `@playwright/test` | 5.1.1 / 1.66.1 |
 | Data | `@tanstack/react-query` / `openapi-typescript` / `openapi-fetch` | 5.108.7 / 7.13.0 / 0.17.0 |
 | Forms | `react-hook-form` / `@hookform/resolvers` / `zod` | 7.93.0 / 7.0.20 / 4.6.7 |
-| Other | `jose` / `sonner` / `@fontsource-variable/vazirmatn` | 6.3.1 / 2.0.8 / 5.3.1 |
+| Other | `jose` / `sonner` / `@fontsource-variable/vazirmatn` / `@fontsource-variable/estedad` | 6.3.1 / 2.0.8 / 5.3.1 / 5.3.1 |
 | Tests | `vitest` / `@testing-library/react` / `jsdom` | 5.1.2 / 16.3.3 / 31.3.0 |
 | Language | `typescript` (`openapi-typescript` declares support for 5.x only; it works with 6.0.3) | 6.0.3 |
 
