@@ -13,7 +13,7 @@ export function MessagePage({
 }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <h1 className="font-display text-3xl font-extrabold md:text-4xl">{title}</h1>
       <p className="text-muted-foreground">{description}</p>
       <Button asChild>
         <Link href={link.href} prefetch={false}>{link.label}</Link>

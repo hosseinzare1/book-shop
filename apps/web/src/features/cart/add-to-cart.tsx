@@ -1,14 +1,16 @@
 'use client';
 
-import { ShoppingCart } from 'lucide-react';
+import { Check, Plus, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { fa } from '@/messages/fa';
 import { MAX_BOOKS, MAX_QUANTITY, useCart, useCartItems } from './cart-store';
 
-export function AddToCart({ bookId, available }: { bookId: string; available: number }) {
-  const t = fa.shop.book;
+const t = fa.shop.book;
+
+function useAddToCart(bookId: string, available: number) {
   const items = useCartItems();
   const setQuantity = useCart((state) => state.setQuantity);
   const inCart = items?.find((item) => item.bookId === bookId)?.quantity ?? 0;
@@ -20,18 +22,39 @@ export function AddToCart({ bookId, available }: { bookId: string; available: nu
     setQuantity(bookId, inCart + 1);
     toast.success(t.added);
   }
+  return { add, inCart, disabled: !items || available === 0 };
+}
 
+export function AddToCart({ bookId, available }: { bookId: string; available: number }) {
+  const { add, inCart, disabled } = useAddToCart(bookId, available);
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button disabled={!items || available === 0} onClick={add}>
-        <ShoppingCart aria-hidden />
+    <div className="flex flex-wrap gap-3">
+      <Button size="lg" className="flex-1" disabled={disabled} onClick={add}>
+        <ShoppingBag aria-hidden />
         {t.addToCart}
       </Button>
       {inCart > 0 && (
-        <Button asChild variant="outline">
+        <Button asChild size="lg" variant="outline">
           <Link href="/cart">{t.goToCart}</Link>
         </Button>
       )}
     </div>
+  );
+}
+
+/** The round button on a book card. */
+export function QuickAdd({ bookId, title, available }: { bookId: string; title: string; available: number }) {
+  const { add, inCart, disabled } = useAddToCart(bookId, available);
+  if (available === 0) return null;
+  return (
+    <Button
+      size="icon-lg"
+      className={cn('size-11 rounded-full shadow-md shadow-black/15', inCart === 0 && 'bg-card text-foreground hover:bg-primary hover:text-primary-foreground')}
+      aria-label={t.quickAdd(title)}
+      disabled={disabled}
+      onClick={add}
+    >
+      {inCart > 0 ? <Check className="size-5" aria-hidden /> : <Plus className="size-5" aria-hidden />}
+    </Button>
   );
 }

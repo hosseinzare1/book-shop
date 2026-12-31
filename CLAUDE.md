@@ -95,6 +95,7 @@ CloudEvents-style envelope `{ id, type, source, time, correlationId, data }`, do
 ```bash
 make up        # creates .env + JWT keys if missing, builds services, starts everything, waits for healthchecks, seeds the catalog
 make seed      # (re)load the book catalog into product_db; idempotent, never resets stock
+make warm-covers  # download all book covers into the web app once (about 2 minutes)
 make e2e       # customer story + gateway rules through Kong (runs in a container)
 make e2e-web   # Playwright: browse, login, declined card, checkout through Kong (needs pnpm install)
 make verify    # health + per-service DB isolation + Redis auth + RabbitMQ/Mailpit/Swagger UI + service endpoints + Kong + web

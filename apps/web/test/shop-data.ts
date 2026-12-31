@@ -20,7 +20,7 @@ export function book(id: string, { price = 1_000_000, available = 5 } = {}): Boo
     price: { amountMinor: price, currency: 'IRR' },
     stock: { available, reserved: 0 },
     inStock: available > 0,
-    coverUrl: `https://covers.openlibrary.org/b/id/${id}-L.jpg`,
+    coverUrl: 'https://covers.openlibrary.org/b/id/1-L.jpg',
     openLibraryId: null,
     createdAt: '2026-12-01T08:00:00.000Z',
     updatedAt: '2026-12-01T08:00:00.000Z',

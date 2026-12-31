@@ -2,6 +2,7 @@
 
 import { Menu } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { Logo } from '@/components/shared/logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { LogoutButton } from '@/features/auth/logout-button';
@@ -14,7 +15,7 @@ export function AdminShell({ userName, children }: { userName: string; children:
   return (
     <div className="flex min-h-dvh">
       <aside className="bg-card sticky top-0 hidden h-dvh w-52 shrink-0 overflow-y-auto border-e p-4 md:block">
-        <p className="mb-6 px-3 text-lg font-bold">{fa.common.appName}</p>
+        <div className="mb-6 px-1"><Logo /></div>
         <AdminNav />
       </aside>
 
@@ -29,7 +30,7 @@ export function AdminShell({ userName, children }: { userName: string; children:
             {/* "left" is the start side in the shadcn code, which is the right side in Persian. */}
             <SheetContent side="left" className="w-64">
               <SheetHeader>
-                <SheetTitle>{fa.common.appName}</SheetTitle>
+                <SheetTitle><Logo /></SheetTitle>
                 <SheetDescription className="sr-only">{fa.common.adminPanel}</SheetDescription>
               </SheetHeader>
               <div className="px-4">

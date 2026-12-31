@@ -1,11 +1,12 @@
 import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
 import { getBook, listBooks, listCategories, type ListBooksParams } from '@/lib/api/books';
 
-export function useBooks(params: ListBooksParams) {
+export function useBooks(params: ListBooksParams, { enabled = true } = {}) {
   return useQuery({
     queryKey: ['books', params],
     queryFn: () => listBooks(params),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 

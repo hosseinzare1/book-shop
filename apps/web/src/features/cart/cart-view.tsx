@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { BookCover } from '@/components/shared/book-cover';
 import { EmptyState, ErrorState, LoadingState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
-import { mediumCover } from '@/features/catalog/cover-url';
 import { formatMoney, formatNumber } from '@/lib/format';
 import { fa } from '@/messages/fa';
 import { MAX_QUANTITY, useCart } from './cart-store';
@@ -69,7 +68,7 @@ function CartRow({ line: { bookId, quantity, book } }: { line: CartLine }) {
 
   return (
     <li className="flex gap-4 p-4">
-      <BookCover url={mediumCover(book?.coverUrl ?? null)} className="h-24 w-16" />
+      <BookCover url={book?.coverUrl ?? null} title={book?.title} className="w-16 self-start" />
       <div className="min-w-0 flex-1 space-y-2">
         {book && (
           <>
