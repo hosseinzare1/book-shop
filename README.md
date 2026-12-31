@@ -1,7 +1,7 @@
 # BookShop — Microservices Online Book Shop
 
 > We’re designing, building and deploying BookShop together for our MSc *Scalable Systems* course.
-> **The shop runs** with Docker Compose and on Minikube, with CI and monitoring. Still open: the public server ([progress tracker](ROADMAP.md#13-progress-tracker)). Teammates start with the [team handoff](docs/team-tasks/m1-handoff.md) and the [learning guide](team-learning/README.md).
+> **The shop runs** with Docker Compose and on Minikube, with CI and monitoring, and online in a GitHub Codespace when we present it. Still open: the report and the video ([progress tracker](ROADMAP.md#13-progress-tracker)). Teammates start with the [team handoff](docs/team-tasks/m1-handoff.md) and the [learning guide](team-learning/README.md).
 > Milestones: [`v0.1.0-design`](https://github.com/hosseinzare1/book-shop/tree/v0.1.0-design), [`v0.5.0-services`](https://github.com/hosseinzare1/book-shop/tree/v0.5.0-services), [`v0.8.0-k8s`](https://github.com/hosseinzare1/book-shop/tree/v0.8.0-k8s).
 
 Customers browse and search books, register, order, pay (simulated) and get an email confirmation. Admins manage the catalog, update order status and can make the payment simulator fail on purpose for demos. The website and emails are in **Persian** (right-to-left); prices are in Iranian rials; APIs and code are in English.
@@ -97,7 +97,7 @@ Kubernetes: [runbook](docs/runbooks/kubernetes.md) (`make k8s-up`, `make k8s-dep
 
 ![pr](https://github.com/hosseinzare1/book-shop/actions/workflows/pr.yml/badge.svg) ![deploy](https://github.com/hosseinzare1/book-shop/actions/workflows/deploy.yml/badge.svg)
 
-The public demo setup (HTTPS, one server) is described in the [server runbook](docs/runbooks/server.md) and can be rehearsed with `make server-rehearsal`.
+The public demo runs in a GitHub Codespace that we switch on for presentations: `make codespace` ([runbook](docs/runbooks/codespaces.md)). A setup for a real server is described in the [server runbook](docs/runbooks/server.md) and can be rehearsed with `make server-rehearsal`.
 
 ### 5. Stop it
 

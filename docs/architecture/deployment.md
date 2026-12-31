@@ -2,6 +2,8 @@
 
 The same container images run in three places ([ADR-0019](../adr/0019-compose-online-kubernetes-on-minikube.md)). Kubernetes manifests are plain Kustomize (`deploy/k8s/base` + overlays `minikube`, `ci`). The online demo server runs Docker Compose with a small override. Built in Phases 7 (compose) and 9.
 
+The public demo runs the local Compose stack in a **GitHub Codespace** that is switched on for presentations: GitHub's HTTPS address → Kong on port 8000 ([ADR-0023](../adr/0023-public-demo-in-codespaces.md), [runbook](../runbooks/codespaces.md)). The online server below is rehearsed but not rented.
+
 | | Docker Compose (local) | Minikube | Online demo server |
 |---|---|---|---|
 | Purpose | daily development, e2e tests, chaos demo | Kubernetes demo on a laptop | public demo link |

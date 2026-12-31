@@ -1,0 +1,20 @@
+// The public demo in GitHub Codespaces (ADR-0023, docs/runbooks/codespaces.md).
+// It only needs Docker, Make and gh: `make codespace` builds and starts everything in containers.
+{
+  "name": "BookShop demo",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4": { "moby": false },
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    // For `gh codespace ssh` from a laptop.
+    "ghcr.io/devcontainers/features/sshd:1": {}
+  },
+  "hostRequirements": { "cpus": 4 },
+  // Private until `make codespace` makes port 8000, and only that one, public.
+  "forwardPorts": [8000, 8025],
+  "portsAttributes": {
+    "8000": { "label": "BookShop", "onAutoForward": "silent" },
+    "8025": { "label": "Mailpit (keep private)", "onAutoForward": "silent" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" }
+}

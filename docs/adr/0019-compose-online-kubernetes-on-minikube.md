@@ -1,6 +1,6 @@
 # ADR-0019: Run the public demo with Docker Compose on one server and show Kubernetes on Minikube
 
-- **Status:** Accepted
+- **Status:** Accepted. The rented server is replaced by [ADR-0023](0023-public-demo-in-codespaces.md)
 - **Date:** 2026-12-23
 - **Phase:** 9
 
