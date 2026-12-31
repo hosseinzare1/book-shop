@@ -58,6 +58,20 @@ it('shows new books, every category that has books, and one book in full', async
   expect(new Set(lists).size).toBe(lists.length);
 });
 
+it('shows best sellers only when something was sold', async () => {
+  const { unmount } = render(<Home />, { wrapper: Providers });
+  await screen.findByRole('region', { name: t.home.newest });
+  await waitFor(() => expect(requests.some((url) => url.searchParams.get('sort') === 'bestselling')).toBe(true));
+  expect(screen.queryByRole('region', { name: t.home.bestSellers })).not.toBeInTheDocument();
+  unmount();
+
+  books = () => Response.json({ items: [{ ...book('sold'), soldCount: 3 }, book('unsold')], page: 1, limit: 12, total: 2 });
+  render(<Home />, { wrapper: Providers });
+  const shelf = within(await screen.findByRole('region', { name: t.home.bestSellers }));
+  expect(shelf.getByRole('link', { name: /Book sold/ })).toBeInTheDocument();
+  expect(shelf.queryByRole('link', { name: /Book unsold/ })).not.toBeInTheDocument();
+});
+
 it('changes the books with the category buttons and adds one to the cart from its card', async () => {
   render(<Home />, { wrapper: Providers });
   const explore = within(await screen.findByRole('region', { name: t.home.explore }));

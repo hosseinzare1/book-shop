@@ -19,18 +19,20 @@ type BookShelfProps = {
   allHref: string;
   /** The book of this page, which its own shelf must not repeat. */
   exclude?: string;
+  /** Only books that were sold. The shelf stays hidden until there are some. */
+  soldOnly?: boolean;
 };
 
 /** One row of books: swiped on phones, moved with the arrows on larger screens. */
-export function BookShelf({ title, params, allHref, exclude }: BookShelfProps) {
+export function BookShelf({ title, params, allHref, exclude, soldOnly }: BookShelfProps) {
   const headingId = useId();
   const list = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
   const books = useBooks({ ...params, limit: SHELF_SIZE });
 
-  const items = books.data?.items.filter((book) => book.id !== exclude);
+  const items = books.data?.items.filter((book) => book.id !== exclude && (!soldOnly || book.soldCount > 0));
 
-  if (items?.length === 0) return null;
+  if (items?.length === 0 || (soldOnly && !items)) return null;
 
   // In a right-to-left page `scrollLeft` runs from 0 to a negative number.
   function readEdges({ scrollLeft, clientWidth, scrollWidth }: HTMLElement) {
