@@ -3,11 +3,12 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { Page } from '@/lib/api/types';
 import { cn } from '@/lib/utils';
 import { fa } from '@/messages/fa';
 import { Pagination } from './pagination';
-import { EmptyState, ErrorState, LoadingState } from './states';
+import { EmptyState, ErrorState } from './states';
 
 export type Column<T> = {
   /** Unique name. For a sortable column it must match the API: `title` sorts by `title_asc` / `title_desc`. */
@@ -44,7 +45,7 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   const { data, error, isPending, isFetching, refetch } = query;
 
-  if (isPending) return <Frame><LoadingState /></Frame>;
+  if (isPending) return <Frame><TableSkeleton /></Frame>;
   if (error || !data) return <Frame><ErrorState error={error} onRetry={() => void refetch()} /></Frame>;
 
   return (
@@ -59,7 +60,7 @@ export function DataTable<T>({
                 {columns.map((column) => (
                   <TableHead
                     key={column.id}
-                    className={cn('px-3', column.className)}
+                    className={cn('px-4 first:ps-6 last:pe-6', column.className)}
                     aria-sort={column.sortable ? ariaSort(column.id, sort) : undefined}
                   >
                     {column.sortable && onSortChange ? (
@@ -79,7 +80,7 @@ export function DataTable<T>({
                   onClick={onRowClick && ((event) => isRowClick(event) && onRowClick(row))}
                 >
                   {columns.map((column) => (
-                    <TableCell key={column.id} className={cn('px-3 py-3', column.className)}>
+                    <TableCell key={column.id} className={cn('px-4 py-3 first:ps-6 last:pe-6', column.className)}>
                       {column.cell(row)}
                     </TableCell>
                   ))}
@@ -96,8 +97,17 @@ export function DataTable<T>({
 
 function Frame({ children, busy }: { children: ReactNode; busy?: boolean }) {
   return (
-    <div aria-busy={busy} className={cn('bg-card overflow-hidden rounded-lg border transition-opacity', busy && 'opacity-60')}>
+    <div aria-busy={busy} className={cn('bg-card overflow-hidden rounded-3xl transition-opacity', busy && 'opacity-60')}>
       {children}
+    </div>
+  );
+}
+
+function TableSkeleton() {
+  return (
+    <div role="status" className="space-y-3 p-6">
+      <span className="sr-only">{fa.common.table.loading}</span>
+      {Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-11" />)}
     </div>
   );
 }
@@ -117,7 +127,7 @@ function SortButton<T>({
     <button
       type="button"
       aria-label={fa.common.table.sortBy(column.header)}
-      className="hover:text-foreground focus-visible:ring-ring inline-flex items-center gap-1 rounded-sm outline-none focus-visible:ring-2"
+      className="hover:text-foreground focus-visible:ring-ring inline-flex min-h-8 items-center gap-1 rounded-sm outline-none focus-visible:ring-2"
       onClick={() => onSortChange(`${column.id}_${direction === 'ascending' ? 'desc' : 'asc'}`)}
     >
       {column.header}

@@ -116,7 +116,7 @@ it('header of a visitor: search text, login that comes back, cart count and cate
 
 it('header of an admin: account pages, admin panel and logout, also in the phone menu', async () => {
   render(<ShopHeader user={{ name: 'Sara', isAdmin: true }} />, { wrapper: Providers });
-  await userEvent.click(screen.getByRole('button', { name: fa.account.menu }));
+  await userEvent.click(screen.getByRole('button', { name: new RegExp(fa.account.menu) }));
   expect(screen.getByRole('menuitem', { name: fa.common.adminPanel })).toHaveAttribute('href', '/admin');
   expect(screen.getByRole('menuitem', { name: fa.account.orders.title })).toHaveAttribute('href', '/orders');
   expect(screen.getByRole('menuitem', { name: fa.common.actions.logout })).toBeInTheDocument();

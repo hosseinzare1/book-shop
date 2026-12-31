@@ -1,17 +1,20 @@
 'use client';
 
 import { AddressLines } from '@/components/shared/address-lines';
+import { OrderProgress } from '@/components/shared/order-progress';
 import { OrderTimeline } from '@/components/shared/order-timeline';
 import { PageHeader } from '@/components/shared/page-header';
 import { Section } from '@/components/shared/section';
 import { ErrorState, LoadingState } from '@/components/shared/states';
 import { StatusBadge } from '@/components/shared/status-badge';
-import { formatDateTime, formatMoney, formatNumber, toPersianDigits } from '@/lib/format';
+import { OrderedBooks } from '@/features/catalog/ordered-books';
+import { formatDateTime, toPersianDigits } from '@/lib/format';
 import { fa } from '@/messages/fa';
 import { OrderActions } from './order-actions';
 import { useOrder } from './queries';
 
 const t = fa.adminOrders;
+const back = { href: '/admin/orders', label: t.back };
 
 export function OrderDetail({ orderId }: { orderId: string }) {
   const { data, error, refetch } = useOrder(orderId);
@@ -19,7 +22,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
   if (error || !data) {
     return (
       <>
-        <PageHeader title={t.detailTitle} />
+        <PageHeader title={t.detailTitle} back={back} />
         <Section>{error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <LoadingState />}</Section>
       </>
     );
@@ -27,67 +30,43 @@ export function OrderDetail({ orderId }: { orderId: string }) {
 
   return (
     <>
-      <PageHeader title={t.detailTitle} description={data.id} actions={<OrderActions order={data} />} />
-
-      <div className="flex flex-wrap items-center gap-3">
-        <StatusBadge type="order" status={data.status} />
-        <span className="text-muted-foreground text-sm">{formatDateTime(data.createdAt)}</span>
-      </div>
-
-      <Section title={t.items}>
-        <ul className="divide-y border-y text-sm">
-          {data.items.map((item) => (
-            <li key={item.bookId} className="grid gap-1 py-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-center sm:gap-6">
-              {/* The span keeps an English title at the start of the row. */}
-              <span>
-                <bdi>{item.title}</bdi>
-              </span>
-              <span>
-                {t.quantity}: {formatNumber(item.quantity)}
-              </span>
-              <span>
-                {t.unitPrice}: {formatMoney(item.unitPrice)}
-              </span>
-              <span>
-                {t.lineTotal}: {formatMoney(item.lineTotal)}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="flex justify-between gap-2 font-bold">
-          <span>{t.columns.total}</span>
-          <span>{formatMoney(data.total)}</span>
-        </p>
-      </Section>
+      <PageHeader title={t.detailTitle} description={data.id} back={back} actions={<OrderActions order={data} />} />
 
       <Section>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-          <dt className="text-muted-foreground">{t.customer}</dt>
-          <dd className="min-w-0 break-words">
-            <bdi>{data.customerName}</bdi>
-            <br />
-            <bdi>{data.customerEmail}</bdi>
-            {data.customerPhone && (
-              <>
-                <br />
-                <bdi dir="ltr">{toPersianDigits(data.customerPhone)}</bdi>
-              </>
-            )}
-          </dd>
-          <dt className="text-muted-foreground">{t.address}</dt>
-          <dd>
-            <AddressLines address={data.shippingAddress} />
-          </dd>
-          <dt className="text-muted-foreground">{t.payment}</dt>
-          <dd>
-            {data.payment.status ? <StatusBadge type="payment" status={data.payment.status} /> : fa.common.noValue}
-          </dd>
-        </dl>
+        <div className="flex flex-wrap items-center gap-3">
+          <StatusBadge type="order" status={data.status} />
+          <span className="text-muted-foreground text-sm">{formatDateTime(data.createdAt)}</span>
+        </div>
+        <OrderProgress status={data.status} />
       </Section>
 
-      <Section title={fa.orders.timeline}>
-        <OrderTimeline history={data.statusHistory} />
-      </Section>
+      <div className="grid items-start gap-4 xl:grid-cols-[1fr_22rem]">
+        <div className="space-y-4">
+          <Section title={t.items}>
+            <OrderedBooks order={data} booksPath="/admin/books" />
+          </Section>
+          <Section title={fa.orders.timeline}>
+            <OrderTimeline history={data.statusHistory} />
+          </Section>
+        </div>
+        <div className="space-y-4">
+          <Section title={t.customer}>
+            <div className="space-y-1 text-sm break-words">
+              <p className="font-bold"><bdi>{data.customerName}</bdi></p>
+              <p><bdi>{data.customerEmail}</bdi></p>
+              {data.customerPhone && <p><bdi dir="ltr">{toPersianDigits(data.customerPhone)}</bdi></p>}
+            </div>
+          </Section>
+          <Section title={t.address}>
+            <p className="text-sm leading-7">
+              <AddressLines address={data.shippingAddress} />
+            </p>
+          </Section>
+          <Section title={t.payment}>
+            {data.payment.status ? <StatusBadge type="payment" status={data.payment.status} /> : fa.common.noValue}
+          </Section>
+        </div>
+      </div>
     </>
   );
 }

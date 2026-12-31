@@ -40,7 +40,7 @@ export function MyOrder({ orderId, userId }: { orderId: string; userId: string }
     <>
       <header className={cn('relative isolate overflow-hidden rounded-[2rem] p-5 md:p-8', statusColor(order.status))}>
         <span aria-hidden className="absolute -end-16 -top-24 -z-10 size-64 rounded-full bg-white/30" />
-        <Link href="/orders" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold hover:underline">
+        <Link href="/orders" className="mb-2 inline-flex min-h-8 items-center gap-1 text-sm font-semibold hover:underline">
           <ChevronRight className="size-4" aria-hidden />
           {t.back}
         </Link>

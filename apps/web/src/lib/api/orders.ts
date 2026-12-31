@@ -1,6 +1,6 @@
 import { orderApi, unwrap } from './client';
 import type { components } from './generated/order';
-import type { CreateOrderInput, Order, OrderStatus, OrderSummary, Page } from './types';
+import type { CreateOrderInput, Order, OrderStats, OrderStatus, OrderSummary, Page } from './types';
 
 export type ListOrdersParams = { q?: string; status?: OrderStatus; page?: number; limit?: number };
 
@@ -15,6 +15,11 @@ const paging = ({ page, limit }: { page?: number; limit?: number }) => ({
 /** GET /admin/orders (newest first; the API has no sort option) */
 export function adminListOrders({ page, limit, ...filters }: ListOrdersParams): Promise<Page<OrderSummary>> {
   return unwrap(orderApi.GET('/admin/orders', { params: { query: { ...filters, ...paging({ page, limit }) } } }));
+}
+
+/** GET /admin/orders/stats (sales per Tehran day, and how many orders have each status now) */
+export function adminGetOrderStats(days: number): Promise<OrderStats> {
+  return unwrap(orderApi.GET('/admin/orders/stats', { params: { query: { days } } }));
 }
 
 /** GET /orders (the orders of the signed-in customer, newest first) */

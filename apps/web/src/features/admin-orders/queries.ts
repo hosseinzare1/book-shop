@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { adminListOrders, adminUpdateOrderStatus, cancelOrder, getOrder, type ListOrdersParams } from '@/lib/api/orders';
+import { adminGetOrderStats, adminListOrders, adminUpdateOrderStatus, cancelOrder, getOrder, type ListOrdersParams } from '@/lib/api/orders';
 
 /** Every query of this section starts with this key, so one call can refresh them all. */
 export const ordersKey = ['admin-orders'];
@@ -8,6 +8,14 @@ export function useAdminOrders(params: ListOrdersParams) {
   return useQuery({
     queryKey: [...ordersKey, params],
     queryFn: () => adminListOrders(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useOrderStats(days = 14) {
+  return useQuery({
+    queryKey: [...ordersKey, 'stats', days],
+    queryFn: () => adminGetOrderStats(days),
     placeholderData: keepPreviousData,
   });
 }

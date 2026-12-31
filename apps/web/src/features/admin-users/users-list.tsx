@@ -28,8 +28,19 @@ export function UsersList({ currentUserId }: { currentUserId: string }) {
 
   // 3. Describe the columns.
   const columns: Column<User>[] = [
-    { id: 'fullName', header: t.columns.fullName, cell: (user) => <bdi className="font-medium">{user.fullName}</bdi> },
-    { id: 'email', header: t.columns.email, cell: (user) => <bdi>{user.email}</bdi> },
+    {
+      id: 'fullName',
+      header: t.columns.fullName,
+      cell: (user) => (
+        <span className="flex items-center gap-3">
+          <span aria-hidden className="bg-lilac flex size-10 shrink-0 items-center justify-center rounded-full font-bold">
+            {[...user.fullName][0]}
+          </span>
+          <bdi className="font-bold">{user.fullName}</bdi>
+        </span>
+      ),
+    },
+    { id: 'email', header: t.columns.email, className: 'min-w-48 whitespace-normal break-all', cell: (user) => <bdi>{user.email}</bdi> },
     {
       id: 'phone',
       header: t.columns.phone,

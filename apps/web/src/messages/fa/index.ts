@@ -1,5 +1,6 @@
 import { account } from './account';
 import { adminBooks } from './admin-books';
+import { adminDashboard } from './admin-dashboard';
 import { adminNotifications } from './admin-notifications';
 import { adminOrders } from './admin-orders';
 import { adminPayments } from './admin-payments';
@@ -22,6 +23,7 @@ export const fa = {
   orders,
   notifications,
   statuses,
+  adminDashboard,
   adminUsers,
   adminBooks,
   adminOrders,

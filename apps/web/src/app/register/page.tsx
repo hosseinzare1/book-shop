@@ -19,7 +19,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       <RegisterForm next={target} />
       <p className="text-muted-foreground mt-6 text-center text-sm">
         {fa.register.haveAccount}{' '}
-        <Link className="text-primary hover:underline" href={withNext('/login', target)}>
+        <Link className="text-primary font-semibold underline underline-offset-4" href={withNext('/login', target)}>
           {fa.register.goToLogin}
         </Link>
       </p>

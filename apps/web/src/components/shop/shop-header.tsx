@@ -116,8 +116,9 @@ function AccountMenu({ user }: { user: NonNullable<ShopUser> }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="px-3" aria-label={fa.account.menu}>
+        <Button variant="ghost" className="px-3">
           <User aria-hidden />
+          <span className="sr-only">{fa.account.menu}</span>
           <bdi className="hidden max-w-32 truncate lg:inline">{user.name}</bdi>
           <ChevronDown aria-hidden />
         </Button>

@@ -28,6 +28,7 @@ export type Category = Product['schemas']['CategoryDto'];
 
 export type OrderSummary = Order_['schemas']['SummaryDto'];
 export type OrderStatus = OrderSummary['status'];
+export type OrderStats = Order_['schemas']['StatsDto'];
 type OrderDto = Order_['schemas']['OrderDto'];
 /** order.yaml describes `country` as an object by mistake; the API returns a string such as "IR". */
 export type Order = Omit<OrderDto, 'shippingAddress'> & {
