@@ -196,7 +196,7 @@ sequenceDiagram
 | Containers | Docker multi-stage; Go → distroless non-root; Node → slim non-root; **multi-arch** (amd64 + arm64) builds | Small, secure images that also run on ARM free-tier nodes. |
 | Local orchestration | **Docker Compose** (profiles: default, `monitoring`) | Required by the brief. |
 | Kubernetes | **Kustomize** base + overlays: `minikube`, `ci` (kind) | Plain YAML deliverables; Helm only for the Kong chart. |
-| Online demo | **Docker Compose on one small server** with Caddy for HTTPS ([ADR-0019](docs/adr/0019-compose-online-kubernetes-on-minikube.md)) | No card or student verification needed. Trade-off: one copy per service, no autoscaling, short downtime on updates. |
+| Online demo | **Docker Compose in a GitHub Codespace**, switched on for presentations ([ADR-0023](docs/adr/0023-public-demo-in-codespaces.md)) | Free, no card. Trade-off: online only while it runs, one copy per service, no autoscaling. |
 | K8s scalability & security | Probes, requests/limits, **HPA**, **PDBs**, **NetworkPolicies** (DB servers reachable only from backend services; gateway/web can't reach DBs), non-root securityContext; TLS from Let's Encrypt (Caddy) on the online server | "Best practices for security and scalability". |
 | CI/CD | **GitHub Actions** + **GHCR**: PRs → tests + deploy to throwaway **kind** cluster + smoke tests; merge to `main` → build & push images → **deploy to the online server over SSH** + smoke test + rollback on failure | Fully automated build/test/deploy with no extra CD tool. Kept fast with path filters and caching. |
 | Security scanning | **Trivy** (images), **Dependabot**, **gitleaks** | Cheap, visible security practice. |
@@ -894,7 +894,7 @@ admin pages.
 - [x] Configurable SMTP provider (free tier), hostname (a domain or `sslip.io`).
 - [x] Backup and restore note; `docs/runbooks/server.md`.
 - [x] Rehearse locally over HTTPS with the e2e tests.
-- [ ] Deploy to the real server, run the e2e tests against the public URL; add the link to the README.
+- [ ] Public demo in a GitHub Codespace instead of a rented server ([ADR-0023](docs/adr/0023-public-demo-in-codespaces.md)): `make codespace`, e2e tests against the public URL.
 
 **DoD (9a):** all pods Ready in Minikube; e2e passes through the ingress; HPA scales under load; deleting a pod self-heals; a test pod proves Kong cannot reach Postgres.
 **DoD (9b):** BookShop reachable over HTTPS at a public URL; e2e passes against it; a real confirmation email arrives in an inbox.
@@ -1116,7 +1116,7 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 | Hardware | 16 GB laptops → shared DB servers, tuned resources |
 | Database layout | One PostgreSQL server (3 DBs) + one MongoDB server (2 DBs), separate credentials per service |
 | Frontend | Full scope (storefront, account, admin incl. payment simulator panel); Hossein builds all UI with Claude Code except admin Books & Orders (Parisa) |
-| Deployment (updated 2026-12-23) | Kubernetes on Minikube; the public demo runs Docker Compose on one small server, no cloud Kubernetes ([ADR-0019](docs/adr/0019-compose-online-kubernetes-on-minikube.md)) |
+| Deployment (updated 2026-12-31) | Kubernetes on Minikube ([ADR-0019](docs/adr/0019-compose-online-kubernetes-on-minikube.md)); the public demo runs Docker Compose in a GitHub Codespace, switched on when we present ([ADR-0023](docs/adr/0023-public-demo-in-codespaces.md)) |
 | CD | PRs → throwaway kind cluster + smoke tests; `main` → automatic deploy to the server over SSH; no Argo CD |
 | Monitoring (updated 2026-12-25) | One setup: Prometheus, Grafana and Alertmanager in Compose, two dashboards, six alerts, emails to Mailpit; no monitoring on Minikube, no Grafana Cloud ([ADR-0020](docs/adr/0020-monitoring-in-compose.md)) |
 | Email/SMS | Mailpit locally, real free-tier email provider on the online server; SMS mocked |

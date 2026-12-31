@@ -2,7 +2,7 @@
 
 How to put BookShop on one small server with Docker Compose and HTTPS ([ADR-0019](../adr/0019-compose-online-kubernetes-on-minikube.md)). The pipeline that deploys to it is in [cicd.md](cicd.md).
 
-Status: rehearsed on a laptop. The real server does not exist yet.
+Status: rehearsed on a laptop, not rented. The public demo runs in a [GitHub Codespace](codespaces.md) ([ADR-0023](../adr/0023-public-demo-in-codespaces.md)).
 
 ## What you need
 

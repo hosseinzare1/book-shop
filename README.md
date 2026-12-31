@@ -97,7 +97,7 @@ Kubernetes: [runbook](docs/runbooks/kubernetes.md) (`make k8s-up`, `make k8s-dep
 
 ![pr](https://github.com/hosseinzare1/book-shop/actions/workflows/pr.yml/badge.svg) ![deploy](https://github.com/hosseinzare1/book-shop/actions/workflows/deploy.yml/badge.svg)
 
-The public demo setup (HTTPS, one server) is described in the [server runbook](docs/runbooks/server.md) and can be rehearsed with `make server-rehearsal`.
+The public demo runs in a GitHub Codespace that we switch on for presentations: `make codespace` ([runbook](docs/runbooks/codespaces.md)). A setup for a real server is described in the [server runbook](docs/runbooks/server.md) and can be rehearsed with `make server-rehearsal`.
 
 ### 5. Stop it
 
