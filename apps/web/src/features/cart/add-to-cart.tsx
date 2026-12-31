@@ -6,11 +6,12 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { fa } from '@/messages/fa';
+import { useCartDrawer } from './cart-drawer';
 import { MAX_BOOKS, MAX_QUANTITY, useCart, useCartItems } from './cart-store';
 
 const t = fa.shop.book;
 
-function useAddToCart(bookId: string, available: number) {
+function useAddToCart(bookId: string, available: number, onAdded: () => void) {
   const items = useCartItems();
   const setQuantity = useCart((state) => state.setQuantity);
   const inCart = items?.find((item) => item.bookId === bookId)?.quantity ?? 0;
@@ -20,13 +21,13 @@ function useAddToCart(bookId: string, available: number) {
     if (inCart >= MAX_QUANTITY) return toast.error(t.maxQuantity);
     if (inCart >= available) return toast.error(t.noMoreStock);
     setQuantity(bookId, inCart + 1);
-    toast.success(t.added);
+    onAdded();
   }
   return { add, inCart, disabled: !items || available === 0 };
 }
 
 export function AddToCart({ bookId, available }: { bookId: string; available: number }) {
-  const { add, inCart, disabled } = useAddToCart(bookId, available);
+  const { add, inCart, disabled } = useAddToCart(bookId, available, () => useCartDrawer.getState().setOpen(true));
   return (
     <div className="flex flex-wrap gap-3">
       <Button size="lg" className="flex-1" disabled={disabled} onClick={add}>
@@ -44,7 +45,7 @@ export function AddToCart({ bookId, available }: { bookId: string; available: nu
 
 /** The round button on a book card. */
 export function QuickAdd({ bookId, title, available }: { bookId: string; title: string; available: number }) {
-  const { add, inCart, disabled } = useAddToCart(bookId, available);
+  const { add, inCart, disabled } = useAddToCart(bookId, available, () => toast.success(t.added));
   if (available === 0) return null;
   return (
     <Button

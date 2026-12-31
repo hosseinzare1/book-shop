@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Providers } from '@/app/providers';
+import { AccountNav } from '@/components/shop/account-nav';
 import { MyOrder } from '@/features/account-orders/my-order';
 import { MyOrdersList } from '@/features/account-orders/my-orders-list';
 import type { Order } from '@/lib/api/types';
@@ -154,4 +155,28 @@ it('lists my orders page by page, each with a link', async () => {
   expect(await screen.findByRole('link', { name: current.id.slice(0, 8) })).toHaveAttribute('href', `/orders/${current.id}`);
   expect(urls[0]).toMatch(/\/bff\/api\/orders\?page=1&limit=10$/);
   expect(screen.getByRole('button', { name: fa.common.table.next })).toBeEnabled();
+});
+
+it('invites a customer without orders to the shop', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ items: [], page: 1, limit: 10, total: 0 }));
+  render(<MyOrdersList />, { wrapper: Providers });
+  expect(await screen.findByText(fa.account.orders.empty)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: fa.shop.cart.browse })).toHaveAttribute('href', '/books');
+});
+
+it.each([
+  ['CONFIRMED', fa.orders.progress.confirmed],
+  ['SHIPPED', fa.orders.progress.shipped],
+  ['DELIVERED', fa.orders.progress.delivered],
+] as const)('shows how far a paid order is: %s', async (status, step) => {
+  current = fullOrder(status);
+  open();
+  expect((await screen.findByText(step)).closest('li')).toHaveAttribute('aria-current', 'step');
+});
+
+it('marks the open page in the account menu', () => {
+  render(<AccountNav userName="Sara" />, { wrapper: Providers });
+  const menu = within(screen.getByRole('navigation', { name: fa.account.menu }));
+  expect(menu.getByRole('link', { name: fa.account.orders.title })).toHaveAttribute('aria-current', 'page');
+  expect(menu.getByRole('link', { name: fa.account.profile.title })).not.toHaveAttribute('aria-current');
 });

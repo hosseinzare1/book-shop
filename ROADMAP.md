@@ -805,7 +805,7 @@ Not graded directly, but it makes the demo video convincing and the system real.
 - [x] Step 1: colours, fonts, base components, covers from our own server, header, footer, home page, login.
 - [ ] Step 2: best-seller and low-stock sorting (Product), order statistics (Order).
 - [ ] Step 3: catalog, book page and best-seller shelf.
-- [ ] Step 4: cart, checkout, account.
+- [x] Step 4: cart drawer, checkout, confirmation, account.
 - [ ] Step 5: admin dashboard and all admin sections.
 - [ ] Step 6: accessibility, phones, speed, screenshots, learning note.
 

@@ -1,14 +1,18 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { CircleCheck } from 'lucide-react';
+import { CircleCheck, Clock3 } from 'lucide-react';
 import Link from 'next/link';
 import { AddressLines } from '@/components/shared/address-lines';
+import { OrderProgress } from '@/components/shared/order-progress';
+import { Section } from '@/components/shared/section';
 import { ErrorState, LoadingState } from '@/components/shared/states';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
+import { OrderedBooks } from '@/features/catalog/ordered-books';
 import { getOrder } from '@/lib/api/orders';
-import { formatDateTime, formatMoney, formatNumber } from '@/lib/format';
+import { formatDateTime } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { fa } from '@/messages/fa';
 
 const t = fa.shop.confirmation;
@@ -20,58 +24,58 @@ export function Confirmation({ orderId }: { orderId: string }) {
   if (!order) return <LoadingState />;
 
   const confirmed = order.status === 'CONFIRMED';
+  const Icon = confirmed ? CircleCheck : Clock3;
 
   return (
-    <div className="bg-card mx-auto max-w-2xl space-y-6 rounded-3xl border p-6 md:p-8">
-      <header className="space-y-2 text-center">
-        {confirmed && <CircleCheck className="mx-auto size-10 text-success" aria-hidden />}
-        <h1 className="font-display text-3xl font-extrabold md:text-4xl">{confirmed ? t.title : t.otherTitle}</h1>
+    <div className="mx-auto w-full max-w-4xl space-y-4">
+      <header className={cn('relative isolate overflow-hidden rounded-[2rem] p-6 text-center md:p-12', confirmed ? 'bg-mint' : 'bg-sun')}>
+        <span aria-hidden className="absolute -start-20 -top-24 -z-10 size-72 rounded-full bg-white/35" />
+        <span aria-hidden className="absolute -end-16 -bottom-32 -z-10 size-72 rounded-full bg-white/35" />
+        <Icon className="mx-auto mb-4 size-16" strokeWidth={1.75} aria-hidden />
+        <h1 className="font-display text-3xl font-black md:text-5xl">{confirmed ? t.title : t.otherTitle}</h1>
         {confirmed && (
-          <p className="text-muted-foreground text-sm">
-            {t.emailSent} <bdi>{order.customerEmail}</bdi>
+          <p className="mt-3">
+            {t.emailSent} <bdi className="font-bold">{order.customerEmail}</bdi>
           </p>
         )}
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Button asChild size="lg">
+            <Link href={`/orders/${order.id}`}>{t.track}</Link>
+          </Button>
+          <Button asChild size="lg" variant="outline" className="border-transparent">
+            <Link href="/books">{t.continue}</Link>
+          </Button>
+        </div>
       </header>
 
-      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-        <dt className="text-muted-foreground">{t.orderNumber}</dt>
-        <dd className="min-w-0 break-all"><bdi>{order.id}</bdi></dd>
-        <dt className="text-muted-foreground">{t.date}</dt>
-        <dd>{formatDateTime(order.createdAt)}</dd>
-        <dt className="text-muted-foreground">{t.status}</dt>
-        <dd><StatusBadge type="order" status={order.status} /></dd>
-        <dt className="text-muted-foreground">{t.address}</dt>
-        <dd>
-          <AddressLines address={order.shippingAddress} />
-        </dd>
-      </dl>
+      {confirmed && (
+        <Section>
+          <OrderProgress status={order.status} />
+        </Section>
+      )}
 
-      <section className="space-y-2">
-        <h2 className="font-bold">{t.items}</h2>
-        <ul className="divide-y border-y text-sm">
-          {order.items.map((item) => (
-            <li key={item.bookId} className="flex justify-between gap-3 py-2">
-              <span>
-                <bdi>{item.title}</bdi> × {formatNumber(item.quantity)}
-              </span>
-              <span className="shrink-0">{formatMoney(item.lineTotal)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="flex justify-between gap-2 font-bold">
-          <span>{fa.shop.cart.total}</span>
-          <span>{formatMoney(order.total)}</span>
-        </p>
-      </section>
-
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Button asChild>
-          <Link href={`/orders/${order.id}`}>{t.track}</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/books">{t.continue}</Link>
-        </Button>
+      <div className="grid items-start gap-4 md:grid-cols-[3fr_2fr]">
+        <Section title={t.items}>
+          <OrderedBooks order={order} />
+        </Section>
+        <Section title={t.orderDetails}>
+          <dl className="space-y-3 text-sm">
+            <Detail label={t.status}><StatusBadge type="order" status={order.status} /></Detail>
+            <Detail label={t.date}>{formatDateTime(order.createdAt)}</Detail>
+            <Detail label={t.orderNumber}><bdi className="break-all">{order.id}</bdi></Detail>
+            <Detail label={t.address}><AddressLines address={order.shippingAddress} /></Detail>
+          </dl>
+        </Section>
       </div>
+    </div>
+  );
+}
+
+function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 leading-7 font-medium">{children}</dd>
     </div>
   );
 }

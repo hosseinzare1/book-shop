@@ -44,8 +44,8 @@ export function ProfileForm({ user }: { user: User }) {
   );
 
   return (
-    <form method="post" noValidate className="bg-card space-y-4 rounded-lg border p-4" onSubmit={onSubmit}>
-      <h2 className="font-bold">{t.details}</h2>
+    <form method="post" noValidate className="bg-card space-y-5 rounded-3xl p-5 md:p-7" onSubmit={onSubmit}>
+      <h2 className="font-display text-xl font-extrabold">{t.details}</h2>
       <p className="text-sm break-all">
         <span className="text-muted-foreground">{t.email}: </span>
         <bdi>{user.email}</bdi>

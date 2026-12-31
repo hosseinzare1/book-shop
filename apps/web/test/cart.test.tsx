@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Providers } from '@/app/providers';
 import { AddToCart } from '@/features/cart/add-to-cart';
+import { CartDrawer, useCartDrawer } from '@/features/cart/cart-drawer';
 import { MAX_BOOKS, useCart } from '@/features/cart/cart-store';
 import { CartView } from '@/features/cart/cart-view';
 import { fa } from '@/messages/fa';
@@ -14,6 +15,7 @@ let books: Record<string, ReturnType<typeof book>>;
 beforeEach(() => {
   localStorage.clear();
   useCart.setState({ items: [] });
+  useCartDrawer.setState({ open: false });
   books = { a: book('a', { price: 1_000_000, available: 3 }), b: book('b', { price: 2_000_000, available: 20 }) };
   vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
     const found = books[request.url.split('/').pop()!];
@@ -64,4 +66,17 @@ it('blocks the checkout while a book is sold out or no longer sold', async () =>
     await userEvent.click(within(screen.getByText(text).closest('li')!).getByRole('button', { name: t.remove }));
   }
   expect(await screen.findByRole('link', { name: t.checkout })).toBeInTheDocument();
+});
+
+it('opens the drawer after adding a book, with the way to pay and back to the shop', async () => {
+  render(<><AddToCart bookId="a" available={3} /><CartDrawer /></>, { wrapper: Providers });
+  await userEvent.click(screen.getByRole('button', { name: fa.shop.book.addToCart }));
+  const drawer = within(await screen.findByRole('dialog'));
+  expect(await drawer.findByText('Book a')).toBeInTheDocument();
+  expect(await drawer.findByRole('link', { name: t.checkout })).toHaveAttribute('href', '/checkout');
+  expect(drawer.getByRole('link', { name: fa.shop.book.goToCart })).toHaveAttribute('href', '/cart');
+  await userEvent.click(drawer.getByRole('button', { name: t.increase }));
+  expect(useCart.getState().items).toEqual([{ bookId: 'a', quantity: 2 }]);
+  await userEvent.click(drawer.getByRole('button', { name: t.keepBrowsing }));
+  expect(useCartDrawer.getState().open).toBe(false);
 });
