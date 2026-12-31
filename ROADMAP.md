@@ -497,7 +497,7 @@ flowchart LR
     P13 -.optional.-> P14[14 Bonus]
 ```
 
-**Execution order (Hossein):** 0 → 1 → 2 → 3 → 4 (core) → 5 → **M1** → 8a → 6 → 7 → 8b → 9a → 10 → 11 → 8c (all done) → **9b and the server part of 10 (next, need the real server)** → 12 → 13.
+**Execution order (Hossein):** 0 → 1 → 2 → 3 → 4 (core) → 5 → **M1** → 8a → 6 → 7 → 8b → 9a → 10 → 11 → 8c (all done) → 9b (public demo in a Codespace) → 12 → **13 (next)**.
 
 **Team tracks:** Mahdieh starts Track M at M1. Parisa starts Track P when 8a is merged. Both run in parallel with Hossein's Phases 6–9. Hossein reviews their PRs between his own sessions.
 
@@ -894,7 +894,7 @@ admin pages.
 - [x] Configurable SMTP provider (free tier), hostname (a domain or `sslip.io`).
 - [x] Backup and restore note; `docs/runbooks/server.md`.
 - [x] Rehearse locally over HTTPS with the e2e tests.
-- [ ] Public demo in a GitHub Codespace instead of a rented server ([ADR-0023](docs/adr/0023-public-demo-in-codespaces.md)): `make codespace`, e2e tests against the public URL.
+- [x] Public demo in a GitHub Codespace instead of a rented server ([ADR-0023](docs/adr/0023-public-demo-in-codespaces.md)): `make codespace`, e2e tests in the codespace, smoke test against the public URL.
 
 **DoD (9a):** all pods Ready in Minikube; e2e passes through the ingress; HPA scales under load; deleting a pod self-heals; a test pod proves Kong cannot reach Postgres.
 **DoD (9b):** BookShop reachable over HTTPS at a public URL; e2e passes against it; a real confirmation email arrives in an inbox.
@@ -1140,8 +1140,9 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 
 **State on 2026-12-31:** the services, gateway, the whole website (shop, account, admin), Kubernetes, CI, monitoring and the load tests work. Both team tracks are finished. Open, in this order:
 
-1. **9b + 10** — the real server. Hossein provides the server, host name and email provider.
-2. **13** report, PDFs, video and submission.
+1. **13** report, PDFs, video and submission.
+
+No server is rented: the public demo runs in a GitHub Codespace when we present ([ADR-0023](docs/adr/0023-public-demo-in-codespaces.md)), so the server deploy job of Phase 10 stays off.
 
 Smaller open points: `main` protection (Phase 0), the walkthrough with both teammates (M1), a teammate following the README (Phase 7).
 
@@ -1162,8 +1163,8 @@ Rows are roughly in execution order.
 | 8b | Storefront | Hossein | ✅ registration, catalog, cart and checkout checked in the browser through Kong; declined card, payment outage and good card gave one confirmed order and its emails; 121 web tests, Playwright test, `make e2e` 19/19, `make verify` 85/85 | [#33](https://github.com/hosseinzare1/book-shop/pull/33) |
 | 8c | Account + remaining admin | Hossein | ✅ checked in the browser through Kong: declined order paid again from its email link, still one order; cancel in the timeline; simulator "always fail" → failed order in Admin → back to normal → paid; two failed emails resent; 192 web tests, `make e2e` 19/19, `make verify` 85/85 | [#59](https://github.com/hosseinzare1/book-shop/pull/59) · [#60](https://github.com/hosseinzare1/book-shop/pull/60) |
 | 8d | Website redesign | Hossein | ✅ new look for shop, account and admin, sales dashboard, best sellers, covers from our own server (20 ms instead of 1 to 5 s); no accessibility rule broken on 23 pages, 240 web tests, `make e2e` 19/19 ([before and after](docs/reports/ui-redesign.md)) | in review |
-| 9 | Deployment (9a Minikube, 9b Online server) | Hossein | 🟨 9a done: on Minikube all pods Ready, e2e 19/19 through the Kong ingress, NetworkPolicies 12/12, product-service scaled 2 → 4 → 2 under load, a deleted pod was replaced; also runs on kind in CI. 9b rehearsed on a laptop over HTTPS, backup restored, deploy script rolled back a broken release; open: the real server | [#35](https://github.com/hosseinzare1/book-shop/pull/35) · [#36](https://github.com/hosseinzare1/book-shop/pull/36) · [#37](https://github.com/hosseinzare1/book-shop/pull/37) · [`v0.8.0-k8s`](https://github.com/hosseinzare1/book-shop/tree/v0.8.0-k8s) |
-| 10 | CI/CD | Hossein | 🟨 PR pipeline with kind, Trivy, multi-arch publish; open: deploy and rollback on the real server | [#36](https://github.com/hosseinzare1/book-shop/pull/36) |
+| 9 | Deployment (9a Minikube, 9b Online server) | Hossein | 🟨 9a done: on Minikube all pods Ready, e2e 19/19 through the Kong ingress, NetworkPolicies 12/12, product-service scaled 2 → 4 → 2 under load, a deleted pod was replaced; also runs on kind in CI. 9b rehearsed on a laptop over HTTPS, backup restored, deploy script rolled back a broken release; the public demo runs in a GitHub Codespace, e2e 19/19 there | [#35](https://github.com/hosseinzare1/book-shop/pull/35) · [#36](https://github.com/hosseinzare1/book-shop/pull/36) · [#37](https://github.com/hosseinzare1/book-shop/pull/37) · [`v0.8.0-k8s`](https://github.com/hosseinzare1/book-shop/tree/v0.8.0-k8s) |
+| 10 | CI/CD | Hossein | 🟨 PR pipeline with kind, Trivy, multi-arch publish; the deploy job for a real server is written but off (no server is rented) | [#36](https://github.com/hosseinzare1/book-shop/pull/36) |
 | 11 | Monitoring & Alerts | Hossein | ✅ two dashboards with live data from all 5 services; payment outage fired `ServiceDown` and `CircuitBreakerOpen` with emails in Mailpit; `HighErrorRate`, `HighCPUUsage` and `DLQNotEmpty` fired too; screenshots saved; hanging gRPC reconnect in Order fixed; `make e2e` 19/19, `make verify` 90/90 | [#40](https://github.com/hosseinzare1/book-shop/pull/40) |
 | 12 | Testing & Load | Hossein | ✅ coverage: payment 93.2%, order 97.3%, others 91% or more, higher limits in CI; k6 runs on Compose and Minikube with three experiments (cache, autoscaling, failing payments); shared database reads cut p95 without Redis from 225 to 28 ms; `make e2e` 19/19, `make verify` 90/90 (open: a light run on the real server) | [#61](https://github.com/hosseinzare1/book-shop/pull/61) · [#62](https://github.com/hosseinzare1/book-shop/pull/62) |
 | 13 | Docs, Report, Video, Submission | Hossein | ⬜ | `v1.0.0-submission` |

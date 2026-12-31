@@ -35,7 +35,7 @@ Order emails arrive in Mailpit. Open port 8025 from the **Ports** tab. Keep it p
 gh codespace stop
 ```
 
-or *Stop codespace* on <https://github.com/codespaces>. Stopping keeps the data. After the next start, run `make codespace` again and check that port 8000 is public. Delete the codespace when you no longer need it, because a stopped one still uses the free storage.
+or *Stop codespace* on <https://github.com/codespaces>. Stopping keeps the data and the address. After the next start, run `make codespace` again: it makes port 8000 public again. Allow 10 minutes (it took 7 when we measured it). Delete the codespace when you no longer need it, because a stopped one still uses the free storage.
 
 ## Problems
 

@@ -2,7 +2,7 @@
 
 > Read [the ADR](../docs/adr/0019-compose-online-kubernetes-on-minikube.md) first. The short version: free Kubernetes in the cloud asked for a payment card, so the public demo uses Docker Compose on one small server, and Kubernetes runs on a laptop.
 
-**Where we are:** everything is ready and rehearsed on a laptop. There is no real server yet.
+**Where we are:** the server setup below is ready and rehearsed on a laptop, but we did not rent a server. We only need the shop online while we present it, so it runs in a **GitHub Codespace**: a free, temporary Linux machine that we switch on with one command and stop afterwards ([ADR](../docs/adr/0023-public-demo-in-codespaces.md), [how to start it](../docs/runbooks/codespaces.md)).
 
 ## What we built
 
