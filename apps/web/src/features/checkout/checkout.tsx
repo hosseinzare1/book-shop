@@ -4,8 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
+import { BookCover } from '@/components/shared/book-cover';
 import { ErrorState, LoadingState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
 import { AddressFields } from '@/features/addresses/address-fields';
@@ -75,7 +76,7 @@ export function Checkout({ userName }: { userName: string }) {
     <form
       method="post"
       noValidate
-      className="grid items-start gap-6 md:grid-cols-[1fr_20rem]"
+      className="grid items-start gap-4 lg:grid-cols-[1fr_24rem]"
       onSubmit={(event) => {
         // The fields are locked while the result is unknown, so there is nothing to validate.
         if (last?.uncertain) {
@@ -86,44 +87,53 @@ export function Checkout({ userName }: { userName: string }) {
         void form.handleSubmit((values) => mutation.mutate(nextAttempt(last, toOrderInput(values, cart.lines))))(event);
       }}
     >
-      <div className="space-y-6">
-        <fieldset disabled={locked} className="bg-card space-y-4 rounded-lg border p-4">
+      <div className="space-y-4">
+        <fieldset disabled={locked} className="bg-card space-y-5 rounded-3xl p-5 md:p-7">
           <legend className="sr-only">{t.address}</legend>
-          <h2 aria-hidden className="font-bold">{t.address}</h2>
+          <StepTitle number={1}>{t.address}</StepTitle>
           <SavedAddressSelect onSelect={fillAddress} />
           <AddressFields control={form.control} />
         </fieldset>
 
-        <fieldset disabled={locked} className="bg-card space-y-3 rounded-lg border p-4">
+        <fieldset disabled={locked} className="bg-card space-y-5 rounded-3xl p-5 md:p-7">
           <legend className="sr-only">{t.payment}</legend>
-          <h2 aria-hidden className="font-bold">{t.payment}</h2>
+          <StepTitle number={2}>{t.payment}</StepTitle>
           <CardPicker field={form.register('cardNumber')} />
         </fieldset>
       </div>
 
-      <section className="bg-card space-y-4 rounded-lg border p-4 md:sticky md:top-24">
-        <h2 className="font-bold">{t.summary}</h2>
-        <ul className="space-y-2 text-sm">
+      <section className="bg-card space-y-5 rounded-3xl p-5 md:p-7 lg:sticky lg:top-24">
+        <div className="flex items-center justify-between gap-3">
+          <StepTitle number={3}>{t.summary}</StepTitle>
+          <Button asChild variant="link" size="sm" className="px-0">
+            <Link href="/cart">{t.editCart}</Link>
+          </Button>
+        </div>
+        <ul className="max-h-80 space-y-3 overflow-y-auto text-sm">
           {cart.lines.map(({ bookId, quantity, book }) => (
-            <li key={bookId} className="flex justify-between gap-3">
-              <span className="min-w-0">
-                <bdi>{book?.title ?? fa.common.noValue}</bdi> × {formatNumber(quantity)}
+            <li key={bookId} className="flex items-center gap-3">
+              <BookCover url={book?.coverUrl ?? null} title={book?.title} className="w-11" />
+              <span className="min-w-0 flex-1">
+                <bdi className="line-clamp-2 font-bold">{book?.title ?? fa.common.noValue}</bdi>
+                <span className="text-muted-foreground">
+                  {fa.shop.cart.quantity}: {formatNumber(quantity)}
+                </span>
               </span>
               {book && (
-                <span className="shrink-0">
+                <span className="shrink-0 font-bold">
                   {formatMoney({ ...book.price, amountMinor: book.price.amountMinor * quantity })}
                 </span>
               )}
             </li>
           ))}
         </ul>
-        <p className="flex justify-between gap-2 border-t pt-3 font-bold">
+        <p className="flex justify-between gap-2 border-t pt-4 text-lg font-extrabold">
           <span>{fa.shop.cart.total}</span>
           <span>{formatMoney(cart.total)}</span>
         </p>
 
         {mutation.error && (
-          <div role="alert" className="border-destructive/40 bg-destructive/5 space-y-1 rounded-md border p-3 text-sm">
+          <div role="alert" className="border-destructive/40 bg-destructive/5 space-y-1 rounded-2xl border p-4 text-sm">
             <p className="text-destructive font-medium">{getErrorMessage(mutation.error)}</p>
             {uncertain ? <p>{t.uncertain}</p> : last?.orderId && <p>{t.orderSaved}</p>}
           </div>
@@ -134,10 +144,21 @@ export function Checkout({ userName }: { userName: string }) {
             <Link href="/cart" className="text-primary hover:underline">{t.backToCart}</Link>
           </p>
         )}
-        <Button type="submit" className="w-full" disabled={mutation.isPending || !canSubmit}>
+        <Button type="submit" size="lg" className="w-full" disabled={mutation.isPending || !canSubmit}>
           {mutation.isPending ? t.submitting : uncertain ? t.checkAgain : last?.orderId ? t.payAgain : t.submit}
         </Button>
       </section>
     </form>
+  );
+}
+
+function StepTitle({ number, children }: { number: number; children: ReactNode }) {
+  return (
+    <h2 className="font-display flex items-center gap-3 text-xl font-extrabold">
+      <span aria-hidden className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-xl text-base">
+        {formatNumber(number)}
+      </span>
+      {children}
+    </h2>
   );
 }

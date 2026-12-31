@@ -1,6 +1,7 @@
 /** Texts about an order that both the customer and the admin pages show. */
 export const orders = {
   timeline: 'پیگیری وضعیت',
+  progress: { confirmed: 'ثبت و پرداخت', shipped: 'تحویل به پست', delivered: 'رسیدن به دست شما' },
   reason: 'دلیل',
   /** Reasons written by the services. Any other reason was typed by a person and is shown as it is. */
   reasons: {

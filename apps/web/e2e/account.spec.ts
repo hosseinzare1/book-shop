@@ -54,7 +54,7 @@ test('open a declined order from an email link, log in, pay it again, cancel it'
     await page.getByRole('button', { name: fa.account.menu }).click();
     await page.getByRole('menuitem', { name: orders.title }).click();
     await expect(page).toHaveURL(/\/orders$/);
-    await expect(page.getByRole('row')).toHaveCount(2); // the header and the order
+    await expect(page.getByRole('list', { name: orders.title }).getByRole('listitem')).toHaveCount(1);
     await expect(page.getByRole('link', { name: orderId.slice(0, 8) })).toBeVisible();
   });
 });

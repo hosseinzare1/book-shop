@@ -36,8 +36,8 @@ export function PasswordForm({ email }: { email: string }) {
   );
 
   return (
-    <form method="post" noValidate className="bg-card space-y-4 rounded-lg border p-4" onSubmit={onSubmit}>
-      <h2 className="font-bold">{t.password}</h2>
+    <form method="post" noValidate className="bg-card space-y-5 rounded-3xl p-5 md:p-7" onSubmit={onSubmit}>
+      <h2 className="font-display text-xl font-extrabold">{t.password}</h2>
       {/* Tells a password manager which account this password belongs to. */}
       <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
       <TextField

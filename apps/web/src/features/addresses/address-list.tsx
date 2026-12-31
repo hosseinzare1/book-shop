@@ -1,5 +1,6 @@
 'use client';
 
+import { MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { AddressLines } from '@/components/shared/address-lines';
@@ -23,9 +24,9 @@ export function AddressList() {
   const full = (addresses?.length ?? 0) >= MAX_ADDRESSES;
 
   return (
-    <section className="bg-card space-y-4 rounded-lg border p-4">
+    <section className="bg-card space-y-5 rounded-3xl p-5 md:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-bold">{t.title}</h2>
+        <h2 className="font-display text-xl font-extrabold">{t.title}</h2>
         <Button variant="outline" size="sm" disabled={!addresses || full} onClick={() => setEditing('new')}>
           {t.add}
         </Button>
@@ -36,9 +37,9 @@ export function AddressList() {
       ) : !addresses ? (
         <LoadingState />
       ) : addresses.length === 0 ? (
-        <EmptyState message={t.empty} />
+        <EmptyState message={t.empty} icon={MapPin} />
       ) : (
-        <ul className="divide-y">
+        <ul className="space-y-3">
           {addresses.map((address) => (
             <AddressItem key={address.id} address={address} onEdit={() => setEditing(address)} />
           ))}
@@ -68,7 +69,7 @@ function AddressItem({ address, onEdit }: { address: Address; onEdit: () => void
   }
 
   return (
-    <li className="space-y-3 py-4 first:pt-0 last:pb-0">
+    <li className="bg-background space-y-3 rounded-2xl p-4">
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 text-sm leading-7 break-words">
           <AddressLines address={address} />
