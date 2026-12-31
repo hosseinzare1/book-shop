@@ -205,3 +205,4 @@ The university allows AI-assisted development for this assignment. We disclose i
 | 9a, 10 | Kubernetes manifests and scripts, GitHub Actions workflows, runbooks; running them in CI |
 | 8b | Storefront (registration, catalog, book page, cart, checkout, confirmation), Persian texts, unit tests, Playwright test and CI steps, docs; running the tests, the stack and the browser checks |
 | 8c | Customer account pages (orders, pay again, cancel, profile, addresses, messages), admin notifications and payment simulator, consistency pass, Persian texts, unit tests, Playwright test, docs; running the tests, the stack and the browser checks |
+| 8d | Website redesign (theme, home, catalog, book page, cart drawer, checkout, account, admin dashboard), cover cache, sold count and order statistics with tests, ADR-0021 and ADR-0022, docs; measuring covers and layout shift, accessibility audit, running the tests, the stack and the browser checks |

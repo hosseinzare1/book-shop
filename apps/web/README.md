@@ -1,6 +1,6 @@
 # Web app
 
-The BookShop website: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui and TanStack Query. Persian and right-to-left. It contains the shop (catalog, cart, checkout), login and registration, the customer's account pages (orders, profile, messages) and the admin panel (books, orders, users, notifications, payment simulator).
+The BookShop website: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui and TanStack Query. Persian and right-to-left. It contains the shop (catalog, cart, checkout), login and registration, the customer's account pages (orders, profile, messages) and the admin panel (dashboard, books, orders, users, notifications, payment simulator).
 
 Design decisions: [ADR-0016](../../docs/adr/0016-web-foundation-and-bff.md), look and covers: [ADR-0021](../../docs/adr/0021-website-redesign.md). Persian and English boundaries: [ADR-0011](../../docs/adr/0011-persian-ui-and-localization-boundaries.md).
 
@@ -49,12 +49,13 @@ src/
                           notifications (the brackets are not part of the URL)
     admin/<section>/      one folder per admin section
     bff/                  the server side the browser talks to
+    covers/               book covers from Open Library, kept on this server
   features/<section>/     the code of one section: list, forms, queries
   components/ui/          shadcn/ui base components
-  components/shared/      DataTable, Section, StatusBadge, ConfirmDialog, SearchInput, OrderTimeline, …
+  components/shared/      DataTable, PagedList, Section, StatusBadge, BookCover, ConfirmDialog, SearchInput, …
   components/form/        form fields
   components/admin/       sidebar and page frame
-  components/shop/        header of the shop
+  components/shop/        header, footer, phone menu and account menu of the shop
   hooks/                  useListParams
   lib/api/                API functions and types; generated/ is never edited by hand
   lib/format/             money, numbers, Jalali dates

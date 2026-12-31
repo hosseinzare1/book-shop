@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <LoginForm next={target} />
       <p className="text-muted-foreground mt-6 text-center text-sm">
         {fa.login.noAccount}{' '}
-        <Link className="text-primary hover:underline" href={withNext('/register', target)}>
+        <Link className="text-primary font-semibold underline underline-offset-4" href={withNext('/register', target)}>
           {fa.login.goToRegister}
         </Link>
       </p>

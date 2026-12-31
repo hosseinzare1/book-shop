@@ -11,10 +11,16 @@ import { fa } from '@/messages/fa';
 import { CartRow, CheckoutLink } from './cart-view';
 import { useCartLines } from './use-cart-lines';
 
-/** "Add to cart" on a book page opens the drawer, which is part of the shop's layout. */
-export const useCartDrawer = create<{ open: boolean; setOpen: (open: boolean) => void }>((set) => ({
+/**
+ * "Add to cart" on a book page opens the drawer, which is part of the shop's layout. `opener` is that
+ * button: Radix gives the focus back only to its own triggers.
+ */
+type CartDrawerState = { open: boolean; opener: Element | null; setOpen: (open: boolean) => void };
+
+export const useCartDrawer = create<CartDrawerState>((set) => ({
   open: false,
-  setOpen: (open) => set({ open }),
+  opener: null,
+  setOpen: (open) => set(open ? { open, opener: document.activeElement } : { open }),
 }));
 
 export function CartDrawer() {
@@ -22,7 +28,15 @@ export function CartDrawer() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       {/* "right" is the end side in the shadcn code, which is the left side in Persian. */}
-      <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
+      <SheetContent
+        side="right"
+        className="w-full gap-0 sm:max-w-md"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          const { opener } = useCartDrawer.getState();
+          if (opener instanceof HTMLElement) opener.focus();
+        }}
+      >
         <SheetHeader className="pe-12">
           <SheetTitle className="font-display flex items-center gap-2 text-xl font-extrabold">
             <CircleCheck className="text-success size-6" aria-hidden />

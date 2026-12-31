@@ -86,18 +86,18 @@ export function SimulationForm({
   );
 
   return (
-    <form method="post" noValidate className="bg-card space-y-5 rounded-lg border p-4" onSubmit={onSubmit}>
-      <h2 className="font-bold">{t.change}</h2>
-      <fieldset className="space-y-2">
+    <form method="post" noValidate className="bg-card space-y-6 rounded-3xl p-5 md:p-7" onSubmit={onSubmit}>
+      <h2 className="font-display text-xl font-extrabold">{t.change}</h2>
+      <fieldset className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <legend className="sr-only">{t.mode}</legend>
         {modes.map((value) => (
           <label
             key={value}
-            className="has-checked:border-primary has-checked:bg-accent flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm"
+            className="has-checked:border-primary has-checked:bg-primary/5 hover:border-input has-focus-visible:ring-ring/50 flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 text-sm transition-colors has-focus-visible:ring-[3px]"
           >
-            <input type="radio" value={value} className="accent-primary mt-0.5 size-4 shrink-0" {...form.register('mode')} />
+            <input type="radio" value={value} className="accent-primary mt-0.5 size-5 shrink-0" {...form.register('mode')} />
             <span>
-              <span className="font-medium">{fa.statuses.simulation[value].label}</span>
+              <span className="font-bold">{fa.statuses.simulation[value].label}</span>
               <span className="text-muted-foreground block">{t.modes[value]}</span>
             </span>
           </label>
@@ -106,9 +106,11 @@ export function SimulationForm({
       {mode === 'flaky' && (
         <NumberField control={form.control} name="failurePercent" label={t.failurePercent} description={t.failurePercentHint} unit={t.percent} />
       )}
-      <NumberField control={form.control} name="latencyMs" label={t.latency} description={t.latencyHint} unit={t.ms} />
-      <NumberField control={form.control} name="jitterMs" label={t.jitter} description={t.jitterHint} unit={t.ms} />
-      <Button type="submit" disabled={update.isPending}>
+      <div className="grid gap-5 md:grid-cols-2">
+        <NumberField control={form.control} name="latencyMs" label={t.latency} description={t.latencyHint} unit={t.ms} />
+        <NumberField control={form.control} name="jitterMs" label={t.jitter} description={t.jitterHint} unit={t.ms} />
+      </div>
+      <Button type="submit" size="lg" disabled={update.isPending}>
         {t.submit}
       </Button>
     </form>

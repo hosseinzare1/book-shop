@@ -4,6 +4,8 @@ export const adminOrders = {
   description: 'پیگیری سفارش‌ها و تغییر وضعیت آن‌ها',
   empty: 'سفارشی با این مشخصات پیدا نشد.',
   filterStatus: 'وضعیت',
+  searchPlaceholder: 'جست‌وجوی ایمیل یا شمارهٔ سفارش',
+  back: 'همهٔ سفارش‌ها',
   detailTitle: 'جزئیات سفارش',
   columns: {
     id: 'شماره',
@@ -14,9 +16,6 @@ export const adminOrders = {
     status: 'وضعیت',
   },
   items: 'اقلام',
-  quantity: 'تعداد',
-  unitPrice: 'قیمت واحد',
-  lineTotal: 'جمع',
   customer: 'مشتری',
   address: 'نشانی ارسال',
   payment: 'وضعیت پرداخت',

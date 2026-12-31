@@ -30,6 +30,7 @@ export function Home() {
         <CategoryRail categories={categories} />
       </div>
       <BookShelf title={t.newest} params={newest} allHref="/books" />
+      <BookShelf title={t.bestSellers} params={{ sort: 'bestselling' }} allHref="/books?sort=bestselling" soldOnly />
       <Spotlight category={categories[4] ?? categories[0]} />
       {categories.length > 0 && <Explore categories={categories.slice(0, 6)} />}
       <Authors />

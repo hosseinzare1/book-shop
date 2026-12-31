@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Providers } from '@/app/providers';
@@ -79,4 +79,5 @@ it('opens the drawer after adding a book, with the way to pay and back to the sh
   expect(useCart.getState().items).toEqual([{ bookId: 'a', quantity: 2 }]);
   await userEvent.click(drawer.getByRole('button', { name: t.keepBrowsing }));
   expect(useCartDrawer.getState().open).toBe(false);
+  await waitFor(() => expect(screen.getByRole('button', { name: fa.shop.book.addToCart })).toHaveFocus());
 });

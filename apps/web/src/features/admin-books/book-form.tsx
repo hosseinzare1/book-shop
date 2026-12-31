@@ -2,10 +2,12 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch, type Control } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { CheckboxGroupField, MoneyField, NumberField, TextareaField, TextField } from '@/components/form';
+import { BookCover } from '@/components/shared/book-cover';
+import { Section } from '@/components/shared/section';
 import { Button } from '@/components/ui/button';
 import type { Book, CreateBookInput, UpdateBookInput } from '@/lib/api/types';
 import { rialsToToman, tomanToMoney } from '@/lib/format';
@@ -157,34 +159,57 @@ export function BookForm({ book }: { book?: Book }) {
   }
 
   return (
-    <form method="post" noValidate className="bg-card max-w-2xl space-y-5 rounded-lg border p-4" onSubmit={form.handleSubmit(onSubmit)}>
-      <TextField control={form.control} name="title" label={t.form.title} dir="ltr" />
-      <TextareaField
-        control={form.control}
-        name="authors"
-        label={t.form.authors}
-        description={t.form.authorsHint}
-        dir="ltr"
-        rows={3}
-      />
-      <TextField control={form.control} name="isbn" label={t.form.isbn} dir="ltr" />
-      <TextareaField control={form.control} name="description" label={t.form.description} rows={4} />
-      <CheckboxGroupField
-        control={form.control}
-        name="categories"
-        label={t.form.categories}
-        options={(categories.data ?? []).map(({ slug, name }) => ({ value: slug, label: name }))}
-      />
-      <TextField control={form.control} name="publisher" label={t.form.publisher} dir="ltr" />
-      <NumberField control={form.control} name="publishedYear" label={t.form.publishedYear} />
-      <TextField control={form.control} name="language" label={t.form.language} dir="ltr" />
-      <NumberField control={form.control} name="pages" label={t.form.pages} />
-      <MoneyField control={form.control} name="priceToman" label={t.form.price} />
-      <TextField control={form.control} name="coverUrl" label={t.form.coverUrl} dir="ltr" />
-      {!book && <NumberField control={form.control} name="initialStock" label={t.form.initialStock} />}
-      <Button type="submit" disabled={pending}>
-        {book ? t.form.submitEdit : t.form.submitCreate}
-      </Button>
+    <form method="post" noValidate className="grid items-start gap-4 xl:grid-cols-[1fr_22rem]" onSubmit={form.handleSubmit(onSubmit)}>
+      <Section title={t.form.details}>
+        <TextField control={form.control} name="title" label={t.form.title} dir="ltr" />
+        <TextareaField
+          control={form.control}
+          name="authors"
+          label={t.form.authors}
+          description={t.form.authorsHint}
+          dir="ltr"
+          rows={3}
+        />
+        <TextareaField control={form.control} name="description" label={t.form.description} dir="auto" rows={6} />
+        <CheckboxGroupField
+          control={form.control}
+          name="categories"
+          label={t.form.categories}
+          options={(categories.data ?? []).map(({ slug, name }) => ({ value: slug, label: name }))}
+        />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <TextField control={form.control} name="isbn" label={t.form.isbn} dir="ltr" />
+          <TextField control={form.control} name="publisher" label={t.form.publisher} dir="ltr" />
+          <NumberField control={form.control} name="publishedYear" label={t.form.publishedYear} />
+          <NumberField control={form.control} name="pages" label={t.form.pages} />
+          <TextField control={form.control} name="language" label={t.form.language} dir="ltr" />
+        </div>
+      </Section>
+      <div className="space-y-4 xl:sticky xl:top-4">
+        <Section title={t.form.sale}>
+          <MoneyField control={form.control} name="priceToman" label={t.form.price} />
+          {!book && <NumberField control={form.control} name="initialStock" label={t.form.initialStock} />}
+          <Button type="submit" size="lg" className="w-full" disabled={pending}>
+            {book ? t.form.submitEdit : t.form.submitCreate}
+          </Button>
+        </Section>
+        <Section title={t.form.cover}>
+          <CoverPreview control={form.control} />
+          <TextField control={form.control} name="coverUrl" label={t.form.coverUrl} dir="ltr" />
+        </Section>
+      </div>
     </form>
+  );
+}
+
+/** The cover as customers will see it, while the admin types. */
+function CoverPreview({ control }: { control: Control<BookFormValues> }) {
+  const [title, coverUrl] = useWatch({ control, name: ['title', 'coverUrl'] });
+  const url = coverUrl.trim();
+  return (
+    <div className="bg-lilac flex justify-center rounded-2xl p-6">
+      {/* `key`: a new address starts with the drawn cover again. */}
+      <BookCover key={url} url={URL.canParse(url) ? url : null} title={title} size="L" className="w-36" />
+    </div>
   );
 }

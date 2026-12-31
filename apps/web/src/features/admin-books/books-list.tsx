@@ -1,23 +1,25 @@
 'use client';
 
+import { TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BookCover } from '@/components/shared/book-cover';
 import { DataTable, type Column } from '@/components/shared/data-table';
 import { FilterSelect } from '@/components/shared/filter-select';
 import { SearchInput } from '@/components/shared/search-input';
-import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useListParams } from '@/hooks/use-list-params';
 import type { BookSort } from '@/lib/api/books';
 import type { Book } from '@/lib/api/types';
-import { formatMoney, formatNumber } from '@/lib/format';
+import { formatMoney } from '@/lib/format';
 import { fa } from '@/messages/fa';
 import { AdjustStockButton } from './adjust-stock-dialog';
 import { useBooks, useCategories } from './queries';
+import { StockLevel } from './stock-level';
 
 const t = fa.adminBooks;
 const PAGE_SIZE = 20;
-const sorts: BookSort[] = ['title_asc', 'title_desc', 'price_asc', 'price_desc'];
+const sorts: BookSort[] = ['title_asc', 'title_desc', 'price_asc', 'price_desc', 'stock_asc', 'bestselling'];
 
 export function BooksList() {
   const router = useRouter();
@@ -41,32 +43,27 @@ export function BooksList() {
   // 3. Describe the columns.
   const columns: Column<Book>[] = [
     {
-      id: 'cover',
-      header: t.columns.cover,
-      cell: (book) => <BookCover url={book.coverUrl} title={book.title} />,
-    },
-    {
       id: 'title',
       header: t.columns.title,
       // Long texts wrap, so the stock and its button stay on screen.
-      className: 'whitespace-normal',
+      className: 'min-w-60 whitespace-normal',
       sortable: true,
       cell: (book) => (
-        <Link href={`/admin/books/${book.id}`} className="font-medium hover:underline">
-          <bdi>{book.title}</bdi>
-        </Link>
+        <div className="flex items-center gap-3">
+          <BookCover url={book.coverUrl} title={book.title} />
+          <div className="min-w-0">
+            <Link href={`/admin/books/${book.id}`} className="line-clamp-2 leading-snug font-bold hover:underline">
+              <bdi>{book.title}</bdi>
+            </Link>
+            <p className="text-muted-foreground line-clamp-1 text-xs"><bdi>{book.authors.join(', ')}</bdi></p>
+          </div>
+        </div>
       ),
-    },
-    {
-      id: 'authors',
-      header: t.columns.authors,
-      className: 'whitespace-normal',
-      cell: (book) => <bdi>{book.authors.join('، ')}</bdi>,
     },
     {
       id: 'category',
       header: t.columns.category,
-      className: 'whitespace-normal',
+      className: 'hidden whitespace-normal lg:table-cell',
       cell: (book) => book.categories.map(categoryName).join('، ') || fa.common.noValue,
     },
     {
@@ -78,12 +75,7 @@ export function BooksList() {
     {
       id: 'stock',
       header: t.columns.stock,
-      cell: (book) =>
-        book.stock.available === 0 ? (
-          <Badge variant="destructive">{formatNumber(0)}</Badge>
-        ) : (
-          formatNumber(book.stock.available)
-        ),
+      cell: (book) => <StockLevel available={book.stock.available} />,
     },
     {
       id: 'actions',
@@ -103,6 +95,14 @@ export function BooksList() {
           onChange={(value) => setParams({ category: value })}
           options={(categories.data ?? []).map(({ slug, name }) => ({ value: slug, label: name }))}
         />
+        <Button
+          variant={sort === 'stock_asc' ? 'default' : 'outline'}
+          aria-pressed={sort === 'stock_asc'}
+          onClick={() => setParams({ sort: sort === 'stock_asc' ? '' : 'stock_asc' })}
+        >
+          <TriangleAlert aria-hidden />
+          {t.lowStockFirst}
+        </Button>
       </div>
       <DataTable
         columns={columns}

@@ -10,7 +10,7 @@ export default async function NewBookPage() {
   await requireAdmin();
   return (
     <>
-      <PageHeader title={fa.adminBooks.newBook} />
+      <PageHeader title={fa.adminBooks.newBook} back={{ href: '/admin/books', label: fa.adminBooks.back }} />
       <BookForm />
     </>
   );

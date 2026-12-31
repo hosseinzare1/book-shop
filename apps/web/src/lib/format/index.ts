@@ -67,3 +67,10 @@ export function formatDate(iso: string): string {
 export function formatDateTime(iso: string): string {
   return dateTime.format(new Date(iso));
 }
+
+const day = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { timeZone: TIME_ZONE, month: 'long', day: 'numeric' });
+
+/** A calendar day of the API ("2026-12-31", already a Tehran day) -> ۱۰ دی */
+export function formatDay(isoDate: string): string {
+  return day.format(new Date(`${isoDate}T12:00:00Z`));
+}

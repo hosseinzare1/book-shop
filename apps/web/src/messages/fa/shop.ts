@@ -28,6 +28,7 @@ export const shop = {
     ],
     bookCount: (count: string) => `${count} کتاب`,
     newest: 'تازه‌ترین کتاب‌ها',
+    bestSellers: 'پرفروش‌ترین‌ها',
     seeAll: 'دیدن همه',
     previousBooks: 'کتاب‌های قبلی',
     nextBooks: 'کتاب‌های بعدی',
@@ -41,6 +42,7 @@ export const shop = {
     sorts: {
       relevance: 'مرتبط‌ترین',
       newest: 'تازه‌ترین',
+      bestselling: 'پرفروش‌ترین',
       price_asc: 'ارزان‌ترین',
       price_desc: 'گران‌ترین',
       title_asc: 'عنوان (A تا Z)',
