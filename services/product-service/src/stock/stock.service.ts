@@ -133,8 +133,8 @@ export class StockService {
     const orderId = normalizeId(orderIdRaw, 'order_id');
     const before = await this.transition(orderId, ['RESERVED'], 'COMMITTED');
     if (before) {
-      // Sold: the copies leave `reserved` for good.
-      await this.applyToBooks(before.items, (q) => ({ 'stock.reserved': -q }));
+      // Sold: the copies leave `reserved` for good and count as sold.
+      await this.applyToBooks(before.items, (q) => ({ 'stock.reserved': -q, soldCount: q }));
       await this.books.invalidate(before.items.map((i) => i.bookId), false);
       this.logger.log({ orderId }, 'stock committed');
       this.count('commit', 'committed');
@@ -256,10 +256,25 @@ export class StockService {
   }
 
   /** Copies go back to `available`: from `reserved` (RESERVED) or from sold (COMMITTED). */
-  private giveBack(items: ReservationItem[], from: ReservationState): Promise<void> {
-    return this.applyToBooks(items, (q): Record<string, number> =>
-      from === 'COMMITTED' ? { 'stock.available': q } : { 'stock.reserved': -q, 'stock.available': q },
+  private async giveBack(items: ReservationItem[], from: ReservationState): Promise<void> {
+    if (from !== 'COMMITTED') {
+      return this.applyToBooks(items, (q) => ({ 'stock.reserved': -q, 'stock.available': q }));
+    }
+    await Promise.all(items.map((i) => this.returnSold(i)));
+  }
+
+  /**
+   * One `$inc` returns the copies and takes them off `soldCount`. A sale from before `soldCount`
+   * existed was never counted: then only the stock changes, so the count never goes below zero.
+   */
+  private async returnSold({ bookId, quantity }: ReservationItem): Promise<void> {
+    const res = await this.mongo.books.updateOne(
+      { _id: bookId, soldCount: { $gte: quantity } },
+      { $inc: { 'stock.available': quantity, soldCount: -quantity } },
     );
+    if (res.matchedCount === 0) {
+      await this.mongo.books.updateOne({ _id: bookId }, { $inc: { 'stock.available': quantity } });
+    }
   }
 
   private async applyToBooks(items: ReservationItem[], inc: (qty: number) => Record<string, number>): Promise<void> {

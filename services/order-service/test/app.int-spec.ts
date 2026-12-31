@@ -16,6 +16,7 @@ import { EventPublisher } from '../src/events/event-publisher.service';
 import { Outbox } from '../src/events/outbox.service';
 import { Downstream } from '../src/grpc/downstream';
 import { OrdersService } from '../src/orders/orders.service';
+import { statuses } from '../src/orders/state';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { writeTestKeys } from './helpers/keys';
 
@@ -31,6 +32,7 @@ const body = {
   shippingAddress: { recipientName: 'Sara', phone: '+989121234567', province: 'Tehran', city: 'Tehran', line1: 'Azadi', postalCode: '1458889694' },
 };
 const paymentId = randomUUID();
+const tehranDate = (at: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' }).format(at);
 function failure(reason: string) {
   const metadata = new Metadata();
   metadata.set('error-reason', reason);
@@ -91,6 +93,52 @@ describe('checkout, PostgreSQL and RabbitMQ', () => {
     rpc.charge.mockResolvedValue({ payment: { paymentId, status: 2 } });
     rpc.release.mockResolvedValue({});
     rpc.refund.mockResolvedValue({ payment: { paymentId, status: 5 } });
+  });
+
+  // Runs first, while the database is empty.
+  it('answers statistics of an empty shop to admins only and validates days', async () => {
+    await request(http).get('/admin/orders/stats').expect(401);
+    await get('/admin/orders/stats').expect(403);
+    for (const days of ['0', '91', '1.5', 'x', '']) {
+      const res = await get('/admin/orders/stats?days=' + days, admin).expect(422);
+      expect(res.body.errors).toEqual([expect.objectContaining({ field: 'days' })]);
+    }
+    const { body } = await get('/admin/orders/stats', admin).expect(200);
+    const zero = { amountMinor: 0, currency: 'IRR' };
+    expect(body).toMatchObject({ days: 14, sales: zero, orderCount: 0 });
+    expect(body.byStatus).toEqual(statuses.map((status) => ({ status, count: 0 })));
+    expect(body.daily).toHaveLength(14);
+    expect(body.daily.at(-1)).toEqual({ date: tehranDate(new Date()), sales: zero, orderCount: 0 });
+    expect((await get('/admin/orders/stats?days=90', admin).expect(200)).body.daily).toHaveLength(90);
+  });
+
+  it('counts paid orders per Tehran day and all orders per status', async () => {
+    const today = tehranDate(new Date());
+    const midnight = new Date(today + 'T00:00:00+03:30').getTime();
+    const day = 86_400_000;
+    const add = (status: string, totalMinor: number, at: number) => db.order.create({ data: {
+      userId: randomUUID(), customerEmail: 'stats@example.com', customerName: 'Stats', shippingAddress: {},
+      idempotencyKey: randomUUID(), requestHash: '0'.repeat(64), status, totalMinor, createdAt: new Date(at),
+    } });
+    await add('CONFIRMED', 100, midnight); // first moment of today
+    await add('SHIPPED', 20, midnight - 1); // last moment of yesterday
+    await add('DELIVERED', 3, midnight - day); // first moment of yesterday
+    await add('CONFIRMED', 7000, midnight - 2 * day - 1); // before a 3-day period
+    await add('CANCELLED', 500, midnight);
+    await add('PAYMENT_FAILED', 600, midnight);
+
+    const { body } = await get('/admin/orders/stats?days=3', admin).expect(200);
+    const irr = (amountMinor: number) => ({ amountMinor, currency: 'IRR' });
+    expect(body).toMatchObject({ days: 3, sales: irr(123), orderCount: 3 });
+    expect(body.daily).toEqual([
+      { date: tehranDate(new Date(midnight - 2 * day)), sales: irr(0), orderCount: 0 },
+      { date: tehranDate(new Date(midnight - day)), sales: irr(23), orderCount: 2 },
+      { date: today, sales: irr(100), orderCount: 1 },
+    ]);
+    expect(Object.fromEntries(body.byStatus.map((s: { status: string; count: number }) => [s.status, s.count]))).toEqual({
+      PENDING: 0, STOCK_RESERVED: 0, PAYMENT_FAILED: 1, CONFIRMED: 2, SHIPPED: 1, DELIVERED: 1, REJECTED: 0, CANCELLED: 1,
+    });
+    await db.order.deleteMany({ where: { customerEmail: 'stats@example.com' } });
   });
 
   it('keeps unconfirmed events, then delivers the original ID and price snapshot', async () => {

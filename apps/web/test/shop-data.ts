@@ -19,6 +19,7 @@ export function book(id: string, { price = 1_000_000, available = 5 } = {}): Boo
     pages: 896,
     price: { amountMinor: price, currency: 'IRR' },
     stock: { available, reserved: 0 },
+    soldCount: 0,
     inStock: available > 0,
     coverUrl: 'https://covers.openlibrary.org/b/id/1-L.jpg',
     openLibraryId: null,

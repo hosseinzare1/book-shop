@@ -25,7 +25,7 @@ import { ISBN13, IsNullable, IsOptionalNotNull, LANGUAGE, SLUG } from '../../com
 import { BookDoc, CURRENCY } from '../../mongo/schemas';
 
 export const MAX_PRICE = 10_000_000_000;
-export const SORTS = ['relevance', 'newest', 'title_asc', 'title_desc', 'price_asc', 'price_desc'] as const;
+export const SORTS = ['relevance', 'newest', 'title_asc', 'title_desc', 'price_asc', 'price_desc', 'bestselling', 'stock_asc'] as const;
 export type BookSort = (typeof SORTS)[number];
 
 // ----------------------------------------------------------------------------- responses
@@ -56,6 +56,8 @@ export class BookDto {
   @ApiProperty({ type: 'integer', nullable: true, example: 896 }) pages: number | null;
   @ApiProperty({ type: MoneyDto }) price: MoneyDto;
   @ApiProperty({ type: StockDto }) stock: StockDto;
+  @ApiProperty({ type: 'integer', minimum: 0, example: 12, description: 'Copies sold in paid orders; cancelled orders are taken off.' })
+  soldCount: number;
   @ApiProperty({ description: 'Shortcut for `stock.available > 0`.' }) inStock: boolean;
   @ApiProperty({ type: String, format: 'uri', nullable: true }) coverUrl: string | null;
   @ApiProperty({ type: String, nullable: true, description: 'Open Library work ID, for attribution.', example: 'OL893415W' })
@@ -87,6 +89,7 @@ export function toBookDto(b: BookDoc): BookDto {
     pages: b.pages ?? null,
     price: { amountMinor: b.price.amountMinor, currency: b.price.currency },
     stock: { available: b.stock.available, reserved: b.stock.reserved },
+    soldCount: b.soldCount ?? 0,
     inStock: b.stock.available > 0,
     coverUrl: b.coverUrl ?? null,
     openLibraryId: b.openLibraryId ?? null,
@@ -125,7 +128,8 @@ export class ListBooksQuery {
   @IsOptional() @Transform(toBoolean) @IsBoolean()
   inStock?: boolean;
 
-  @ApiPropertyOptional({ enum: SORTS, description: '`relevance` needs `q`; without `q` the default is `newest`.' })
+  @ApiPropertyOptional({ enum: SORTS, description:
+    '`relevance` needs `q`; without `q` the default is `newest`. `bestselling`: most sold first. `stock_asc`: fewest available copies first.' })
   @IsOptional() @IsIn(SORTS)
   sort?: BookSort;
 

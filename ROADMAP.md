@@ -803,7 +803,7 @@ Not graded directly, but it makes the demo video convincing and the system real.
 **8d — Redesign** (before Phase 13, plan: [`docs/ui-redesign-plan.md`](docs/ui-redesign-plan.md), [ADR-0021](docs/adr/0021-website-redesign.md))
 
 - [x] Step 1: colours, fonts, base components, covers from our own server, header, footer, home page, login.
-- [ ] Step 2: best-seller and low-stock sorting (Product), order statistics (Order).
+- [x] Step 2: best-seller and low-stock sorting (Product), order statistics (Order).
 - [ ] Step 3: catalog, book page and best-seller shelf.
 - [x] Step 4: cart drawer, checkout, confirmation, account.
 - [ ] Step 5: admin dashboard and all admin sections.

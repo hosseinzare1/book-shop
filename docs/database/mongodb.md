@@ -27,6 +27,7 @@ erDiagram
         int pages "nullable"
         object price "amountMinor (rials), currency IRR"
         object stock "available, reserved"
+        int soldCount "copies in committed orders"
         string coverUrl "nullable"
         date deletedAt "soft delete, nullable"
         date createdAt
@@ -65,6 +66,7 @@ erDiagram
   "pages": 896,
   "price": { "amountMinor": 4500000, "currency": "IRR" },
   "stock": { "available": 12, "reserved": 1 },
+  "soldCount": 34,
   "coverUrl": "https://covers.openlibrary.org/b/isbn/9780441172719-L.jpg",
   "deletedAt": null,
   "createdAt": { "$date": "2026-12-08T14:03:00.123Z" },
@@ -81,8 +83,13 @@ erDiagram
 | `{ authors: 1 }` | author filter |
 | `{ "price.amountMinor": 1 }` | price sort without a category |
 | `{ createdAt: -1 }` | default sort `newest` |
+| `{ soldCount: -1, _id: -1 }` | sort `bestselling` |
 
-Every catalog query adds `deletedAt: null`. Validation (Mongoose schema + JSON Schema validator on the collection): `price.amountMinor > 0`, `price.currency = "IRR"`, `stock.available >= 0`, `stock.reserved >= 0`.
+Every catalog query adds `deletedAt: null`. Validation (Mongoose schema + JSON Schema validator on the collection): `price.amountMinor > 0`, `price.currency = "IRR"`, `stock.available >= 0`, `stock.reserved >= 0`, `soldCount >= 0`.
+
+`soldCount` is not required: a book stored before it existed has none, the API reports 0, and `make seed` fills it in once from the `COMMITTED` reservations ([ADR-0022](../adr/0022-sold-count-and-order-statistics.md)). The collection validator is only set when the collection is created, so an existing database keeps its old validator.
+
+The sort `stock_asc` (fewest copies left) has no index: the catalog is small and only admins use it.
 
 ### Stock without multi-document transactions
 
@@ -94,9 +101,10 @@ db.books.findOneAndUpdate(
   { _id: bookId, deletedAt: null, "stock.available": { $gte: qty } },
   { $inc: { "stock.available": -qty, "stock.reserved": qty } }
 )
-// CommitStock:  { $inc: { "stock.reserved": -qty } }
+// CommitStock:  { $inc: { "stock.reserved": -qty, soldCount: qty } }
 // ReleaseStock: { $inc: { "stock.reserved": -qty, "stock.available": qty } }   (from RESERVED)
-//               { $inc: { "stock.available": qty } }                          (from COMMITTED)
+//               { $inc: { "stock.available": qty, soldCount: -qty } }         (from COMMITTED;
+//                 only stock.available if the sale was never counted)
 // Admin adjust: filter "stock.available": { $gte: -delta } when delta < 0, then { $inc: { "stock.available": delta } }
 ```
 

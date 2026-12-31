@@ -28,6 +28,8 @@ export interface BookDoc {
   pages: number | null;
   price: Money;
   stock: { available: number; reserved: number };
+  /** Copies in committed orders. Missing in books stored before it was added (read it as 0). */
+  soldCount?: number;
   coverUrl: string | null;
   deletedAt: Date | null;
   createdAt: Date;
@@ -82,6 +84,7 @@ export const BookSchema = new Schema<BookDoc>(
       available: { type: Number, required: true, min: 0, default: 0 },
       reserved: { type: Number, required: true, min: 0, default: 0 },
     },
+    soldCount: { type: Number, min: 0, default: 0 },
     coverUrl: { type: String, default: null },
     deletedAt: { type: Date, default: null },
   },
@@ -105,6 +108,7 @@ BookSchema.index({ categories: 1, 'price.amountMinor': 1 }, { name: 'category_pr
 BookSchema.index({ authors: 1 }, { name: 'authors' });
 BookSchema.index({ 'price.amountMinor': 1 }, { name: 'price' });
 BookSchema.index({ createdAt: -1 }, { name: 'created_desc' });
+BookSchema.index({ soldCount: -1, _id: -1 }, { name: 'bestselling' });
 
 export const CategorySchema = new Schema<CategoryDoc>(
   {
@@ -148,6 +152,7 @@ export const VALIDATORS: Record<string, object> = {
           required: ['amountMinor', 'currency'],
           properties: { amountMinor: { ...number, minimum: 1 }, currency: { enum: [CURRENCY] } },
         },
+        soldCount: { ...number, minimum: 0 },
         stock: {
           bsonType: 'object',
           required: ['available', 'reserved'],

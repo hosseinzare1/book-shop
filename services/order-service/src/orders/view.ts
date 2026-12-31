@@ -69,6 +69,25 @@ export class PageDto {
   @ApiProperty({ type: 'integer' }) total: number;
 }
 
+class StatusCountDto {
+  @ApiProperty({ enum: [...statuses] }) status: string;
+  @ApiProperty({ type: 'integer', minimum: 0 }) count: number;
+}
+
+class DailySalesDto {
+  @ApiProperty({ format: 'date', example: '2026-12-31', description: 'Day in Asia/Tehran.' }) date: string;
+  @ApiProperty() sales: MoneyDto;
+  @ApiProperty({ type: 'integer', minimum: 0 }) orderCount: number;
+}
+
+export class StatsDto {
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 90 }) days: number;
+  @ApiProperty() sales: MoneyDto;
+  @ApiProperty({ type: 'integer', minimum: 0 }) orderCount: number;
+  @ApiProperty({ type: [StatusCountDto] }) byStatus: StatusCountDto[];
+  @ApiProperty({ type: [DailySalesDto] }) daily: DailySalesDto[];
+}
+
 export function summary(order: Snapshot): SummaryDto {
   const { id, userId, customerEmail, status, createdAt, updatedAt } = order;
   return { id, userId, customerEmail, status, createdAt, updatedAt, total: money(order.totalMinor),

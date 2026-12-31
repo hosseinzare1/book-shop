@@ -130,6 +130,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/orders/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sales per day and orders per status
+         * @description Sales count CONFIRMED, SHIPPED and DELIVERED orders created in the period. A day starts at midnight in Asia/Tehran. `byStatus` covers all orders.
+         */
+        get: operations["adminGetOrderStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/orders/{orderId}/status": {
         parameters: {
             query?: never;
@@ -282,6 +302,28 @@ export interface components {
         };
         CancelOrderRequest: {
             reason?: string;
+        };
+        StatusCountDto: {
+            /** @enum {string} */
+            status: "PENDING" | "STOCK_RESERVED" | "PAYMENT_FAILED" | "CONFIRMED" | "SHIPPED" | "DELIVERED" | "REJECTED" | "CANCELLED";
+            count: number;
+        };
+        DailySalesDto: {
+            /**
+             * Format: date
+             * @description Day in Asia/Tehran.
+             * @example 2026-12-31
+             */
+            date: string;
+            sales: components["schemas"]["MoneyDto"];
+            orderCount: number;
+        };
+        StatsDto: {
+            days: number;
+            sales: components["schemas"]["MoneyDto"];
+            orderCount: number;
+            byStatus: components["schemas"]["StatusCountDto"][];
+            daily: components["schemas"]["DailySalesDto"][];
         };
         UpdateStatusRequest: {
             reason?: string;
@@ -736,6 +778,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageDto"];
+                };
+            };
+            /** @description `unauthorized` (or the specific auth problem of this operation). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description `forbidden`: the role is not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description `validation-error` with `errors`, invalid-card or idempotency-key-reuse. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    adminGetOrderStats: {
+        parameters: {
+            query?: {
+                /** @description Tehran days, today included. */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsDto"];
                 };
             };
             /** @description `unauthorized` (or the specific auth problem of this operation). */

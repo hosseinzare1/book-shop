@@ -94,7 +94,7 @@ paths:
         - name: sort
           required: false
           in: query
-          description: "`relevance` needs `q`; without `q` the default is `newest`."
+          description: "`relevance` needs `q`; without `q` the default is `newest`. `bestselling`: most sold first. `stock_asc`: fewest available copies first."
           schema:
             type: string
             enum:
@@ -104,6 +104,8 @@ paths:
               - title_desc
               - price_asc
               - price_desc
+              - bestselling
+              - stock_asc
         - name: page
           required: false
           in: query
@@ -533,6 +535,11 @@ components:
           $ref: "#/components/schemas/MoneyDto"
         stock:
           $ref: "#/components/schemas/StockDto"
+        soldCount:
+          type: integer
+          minimum: 0
+          example: 12
+          description: Copies sold in paid orders; cancelled orders are taken off.
         inStock:
           type: boolean
           description: Shortcut for `stock.available > 0`.
@@ -567,6 +574,7 @@ components:
         - pages
         - price
         - stock
+        - soldCount
         - inStock
         - coverUrl
         - openLibraryId

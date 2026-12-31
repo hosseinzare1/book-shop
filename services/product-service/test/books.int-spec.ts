@@ -189,6 +189,20 @@ describe('product-service REST (integration)', () => {
       expect(page2.body).toMatchObject({ page: 2, limit: 1, total: 2 });
     });
 
+    it('sorts by copies sold and by copies left', async () => {
+      await env.mongo.books.updateOne({ _id: ids.rings }, { $set: { soldCount: 7 } });
+      await env.mongo.books.updateOne({ _id: ids.found }, { $set: { soldCount: 3 } });
+      await env.mongo.books.updateOne({ _id: ids.hobbit }, { $unset: { soldCount: 1 } }); // an old book
+      const get = async (sort: string) =>
+        (await request(http).get('/books').query({ sort, limit: '100' }).expect(200)).body.items.filter((b: { id: string }) =>
+          Object.values(ids).includes(b.id),
+        ) as { title: string; soldCount: number }[];
+
+      const best = await get('bestselling');
+      expect(best.map((b) => [b.title, b.soldCount])).toEqual([['The Fellowship of the Ring', 7], ['Foundation', 3], ['The Hobbit', 0]]);
+      expect((await get('stock_asc')).map((b) => b.title)).toEqual(['The Hobbit', 'Foundation', 'The Fellowship of the Ring']);
+    });
+
     it('rejects bad query parameters with 422', async () => {
       const res = await request(http).get('/books').query({ limit: '101', sort: 'popular' }).expect(422);
       expect(res.body.errors.map((e: { field: string }) => e.field)).toEqual(['sort', 'limit']);
@@ -223,11 +237,12 @@ describe('product-service REST (integration)', () => {
       };
       expect(await seed.seed(CATEGORIES, [book])).toEqual({ categories: 2, inserted: 1, updated: 0 });
       const doc = (await env.mongo.books.findOne({ isbn: book.isbn }).lean())!;
-      await env.mongo.books.updateOne({ _id: doc._id }, { $inc: { 'stock.available': -2 } });
+      expect(doc.soldCount).toBe(0);
+      await env.mongo.books.updateOne({ _id: doc._id }, { $inc: { 'stock.available': -2, soldCount: 2 } });
 
       expect(await seed.seed(CATEGORIES, [{ ...book, price: { amountMinor: 1600000, currency: 'IRR' } }])).toEqual({ categories: 2, inserted: 0, updated: 1 });
       const after = (await env.mongo.books.findOne({ isbn: book.isbn }).lean())!;
-      expect(after).toMatchObject({ _id: doc._id, slug: 'seeded-book', price: { amountMinor: 1600000 }, stock: { available: 5, reserved: 0 } });
+      expect(after).toMatchObject({ _id: doc._id, slug: 'seeded-book', price: { amountMinor: 1600000 }, stock: { available: 5, reserved: 0 }, soldCount: 2 });
 
       await expect(seed.seed(CATEGORIES, [{ ...book, isbn: nextIsbn(), categories: ['poetry'] }])).rejects.toThrow(/unknown categories poetry/);
     });

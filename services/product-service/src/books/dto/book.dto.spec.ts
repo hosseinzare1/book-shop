@@ -95,6 +95,6 @@ describe('toBookDto', () => {
       createdAt: new Date('2026-12-08T14:03:00.123Z'),
       updatedAt: new Date('2026-12-08T14:03:00.123Z'),
     } as BookDoc;
-    expect(toBookDto(doc)).toMatchObject({ id: 'id-1', inStock: false, stock: { available: 0, reserved: 2 }, createdAt: '2026-12-08T14:03:00.123Z' });
+    expect(toBookDto(doc)).toMatchObject({ id: 'id-1', soldCount: 0, inStock: false, stock: { available: 0, reserved: 2 }, createdAt: '2026-12-08T14:03:00.123Z' });
   });
 });
