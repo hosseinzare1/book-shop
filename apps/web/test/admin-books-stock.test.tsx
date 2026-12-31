@@ -24,6 +24,7 @@ const book: Book = {
   pages: 412,
   price: { amountMinor: 4500000, currency: 'IRR' },
   stock: { available: 3, reserved: 1 },
+  soldCount: 0,
   inStock: true,
   coverUrl: null,
   openLibraryId: null,

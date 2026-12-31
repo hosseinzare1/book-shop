@@ -210,6 +210,11 @@ export interface components {
             pages: number | null;
             price: components["schemas"]["MoneyDto"];
             stock: components["schemas"]["StockDto"];
+            /**
+             * @description Copies sold in paid orders; cancelled orders are taken off.
+             * @example 12
+             */
+            soldCount: number;
             /** @description Shortcut for `stock.available > 0`. */
             inStock: boolean;
             /** Format: uri */
@@ -420,8 +425,8 @@ export interface operations {
                 maxPrice?: number;
                 /** @description Only books with `stock.available > 0`. */
                 inStock?: boolean;
-                /** @description `relevance` needs `q`; without `q` the default is `newest`. */
-                sort?: "relevance" | "newest" | "title_asc" | "title_desc" | "price_asc" | "price_desc";
+                /** @description `relevance` needs `q`; without `q` the default is `newest`. `bestselling`: most sold first. `stock_asc`: fewest available copies first. */
+                sort?: "relevance" | "newest" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "bestselling" | "stock_asc";
                 page?: number;
                 limit?: number;
             };

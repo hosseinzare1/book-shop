@@ -45,6 +45,8 @@ const SORT_SPECS: Record<BookSort, BuiltQuery['sort']> = {
   title_desc: { title: -1, _id: -1 },
   price_asc: { 'price.amountMinor': 1, _id: 1 },
   price_desc: { 'price.amountMinor': -1, _id: -1 },
+  bestselling: { soldCount: -1, _id: -1 },
+  stock_asc: { 'stock.available': 1, _id: 1 },
 };
 
 /** "The Lord of the Rings!" -> "the-lord-of-the-rings". Accents are dropped; empty -> "book". */

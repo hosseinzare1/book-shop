@@ -29,6 +29,8 @@ describe('buildBookQuery', () => {
     ['title_desc', { title: -1, _id: -1 }],
     ['price_asc', { 'price.amountMinor': 1, _id: 1 }],
     ['price_desc', { 'price.amountMinor': -1, _id: -1 }],
+    ['bestselling', { soldCount: -1, _id: -1 }],
+    ['stock_asc', { 'stock.available': 1, _id: 1 }],
   ] as const)('sorts by %s', (sort, spec) => {
     expect(buildBookQuery({ sort }).sort).toEqual(spec);
   });

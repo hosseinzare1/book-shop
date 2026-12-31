@@ -41,6 +41,7 @@ export interface SeedResult {
  * Loads the committed catalog into product_db. Idempotent (upsert by ISBN / slug), so it can be
  * run again at any time: book details and prices are refreshed, but a book's ID, slug and STOCK
  * are only set when it is first inserted (re-seeding never undoes sales or admin changes).
+ * Books without a `soldCount` get it once from the committed reservations.
  */
 @Injectable()
 export class SeedService {
@@ -94,6 +95,7 @@ export class SeedService {
               _id: uuidv7(),
               slug: slugs.get(b.isbn)!,
               stock: { available: b.stock, reserved: 0 },
+              soldCount: 0,
               deletedAt: null,
               createdAt: now,
             },
@@ -104,10 +106,30 @@ export class SeedService {
     });
     // timestamps: false -> Mongoose must not add its own createdAt/updatedAt to these updates.
     const res = await this.mongo.books.bulkWrite(ops, { ordered: false, timestamps: false });
+    await this.backfillSoldCount();
     await this.cache.bumpGeneration();
     const result = { categories: categories.length, inserted: res.upsertedCount, updated: res.matchedCount };
     this.logger.log(result, 'catalog seeded');
     return result;
+  }
+
+  /** Fills in `soldCount` for books stored before it existed. An existing value is never changed. */
+  private async backfillSoldCount(): Promise<void> {
+    const sold = await this.mongo.reservations.aggregate<{ _id: string; quantity: number }>([
+      { $match: { status: 'COMMITTED' } },
+      { $unwind: '$items' },
+      { $group: { _id: '$items.bookId', quantity: { $sum: '$items.quantity' } } },
+    ]);
+    const missing = { soldCount: { $exists: false } };
+    if (sold.length) {
+      await this.mongo.books.bulkWrite(
+        sold.map((s): AnyBulkWriteOperation<BookDoc> => ({
+          updateOne: { filter: { _id: s._id, ...missing }, update: { $set: { soldCount: s.quantity } } },
+        })),
+        { timestamps: false },
+      );
+    }
+    await this.mongo.books.updateMany(missing, { $set: { soldCount: 0 } }, { timestamps: false });
   }
 
   /** A unique slug per new book: the title's slug, or title + ISBN tail when it is taken. */

@@ -10,10 +10,11 @@ const DECLINED_CARD = '4000000000000002';
 test('register, login, search, order, email, cancel, refund', async (t) => {
   const customer = newCustomer();
   let token = '';
-  let book: { id: string; title: string; price: { amountMinor: number }; stock: { available: number; reserved: number } };
+  let book: { id: string; title: string; price: { amountMinor: number }; stock: { available: number; reserved: number }; soldCount: number };
   let orderId = '';
 
   const stock = async () => (await expectStatus(200, `/api/books/${book.id}`)).body.stock;
+  const sold = async () => (await expectStatus(200, `/api/books/${book.id}`)).body.soldCount;
   const order = (cardNumber: string, idempotencyKey: string) => ({
     method: 'POST',
     token,
@@ -60,6 +61,7 @@ test('register, login, search, order, email, cancel, refund', async (t) => {
       return body.status === 'CONFIRMED' || undefined;
     });
     assert.equal((await stock()).available, book.stock.available - 1);
+    assert.equal(await sold(), book.soldCount + 1);
   });
 
   await t.test('receives the confirmation email and an SMS', async () => {
@@ -77,6 +79,7 @@ test('register, login, search, order, email, cancel, refund', async (t) => {
     const payments = await expectStatus(200, `/api/payments?orderId=${orderId}`, { token });
     assert.deepEqual((payments.body.items ?? payments.body).map((p: { status: string }) => p.status), ['REFUNDED']);
     assert.deepEqual(await stock(), book.stock);
+    assert.equal(await sold(), book.soldCount);
     await email(customer.email, 'سفارش شما لغو شد');
   });
 

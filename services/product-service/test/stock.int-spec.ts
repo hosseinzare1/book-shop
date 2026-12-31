@@ -6,10 +6,12 @@
  */
 import { status } from '@grpc/grpc-js';
 import { randomUUID } from 'node:crypto';
+import { CacheService } from '../src/cache/cache.service';
 import { uuidv7 } from '../src/ids/uuidv7';
+import { SeedService } from '../src/seed/seed.service';
 import { ReservationSweeper } from '../src/stock/reservation-sweeper';
 import { StockService } from '../src/stock/stock.service';
-import { TestEnv, grpcClient, grpcFailure, startTestApp } from './helpers/app';
+import { CATEGORIES, TestEnv, grpcClient, grpcFailure, startTestApp } from './helpers/app';
 
 jest.setTimeout(180_000);
 
@@ -45,6 +47,7 @@ describe('product-service gRPC (integration)', () => {
     return id;
   }
   const stockOf = async (id: string) => (await env.mongo.books.findById(id).lean())!.stock;
+  const soldOf = async (id: string) => (await env.mongo.books.findById(id).lean())!.soldCount;
   const reserve = (orderId: string, items: [string, number][]) =>
     client.reserveStock({ orderId, items: items.map(([bookId, quantity]) => ({ bookId, quantity })) });
 
@@ -132,6 +135,65 @@ describe('product-service gRPC (integration)', () => {
       expect((await client.releaseStock({ orderId: randomUUID() })).status).toBe('RESERVATION_STATUS_UNSPECIFIED');
       await expect(client.commitStock({ orderId: 'x' })).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
       await expect(reserve(randomUUID(), [])).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
+    });
+  });
+
+  describe('soldCount', () => {
+    it('counts a sale once on commit and takes it off once on release', async () => {
+      const id = await book(10);
+      const order = randomUUID();
+      await reserve(order, [[id, 3]]);
+      expect(await soldOf(id)).toBe(0);
+      await Promise.all([client.commitStock({ orderId: order }), client.commitStock({ orderId: order })]);
+      await client.commitStock({ orderId: order });
+      expect(await soldOf(id)).toBe(3);
+
+      await Promise.all([client.releaseStock({ orderId: order }), client.releaseStock({ orderId: order })]);
+      await client.releaseStock({ orderId: order });
+      expect(await soldOf(id)).toBe(0);
+      expect(await stockOf(id)).toEqual({ available: 10, reserved: 0 });
+    });
+
+    it('does not change when a reservation is released or expires', async () => {
+      const id = await book(10, { soldCount: 4 });
+      const released = randomUUID();
+      await reserve(released, [[id, 2]]);
+      await client.releaseStock({ orderId: released });
+      await reserve(randomUUID(), [[id, 2]]);
+      await env.app.get(StockService).releaseExpired(new Date(Date.now() + 6 * 60_000));
+      expect(await stockOf(id)).toEqual({ available: 10, reserved: 0 });
+      expect(await soldOf(id)).toBe(4);
+    });
+
+    it('returns the copies of a sale that was never counted without going below zero', async () => {
+      const id = await book(2);
+      const order = randomUUID();
+      await reserve(order, [[id, 2]]);
+      await client.commitStock({ orderId: order });
+      await env.mongo.books.updateOne({ _id: id }, { $unset: { soldCount: 1 } }); // sold before the field existed
+
+      await client.releaseStock({ orderId: order });
+      expect(await stockOf(id)).toEqual({ available: 2, reserved: 0 });
+      expect(await soldOf(id)).toBeUndefined();
+    });
+
+    it('seed backfills missing counts from committed reservations and never overwrites one', async () => {
+      const old = await book(20);
+      const unsold = await book(5);
+      const counted = await book(5, { soldCount: 9 });
+      for (const quantity of [2, 3]) {
+        const order = randomUUID();
+        await reserve(order, [[old, quantity], [counted, 1]]);
+        await client.commitStock({ orderId: order });
+      }
+      await reserve(randomUUID(), [[old, 4]]); // only reserved: not a sale
+      await env.mongo.books.updateMany({ _id: { $in: [old, unsold] } }, { $unset: { soldCount: 1 } });
+
+      const seed = new SeedService(env.mongo, env.app.get(CacheService));
+      await seed.seed(CATEGORIES, []);
+      expect([await soldOf(old), await soldOf(unsold), await soldOf(counted)]).toEqual([5, 0, 11]);
+      await seed.seed(CATEGORIES, []);
+      expect([await soldOf(old), await soldOf(unsold), await soldOf(counted)]).toEqual([5, 0, 11]);
     });
   });
 
