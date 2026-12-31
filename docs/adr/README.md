@@ -26,3 +26,4 @@ New ADRs copy [`template.md`](template.md) and take the next number. An accepted
 | [0019](0019-compose-online-kubernetes-on-minikube.md) | Run the public demo with Compose on one server and show Kubernetes on Minikube | Accepted | 9 |
 | [0020](0020-monitoring-in-compose.md) | Run monitoring once, in Docker Compose | Accepted | 11 |
 | [0021](0021-website-redesign.md) | Redesign the website with colour blocks and serve the covers ourselves | Accepted | 8d |
+| [0022](0022-sold-count-and-order-statistics.md) | Count sold copies in Product and compute order statistics on request | Accepted | 8d |
