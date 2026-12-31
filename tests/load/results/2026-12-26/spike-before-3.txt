@@ -1,0 +1,45 @@
+ Container bookshop-k6-run-dbffcda351c4 Creating 
+ Container bookshop-k6-run-dbffcda351c4 Created 
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:spike}
+    ✓ 'p(95)<500' p(95)=3.38ms
+
+    http_req_failed{scenario:spike}
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_reqs{scenario:spike}
+    ✓ 'count>0' count=36750
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 36750   524.544882/s
+    checks_succeeded...: 100.00% 36750 out of 36750
+    checks_failed......: 0.00%   0 out of 36750
+
+    ✓ status 200
+
+    HTTP
+    http_req_duration..............: avg=2.49ms med=947.04µs p(90)=1.96ms p(95)=3.39ms p(99)=23.46ms max=284.55ms
+      { expected_response:true }...: avg=2.49ms med=947.04µs p(90)=1.96ms p(95)=3.39ms p(99)=23.46ms max=284.55ms
+      { scenario:spike }...........: avg=2.49ms med=947µs    p(90)=1.96ms p(95)=3.38ms p(99)=23.47ms max=284.55ms
+    http_req_failed................: 0.00%  0 out of 36754
+      { scenario:spike }...........: 0.00%  0 out of 36750
+    http_reqs......................: 36754  524.601975/s
+      { scenario:spike }...........: 36750  524.544882/s
+
+    EXECUTION
+    iteration_duration.............: avg=2.6ms  med=1.02ms   p(90)=2.15ms p(95)=3.67ms p(99)=23.71ms max=333.7ms 
+    iterations.....................: 36750  524.544882/s
+    vus............................: 0      min=0          max=138
+    vus_max........................: 200    min=200        max=200
+
+    NETWORK
+    data_received..................: 687 MB 9.8 MB/s
+    data_sent......................: 3.6 MB 52 kB/s
+
+
+

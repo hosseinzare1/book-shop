@@ -17,8 +17,10 @@ export class CategoriesService {
   async list(): Promise<CategoryListDto> {
     const key = this.cache.categoriesKey(await this.cache.generation());
     const hit = await this.cache.get<CategoryListDto>('categories', key);
-    if (hit) return hit;
+    return hit ?? this.cache.load(key, this.config.cache.listTtlSeconds, () => this.read());
+  }
 
+  private async read(): Promise<CategoryListDto> {
     const [categories, counts] = await Promise.all([
       this.mongo.categories.find().sort({ sortOrder: 1, _id: 1 }).lean<CategoryDoc[]>(),
       this.mongo.books.aggregate<{ _id: string; n: number }>([
@@ -28,10 +30,6 @@ export class CategoriesService {
       ]),
     ]);
     const bySlug = new Map(counts.map((c) => [c._id, c.n]));
-    const list: CategoryListDto = {
-      items: categories.map((c) => ({ slug: c._id, name: c.name, bookCount: bySlug.get(c._id) ?? 0 })),
-    };
-    await this.cache.set(key, list, this.config.cache.listTtlSeconds);
-    return list;
+    return { items: categories.map((c) => ({ slug: c._id, name: c.name, bookCount: bySlug.get(c._id) ?? 0 })) };
   }
 }

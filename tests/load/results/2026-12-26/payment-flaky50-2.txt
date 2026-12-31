@@ -1,0 +1,84 @@
+ Container bookshop-k6-run-bd4dd134dac5 Creating 
+ Container bookshop-k6-run-bd4dd134dac5 Created 
+time="2026-12-26T18:44:16Z" level=info msg="cancelled 375 test orders, 0 still open" source=console
+
+
+  █ THRESHOLDS 
+
+    checkout_confirmed
+    ✓ 'rate>=0' rate=87.00%
+
+    checkout_duration{result:confirmed}
+    ✓ 'max>=0' max=1.29s
+
+    checkout_duration{result:failed_slowly}
+    ✓ 'max>=0' max=1.22s
+
+    checkout_duration{result:refused_at_once}
+    ✓ 'max>=0' max=0s
+
+    checkout_failed_slowly
+    ✓ 'count>=0' count=39
+
+    checkout_refused_at_once
+    ✓ 'count>=0' count=0
+
+    checkout_sold_out
+    ✓ 'count>=0' count=0
+
+    http_req_duration{scenario:checkout,name:checkout}
+    ✗ 'p(95)<500' p(95)=1.2s
+
+    http_req_duration{scenario:checkout}
+    ✗ 'p(95)<500' p(95)=1.18s
+
+    http_req_failed{scenario:checkout}
+    ✗ 'rate<0.01' rate=6.95%
+
+    http_reqs{scenario:checkout}
+    ✓ 'count>0' count=561
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 372    3.909911/s
+    checks_succeeded...: 86.55% 322 out of 372
+    checks_failed......: 13.44% 50 out of 372
+
+    ✗ order confirmed or sold out
+      ↳  86% — ✓ 322 / ✗ 50
+
+    CUSTOM
+    checkout_confirmed......................: 87.00% 261 out of 300
+    checkout_duration.......................: avg=663.51ms med=698.05ms p(90)=1.17s    p(95)=1.2s     p(99)=1.22s max=1.29s
+      { result:confirmed }..................: avg=590.57ms med=344.52ms p(90)=1.13s    p(95)=1.18s    p(99)=1.22s max=1.29s
+      { result:failed_slowly }..............: avg=1.15s    med=1.15s    p(90)=1.21s    p(95)=1.22s    p(99)=1.22s max=1.22s
+      { result:refused_at_once }............: avg=0s       med=0s       p(90)=0s       p(95)=0s       p(99)=0s    max=0s   
+    checkout_failed_slowly..................: 39     0.40991/s
+    checkout_refused_at_once................: 0      0/s
+    checkout_sold_out.......................: 0      0/s
+
+    HTTP
+    http_req_duration.......................: avg=218.81ms med=22.76ms  p(90)=765.84ms p(95)=1.13s    p(99)=1.21s max=1.29s
+      { expected_response:true }............: avg=177.37ms med=21.44ms  p(90)=727.52ms p(95)=776.54ms p(99)=1.19s max=1.29s
+      { scenario:checkout,name:checkout }...: avg=663.51ms med=698.05ms p(90)=1.17s    p(95)=1.2s     p(99)=1.22s max=1.29s
+      { scenario:checkout }.................: avg=356.4ms  med=326.74ms p(90)=1.12s    p(95)=1.18s    p(99)=1.22s max=1.29s
+    http_req_failed.........................: 4.26%  50 out of 1173
+      { scenario:checkout }.................: 6.95%  39 out of 561
+    http_reqs...............................: 1173   12.328831/s
+      { scenario:checkout }.................: 561    5.896398/s
+
+    EXECUTION
+    iteration_duration......................: avg=663.37ms med=699.44ms p(90)=1.17s    p(95)=1.2s     p(99)=1.22s max=1.3s 
+    iterations..............................: 372    3.909911/s
+    vus.....................................: 0      min=0          max=6 
+    vus_max.................................: 10     min=10         max=10
+
+    NETWORK
+    data_received...........................: 3.0 MB 31 kB/s
+    data_sent...............................: 1.1 MB 12 kB/s
+
+
+
+time="2026-12-26T18:44:16Z" level=error msg="thresholds on metrics 'http_req_duration{scenario:checkout,name:checkout}, http_req_duration{scenario:checkout}, http_req_failed{scenario:checkout}' have been crossed"
+

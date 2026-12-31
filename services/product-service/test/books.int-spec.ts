@@ -260,6 +260,26 @@ describe('product-service REST (integration)', () => {
       expect((await request(http).get('/books').query(q).expect(200)).body.total).toBe(1);
     });
 
+    it('reads the database once when many requests miss the same page together', async () => {
+      const find = jest.spyOn(env.mongo.books, 'find');
+      const answers = await Promise.all(Array.from({ length: 20 }, () => request(http).get('/books').query({ q: 'stampede' }).expect(200)));
+      expect(answers.every((a) => a.body.total === 0)).toBe(true);
+      const reads = find.mock.calls.length;
+      find.mockRestore();
+      expect(reads).toBeLessThan(5); // 20 without sharing; a late request may start a second read
+    });
+
+    it('does not cache or share a read that a write has overtaken', async () => {
+      const cache = env.app.get(CacheService);
+      let finish!: (value: string) => void;
+      const old = cache.load('book:race', 60, () => new Promise<string>((resolve) => (finish = resolve)));
+      await cache.del('book:race'); // the write
+      expect(await cache.load('book:race', 60, async () => 'new')).toBe('new');
+      finish('old');
+      expect(await old).toBe('old');
+      expect(await cache.get('book', 'book:race')).toBe('new');
+    });
+
     it('keeps working without Redis: reads go to MongoDB, readiness stays OK (runs last)', async () => {
       const book = await createBook({ title: 'Redis Down Book' });
       await env.redisContainer.stop();

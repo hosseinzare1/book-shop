@@ -1,0 +1,65 @@
+ Container bookshop-k6-run-d5963e194634 Creating 
+ Container bookshop-k6-run-d5963e194634 Created 
+time="2026-12-26T17:25:30Z" level=warning msg="Insufficient VUs, reached 600 active VUs and cannot initialize more" executor=constant-arrival-rate scenario=browse
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:browse,minute:1}
+    ✓ 'max>=0' max=4.89s
+
+    http_req_duration{scenario:browse,name:book}
+    ✗ 'p(95)<500' p(95)=544.73ms
+
+    http_req_duration{scenario:browse,name:list}
+    ✗ 'p(95)<500' p(95)=573.55ms
+
+    http_req_duration{scenario:browse,name:search}
+    ✗ 'p(95)<500' p(95)=577.2ms
+
+    http_req_duration{scenario:browse}
+    ✗ 'p(95)<500' p(95)=568.94ms
+
+    http_req_failed{scenario:browse}
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_reqs{scenario:browse}
+    ✓ 'count>0' count=59031
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 73957   983.88721/s
+    checks_succeeded...: 100.00% 73957 out of 73957
+    checks_failed......: 0.00%   0 out of 73957
+
+    ✓ status 200
+
+    HTTP
+    http_req_duration...................: avg=81.41ms  med=1.02ms   p(90)=280.05ms p(95)=524.46ms p(99)=720.85ms max=4.89s
+      { expected_response:true }........: avg=81.41ms  med=1.02ms   p(90)=280.05ms p(95)=524.46ms p(99)=720.85ms max=4.89s
+      { scenario:browse,minute:1 }......: avg=101.19ms med=1.02ms   p(90)=387.36ms p(95)=568.94ms p(99)=764.21ms max=4.89s
+      { scenario:browse,name:book }.....: avg=99.21ms  med=687.45µs p(90)=371.32ms p(95)=544.73ms p(99)=733.48ms max=4.88s
+      { scenario:browse,name:list }.....: avg=99.28ms  med=1.1ms    p(90)=404.13ms p(95)=573.55ms p(99)=756.24ms max=4.85s
+      { scenario:browse,name:search }...: avg=104.96ms med=1.12ms   p(90)=421.12ms p(95)=577.2ms  p(99)=784.5ms  max=4.89s
+      { scenario:browse }...............: avg=101.19ms med=1.02ms   p(90)=387.36ms p(95)=568.94ms p(99)=764.21ms max=4.89s
+    http_req_failed.....................: 0.00%  0 out of 73961
+      { scenario:browse }...............: 0.00%  0 out of 59031
+    http_reqs...........................: 73961  983.940424/s
+      { scenario:browse }...............: 59031  785.319117/s
+
+    EXECUTION
+    dropped_iterations..................: 969    12.891095/s
+    iteration_duration..................: avg=81.55ms  med=1.11ms   p(90)=280.17ms p(95)=524.59ms p(99)=721.52ms max=4.89s
+    iterations..........................: 73957  983.88721/s
+    vus.................................: 1      min=0          max=592
+    vus_max.............................: 600    min=300        max=600
+
+    NETWORK
+    data_received.......................: 1.4 GB 19 MB/s
+    data_sent...........................: 7.3 MB 97 kB/s
+
+
+
+time="2026-12-26T17:25:46Z" level=error msg="thresholds on metrics 'http_req_duration{scenario:browse,name:book}, http_req_duration{scenario:browse,name:list}, http_req_duration{scenario:browse,name:search}, http_req_duration{scenario:browse}' have been crossed"
+

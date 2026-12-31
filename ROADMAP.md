@@ -1,7 +1,7 @@
 # BookShop — Microservices Implementation Roadmap
 
 > Course: **Scalable Systems** (MSc Computer Science) · Practical Assignment: *Design, Develop, and Deploy a Microservice-based Application*
-> Domain: **Online Book Shop** · Team: 3 people (team size approved by the instructor) · Repository: one private Git monorepo (code + docs), shared with the instructor
+> Domain: **Online Book Shop** · Team: 3 people (team size approved by the instructor) · Repository: one public Git monorepo (code + docs)
 > Every phase below is sized for **one Claude Code session** (some are split into a/b). Start each session with the kickoff prompt in that phase.
 > AI-assisted development is allowed by the university; it is disclosed in `docs/references.md` and the final report.
 
@@ -38,7 +38,7 @@
 
 **Submission checklist (from the brief)** — all verified in Phase 13:
 
-- [ ] GitHub repository with all code, configs and documentation (private, instructor added)
+- [ ] GitHub repository with all code, configs and documentation (public)
 - [ ] Instructions to run locally with Docker Compose (README)
 - [ ] Final report **as PDF** (≤ 2000 words)
 - [ ] API documentation **as PDF**
@@ -198,7 +198,7 @@ sequenceDiagram
 | Kubernetes | **Kustomize** base + overlays: `minikube`, `ci` (kind) | Plain YAML deliverables; Helm only for the Kong chart. |
 | Online demo | **Docker Compose on one small server** with Caddy for HTTPS ([ADR-0019](docs/adr/0019-compose-online-kubernetes-on-minikube.md)) | No card or student verification needed. Trade-off: one copy per service, no autoscaling, short downtime on updates. |
 | K8s scalability & security | Probes, requests/limits, **HPA**, **PDBs**, **NetworkPolicies** (DB servers reachable only from backend services; gateway/web can't reach DBs), non-root securityContext; TLS from Let's Encrypt (Caddy) on the online server | "Best practices for security and scalability". |
-| CI/CD | **GitHub Actions** + **GHCR**: PRs → tests + deploy to throwaway **kind** cluster + smoke tests; merge to `main` → build & push images → **deploy to the online server over SSH** + smoke test + rollback on failure | Fully automated build/test/deploy with no extra CD tool. Budgeted for private-repo Actions minutes (path filters, caching). |
+| CI/CD | **GitHub Actions** + **GHCR**: PRs → tests + deploy to throwaway **kind** cluster + smoke tests; merge to `main` → build & push images → **deploy to the online server over SSH** + smoke test + rollback on failure | Fully automated build/test/deploy with no extra CD tool. Kept fast with path filters and caching. |
 | Security scanning | **Trivy** (images), **Dependabot**, **gitleaks** | Cheap, visible security practice. |
 | Monitoring | **Prometheus, Grafana and Alertmanager** in Docker Compose (`monitoring` profile), alert emails to Mailpit ([ADR-0020](docs/adr/0020-monitoring-in-compose.md)) | Covers the brief with one setup. Kubernetes scaling is shown with `kubectl`. |
 | Logs | Structured JSON (pino / slog) with `X-Request-ID` correlation | Requests traceable across services. |
@@ -422,9 +422,9 @@ Until their tracks start, Parisa and Mahdieh do the warm-up task (environment se
 - One phase ≈ one or a few PRs. Milestone tags: `v0.1.0-design`, `v0.5.0-services`, `v0.8.0-k8s`, `v1.0.0-submission`.
 - Never commit secrets: `.env.example` only; gitleaks in CI.
 
-### 7.3 GitHub Actions budget (private repo)
+### 7.3 GitHub Actions rules
 
-Free plan: ~2,000 Actions minutes/month and 500 MB package storage (GitHub Pro via Student Pack: ~3,000 min / 2 GB — check current limits). Rules:
+The repository is public since December 2026, so minutes on standard runners are free ([current limits](docs/runbooks/cicd.md#minutes-and-storage)). To keep the pipelines fast:
 
 - Per-service jobs run only when that service's files change (`paths` filters).
 - kind deploy test runs only on PRs targeting `main` that touch `services/`, `apps/`, `deploy/` or `proto/`.
@@ -522,7 +522,7 @@ Size: **S** short session · **M** one full session · **L** split into a/b sess
 **Tasks**
 
 - [x] `git init`; create the **private** GitHub repo; add Parisa and Mahdieh.
-- [ ] Protect `main` (needs GitHub Pro on a private repo — free via the GitHub Student Developer Pack); add the instructor.
+- [ ] Protect `main` (free since the repo is public: the ruleset "main protected" exists but is still disabled and names no branch).
 - [x] Directory skeleton from [§6](#6-repository-layout); keep `.gitignore`, `.editorconfig`, `.gitattributes`.
 - [x] Toolchain pinning: `packageManager` (pnpm), `.nvmrc`, Go version in `services/payment-service/go.mod`; `docs/runbooks/setup.md` (Docker Desktop, Node LTS, pnpm, Go, buf, kubectl, minikube, helm, k6) for macOS/Windows/Linux.
 - [x] `pnpm-workspace.yaml` (apps/web + TS services).
@@ -921,7 +921,7 @@ I do all sign-ups and type all secrets myself.
 - [ ] **Main pipeline, server** (written, waits for the real server): deploy to the **online server** over SSH (key and host in the `production` **GitHub Environment**) → wait for healthy containers → smoke test against the public URL → go back to the previous tag on failure.
 - [x] Manual `workflow_dispatch` to redeploy a given tag (rollback button).
 - [x] Budget controls from §7.3 (caching, concurrency groups, GHCR cleanup workflow); status badges in README.
-- [ ] Required checks in branch protection (needs GitHub Pro, see Phase 0).
+- [ ] Required checks in branch protection (see Phase 0).
 - [x] `docs/runbooks/cicd.md` with a pipeline diagram (Mermaid) and how to read a failed run.
 
 **DoD:** a PR shows all checks including the kind deploy; merging to `main` deploys to the server automatically and the smoke test passes; a deliberately broken deploy is rolled back (screenshots in `docs/reports/assets/cicd/`).
@@ -969,12 +969,13 @@ dashboards, alerts, the RED method).
 
 **Tasks**
 
-- [ ] Coverage audit; fill gaps (payment ≥ 80%, order ≥ 75%, others ≥ 65%); summary table in `docs/reports/testing.md`.
-- [ ] Test pyramid doc: unit, integration (Testcontainers), e2e (API + Playwright), resilience (chaos), load.
-- [ ] k6 scripts in `tests/load/`: `smoke.js`, `browse-search.js`, `checkout.js`, `spike.js`; thresholds (`p(95)<500ms`, `http_req_failed<1%`); shared auth helpers.
-- [ ] Run on compose and Minikube (online server only a light run); export HTML reports + JSON summaries to `tests/load/results/<date>/`.
-- [ ] Experiments with numbers: (1) Redis cache off vs on, (2) 1 replica vs HPA, (3) payment `flaky` under load (breaker protects latency).
-- [ ] `docs/reports/load-testing.md`: setup, scenarios, result tables/graphs, bottlenecks, fixes.
+- [x] Coverage audit; fill gaps (payment ≥ 80%, order ≥ 75%, others ≥ 65%); summary table in `docs/reports/testing.md`.
+- [x] Test pyramid doc: unit, integration (Testcontainers), e2e (API + Playwright), resilience (chaos), load.
+- [x] k6 scripts in `tests/load/`: `smoke.js`, `browse-search.js`, `checkout.js`, `spike.js`; thresholds (`p(95)<500ms`, `http_req_failed<1%`); shared helper `shop.js`.
+- [x] Run on compose and Minikube; export HTML reports + JSON summaries to `tests/load/results/<date>/`.
+- [x] Experiments with numbers: (1) Redis cache off vs on, (2) 1 replica vs HPA, (3) payment `flaky` under load (breaker protects latency).
+- [x] `docs/reports/load-testing.md`: setup, scenarios, result tables/graphs, bottlenecks, fixes.
+- [ ] A light load run on the online server (after 9b/10).
 
 **DoD:** all suites green in CI; load results + analysis committed; at least one measured improvement documented.
 
@@ -1061,7 +1062,7 @@ Only after `v1.0.0-submission` is safe:
 | 6.1 | Unit + integration tests (critical services) | 2–6, 12 | `*_test.go`, `*.spec.ts`, Testcontainers, coverage reports |
 | 6.2 | Load testing (k6/JMeter) | 12 | `tests/load/*`, `docs/reports/load-testing.md` |
 | 6.3 | Final report ≤ 2000 words (challenges, decisions, future) | 13 | `docs/reports/final-report.md/.pdf` |
-| S.1 | GitHub repo with everything | 0–13 | private repo, instructor added |
+| S.1 | GitHub repo with everything | 0–13 | public repo |
 | S.2 | Compose run instructions | 7 | README |
 | S.3 | Report + API docs as PDFs | 13 | `docs/reports/final-report.pdf`, `docs/api/api-documentation.pdf` |
 | S.4 | (Optional) deployed link | 9b | README (public HTTPS URL) |
@@ -1079,7 +1080,7 @@ Only after `v1.0.0-submission` is safe:
 | 16 GB laptops can't run everything in Minikube | Pods pending / OOM | Shared DB servers, small requests/limits, 6 GB Minikube, monitoring only in Compose, `ci` overlay with 1 replica |
 | The demo server is one machine | Downtime or lost data | Backups, automatic restart, rollback in the pipeline; Minikube remains a complete fallback for the video |
 | ARM server | Images don't start | Multi-arch builds from Phase 2 onward |
-| GitHub Actions minutes / storage (private repo) | CI blocked late in the project | Budget rules §7.3; monitor usage monthly |
+| GitHub Actions cache is full (10 GB) | Slower builds | Rules in §7.3; old entries are removed by GitHub |
 | Email provider limits / spam folder | Demo email missing | Verified sender domain or provider sandbox; Mailpit fallback; check spam before recording |
 | Open Library API rate limits / availability | Seed fails | Fetch once, commit `books.json`; seeding never calls the API |
 | Scope creep (full frontend, bonus) | Core unfinished | Frontend after Phase 7; bonus only after `v1.0.0`; services (40%) first |
@@ -1113,7 +1114,7 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 | Book data | Open Library (fetched once, committed, cited) |
 | Simplifications | Outbox only in Order; JWT access + simple refresh token; one retry queue + DLQ; design-first specs in Phase 1, code-first afterwards (no drift tooling) |
 | Team (updated 2026-12-13) | Hossein (lead) builds most of the system; **Mahdieh** owns Track M (Go payment simulation & API) inside Hossein's Payment core; **Parisa** owns Track P (admin Books & Orders UI) inside Hossein's web foundation. Teammates start after M1 (`v0.5.0-services`; Parisa after Phase 8a), use Cursor with `AGENTS.md`, follow briefs in `docs/team-tasks/`. Hossein reviews and merges all their PRs; they don't review his. |
-| Repo & AI | Private repo shared with instructor; ROADMAP.md and CLAUDE.md committed; AI use disclosed |
+| Repo & AI (updated 2026-12-26) | Public repo; ROADMAP.md and CLAUDE.md committed; AI use disclosed |
 | Team size | 3 members, approved by the instructor |
 | Learning notes | English, committed with each phase in [team-learning/](team-learning/README.md) from M1 onward |
 | Website language (2026-12-14) | Persian, right-to-left; Jalali dates (Asia/Tehran); prices shown in Toman. APIs, gRPC, events, logs stay English; clients translate stable error codes ([ADR-0011](docs/adr/0011-persian-ui-and-localization-boundaries.md)) |
@@ -1127,18 +1128,18 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 
 ## 13. Progress Tracker
 
-**State on 2026-12-26:** the services, gateway, the whole website (shop, account, admin), Kubernetes, CI and monitoring work. Both team tracks are finished. Open, in this order:
+**State on 2026-12-27:** the services, gateway, the whole website (shop, account, admin), Kubernetes, CI, monitoring and the load tests work. Both team tracks are finished. Open, in this order:
 
 1. **9b + 10** — the real server. Hossein provides the server, host name and email provider.
-2. **12** testing and load, then **13** report, PDFs, video and submission.
+2. **13** report, PDFs, video and submission.
 
-Smaller open points: instructor access and `main` protection (Phase 0), the walkthrough with both teammates (M1), a teammate following the README (Phase 7).
+Smaller open points: `main` protection (Phase 0), the walkthrough with both teammates (M1), a teammate following the README (Phase 7).
 
 Rows are roughly in execution order.
 
 | Phase | Title | Owner | Status | PR / Tag |
 |---|---|---|---|---|
-| 0 | Foundation | Hossein | ✅ infra healthy, DB isolation 38/38, CI green (open: `main` protection needs GitHub Pro; add instructor) | [#1](https://github.com/hosseinzare1/book-shop/pull/1) |
+| 0 | Foundation | Hossein | ✅ infra healthy, DB isolation 38/38, CI green (open: turn on `main` protection) | [#1](https://github.com/hosseinzare1/book-shop/pull/1) |
 | 1 | Design & Contracts | Hossein | ✅ specs/protos lint clean, Swagger UI shows 5 specs, 15 diagrams exported, CI green | [#3](https://github.com/hosseinzare1/book-shop/pull/3) · `v0.1.0-design` |
 | 2 | User Service | Hossein | ✅ register/login/me via compose + curl, 51 tests, coverage 97.9% lines, `make verify` 48/48 | [#5](https://github.com/hosseinzare1/book-shop/pull/5) |
 | 3 | Product Service | Hossein | ✅ catalog seeded from Open Library, search/filter via curl, gRPC via grpcurl, concurrency test (50 orders / 10 copies) green, 77 tests, coverage 96.9% lines, `make verify` 55/55 | [#6](https://github.com/hosseinzare1/book-shop/pull/6) |
@@ -1153,7 +1154,7 @@ Rows are roughly in execution order.
 | 9 | Deployment (9a Minikube, 9b Online server) | Hossein | 🟨 9a done: on Minikube all pods Ready, e2e 19/19 through the Kong ingress, NetworkPolicies 12/12, product-service scaled 2 → 4 → 2 under load, a deleted pod was replaced; also runs on kind in CI. 9b rehearsed on a laptop over HTTPS, backup restored, deploy script rolled back a broken release; open: the real server | [#35](https://github.com/hosseinzare1/book-shop/pull/35) · [#36](https://github.com/hosseinzare1/book-shop/pull/36) · [#37](https://github.com/hosseinzare1/book-shop/pull/37) · [`v0.8.0-k8s`](https://github.com/hosseinzare1/book-shop/tree/v0.8.0-k8s) |
 | 10 | CI/CD | Hossein | 🟨 PR pipeline with kind, Trivy, multi-arch publish; open: deploy and rollback on the real server | [#36](https://github.com/hosseinzare1/book-shop/pull/36) |
 | 11 | Monitoring & Alerts | Hossein | ✅ two dashboards with live data from all 5 services; payment outage fired `ServiceDown` and `CircuitBreakerOpen` with emails in Mailpit; `HighErrorRate`, `HighCPUUsage` and `DLQNotEmpty` fired too; screenshots saved; hanging gRPC reconnect in Order fixed; `make e2e` 19/19, `make verify` 90/90 | [#40](https://github.com/hosseinzare1/book-shop/pull/40) |
-| 12 | Testing & Load | Hossein | ⬜ | |
+| 12 | Testing & Load | Hossein | ✅ coverage: payment 93.2%, order 97.3%, others 91% or more, higher limits in CI; k6 runs on Compose and Minikube with three experiments (cache, autoscaling, failing payments); shared database reads cut p95 without Redis from 225 to 28 ms; `make e2e` 19/19, `make verify` 90/90 (open: a light run on the real server) | [#61](https://github.com/hosseinzare1/book-shop/pull/61) · [#62](https://github.com/hosseinzare1/book-shop/pull/62) |
 | 13 | Docs, Report, Video, Submission | Hossein | ⬜ | `v1.0.0-submission` |
 | 14 | Bonus (optional) | Hossein | ⬜ | |
 

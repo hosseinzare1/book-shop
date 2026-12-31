@@ -121,6 +121,7 @@ make down     # stops everything and keeps the data
 
 - Only Kong, Swagger UI and the infrastructure publish ports. `make debug-ports` opens the services directly (4001–4005, gRPC 5002 and 5004, web 3000).
 - Databases: PostgreSQL `localhost:5432`, MongoDB `localhost:27017`, Redis `localhost:6379`, with one account per service in `.env`.
+- Load tests: `make load-test s=browse-search` (or `checkout`, `spike`) needs only Docker and Python 3. Results: [load testing report](docs/reports/load-testing.md). All test levels: [testing report](docs/reports/testing.md).
 - Chaos tests: [`payment-outage.sh`](scripts/chaos/payment-outage.sh) and [`poison-notification.sh`](scripts/chaos/poison-notification.sh). What they show: [communication report](docs/reports/communication-strategies.md).
 
 ## Repository map

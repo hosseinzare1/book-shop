@@ -59,4 +59,16 @@ A failed health check or smoke test rolls back by itself. To go back by choice: 
 
 ## Minutes and storage
 
-The repository is private, so Actions minutes are limited (ROADMAP §7.3). Path filters skip unrelated jobs, a new push cancels the older PR run, images are cached, and only `deploy` builds for two architectures. The `pr` pipeline is the expensive one.
+The repository is public. For public repositories GitHub currently says (checked on 2026-12-26):
+
+| What | Rule | Our use |
+|---|---|---|
+| Minutes on standard runners (`ubuntu-latest`) | [free, without a monthly limit](https://docs.github.com/en/billing/concepts/product-billing/github-actions). Larger runners always cost money | only standard runners |
+| Jobs at the same time | [20 on the Free plan, at most 6 hours per job](https://docs.github.com/en/actions/reference/limits) | our own limit is 15 to 30 minutes per job |
+| Cache | [10 GB per repository](https://docs.github.com/en/billing/concepts/product-billing/github-actions) | full: GitHub removes the entries that were not used for the longest time, so some image builds start without a cache |
+| Images in GHCR | [storage and traffic are currently free](https://docs.github.com/en/billing/concepts/product-billing/github-packages) | `ghcr-cleanup` keeps the newest builds |
+| Workflows of pull requests from forks | [a person must approve the first run of a new contributor](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository) | the default is on. Read the changes to `.github/` and the scripts before approving |
+
+We still save time, because a fast pipeline is easier to work with: path filters skip unrelated jobs, a new push cancels the older PR run, images are cached, and only `deploy` builds for two architectures. The `pr` pipeline takes the longest.
+
+Public also means that everybody can read the logs and download the artifacts of every run. Never print a secret or real customer data in a workflow. Making the repository public did not make the images public: that is a separate setting of each package.

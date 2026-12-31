@@ -17,7 +17,7 @@ Each brief has a **Status** line at the top. **Draft** means the paths and names
 
 ## 1. One-time setup
 
-1. Accept the GitHub invitation to `hosseinzare1/book-shop` (private).
+1. Accept the GitHub invitation to `hosseinzare1/book-shop`.
 2. Install the tools in [`docs/runbooks/setup.md`](../runbooks/setup.md) for your track (the **Who** column names you).
 3. Install **Cursor** and sign in. Open the repo folder in Cursor.
 4. In a terminal inside the repo:

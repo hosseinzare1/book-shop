@@ -1,0 +1,67 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:browse,minute:1}
+    ✓ 'max>=0' max=326.35ms
+
+    http_req_duration{scenario:browse,minute:2}
+    ✓ 'max>=0' max=952.7ms
+
+    http_req_duration{scenario:browse,minute:3}
+    ✓ 'max>=0' max=406.16ms
+
+    http_req_duration{scenario:browse,name:book}
+    ✓ 'p(95)<500' p(95)=4.12ms
+
+    http_req_duration{scenario:browse,name:list}
+    ✓ 'p(95)<500' p(95)=6.26ms
+
+    http_req_duration{scenario:browse,name:search}
+    ✓ 'p(95)<500' p(95)=6.01ms
+
+    http_req_duration{scenario:browse}
+    ✓ 'p(95)<500' p(95)=5.54ms
+
+    http_req_failed{scenario:browse}
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_reqs{scenario:browse}
+    ✓ 'count>0' count=108001
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 117001  599.410651/s
+    checks_succeeded...: 100.00% 117001 out of 117001
+    checks_failed......: 0.00%   0 out of 117001
+
+    ✓ status 200
+
+    HTTP
+    http_req_duration...................: avg=4.13ms med=1.26ms   p(90)=2.57ms p(95)=6.45ms p(99)=79.12ms max=952.7ms 
+      { expected_response:true }........: avg=4.13ms med=1.26ms   p(90)=2.57ms p(95)=6.45ms p(99)=79.12ms max=952.7ms 
+      { scenario:browse,minute:1 }......: avg=3.97ms med=1.34ms   p(90)=3ms    p(95)=9.45ms p(99)=73.63ms max=326.35ms
+      { scenario:browse,minute:2 }......: avg=4.44ms med=1.22ms   p(90)=2.19ms p(95)=3.81ms p(99)=84.63ms max=952.7ms 
+      { scenario:browse,minute:3 }......: avg=3.45ms med=1.18ms   p(90)=2.3ms  p(95)=5.01ms p(99)=71.26ms max=406.16ms
+      { scenario:browse,name:book }.....: avg=3.31ms med=896.08µs p(90)=1.86ms p(95)=4.12ms p(99)=66.8ms  max=949ms   
+      { scenario:browse,name:list }.....: avg=4.21ms med=1.34ms   p(90)=2.65ms p(95)=6.26ms p(99)=78.86ms max=952.33ms
+      { scenario:browse,name:search }...: avg=4.34ms med=1.37ms   p(90)=2.71ms p(95)=6.01ms p(99)=78.53ms max=952.7ms 
+      { scenario:browse }...............: avg=3.95ms med=1.24ms   p(90)=2.46ms p(95)=5.54ms p(99)=75.08ms max=952.7ms 
+    http_req_failed.....................: 0.00%  0 out of 117005
+      { scenario:browse }...............: 0.00%  0 out of 108001
+    http_reqs...........................: 117005 599.431143/s
+      { scenario:browse }...............: 108001 553.302533/s
+
+    EXECUTION
+    iteration_duration..................: avg=4.26ms med=1.36ms   p(90)=2.77ms p(95)=6.83ms p(99)=79.67ms max=952.84ms
+    iterations..........................: 117001 599.410651/s
+    vus.................................: 1      min=0           max=52 
+    vus_max.............................: 300    min=300         max=300
+
+    NETWORK
+    data_received.......................: 2.2 GB 11 MB/s
+    data_sent...........................: 16 MB  81 kB/s
+
+
+

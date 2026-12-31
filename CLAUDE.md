@@ -103,6 +103,7 @@ make lint-monitoring  # check the monitoring config and test the alert rules (Do
 make debug-ports  # open the service ports on this computer; make debug-ports-off closes them
 ./scripts/chaos/payment-outage.sh; ./scripts/chaos/poison-notification.sh   # breaker and DLQ demos
 make test      # every service's unit + Testcontainers integration tests with coverage (needs Docker)
+make load-test s=browse-search  # k6 (or checkout, spike); make k8s-load-test on Minikube. Results: docs/reports/load-testing.md
 make lint-api  # Redocly (OpenAPI) + AsyncAPI validation (Docker)
 make proto     # buf lint + format check (Docker or local buf); make proto-breaking vs main
 make diagrams  # export Mermaid diagrams in docs/ to SVG + PNG (Docker)

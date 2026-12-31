@@ -1,0 +1,61 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:browse,minute:1}
+    ✓ 'max>=0' max=3.78s
+
+    http_req_duration{scenario:browse,name:book}
+    ✗ 'p(95)<500' p(95)=1.06s
+
+    http_req_duration{scenario:browse,name:list}
+    ✗ 'p(95)<500' p(95)=963.47ms
+
+    http_req_duration{scenario:browse,name:search}
+    ✗ 'p(95)<500' p(95)=1.13s
+
+    http_req_duration{scenario:browse}
+    ✗ 'p(95)<500' p(95)=1.04s
+
+    http_req_failed{scenario:browse}
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_reqs{scenario:browse}
+    ✓ 'count>0' count=5947
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 7441    98.988918/s
+    checks_succeeded...: 100.00% 7441 out of 7441
+    checks_failed......: 0.00%   0 out of 7441
+
+    ✓ status 200
+
+    HTTP
+    http_req_duration...................: avg=108.99ms med=2.28ms p(90)=67.51ms  p(95)=814.31ms p(99)=2.61s max=3.78s
+      { expected_response:true }........: avg=108.99ms med=2.28ms p(90)=67.51ms  p(95)=814.31ms p(99)=2.61s max=3.78s
+      { scenario:browse,minute:1 }......: avg=134.96ms med=2.32ms p(90)=129.17ms p(95)=1.04s    p(99)=2.71s max=3.78s
+      { scenario:browse,name:book }.....: avg=135.32ms med=1.83ms p(90)=180.99ms p(95)=1.06s    p(99)=2.62s max=3.6s 
+      { scenario:browse,name:list }.....: avg=129.86ms med=2.46ms p(90)=103.13ms p(95)=963.47ms p(99)=2.73s max=3.78s
+      { scenario:browse,name:search }...: avg=146.23ms med=2.49ms p(90)=164.82ms p(95)=1.13s    p(99)=2.82s max=3.58s
+      { scenario:browse }...............: avg=134.94ms med=2.32ms p(90)=129.13ms p(95)=1.04s    p(99)=2.71s max=3.78s
+    http_req_failed.....................: 0.00%  0 out of 7445
+      { scenario:browse }...............: 0.00%  0 out of 5947
+    http_reqs...........................: 7445   99.042131/s
+      { scenario:browse }...............: 5947   79.113976/s
+
+    EXECUTION
+    dropped_iterations..................: 54     0.718371/s
+    iteration_duration..................: avg=110.44ms med=2.52ms p(90)=71.23ms  p(95)=818.35ms p(99)=2.66s max=3.79s
+    iterations..........................: 7441   98.988918/s
+    vus.................................: 0      min=0         max=187
+    vus_max.............................: 205    min=200       max=205
+
+    NETWORK
+    data_received.......................: 142 MB 1.9 MB/s
+    data_sent...........................: 1.0 MB 14 kB/s
+
+
+
+time="2026-12-26T21:34:18Z" level=error msg="thresholds on metrics 'http_req_duration{scenario:browse,name:book}, http_req_duration{scenario:browse,name:list}, http_req_duration{scenario:browse,name:search}, http_req_duration{scenario:browse}' have been crossed"

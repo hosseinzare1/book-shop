@@ -1,0 +1,62 @@
+ Container bookshop-k6-run-ea708e1a6849 Creating 
+ Container bookshop-k6-run-ea708e1a6849 Created 
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:browse,minute:1}
+    ✓ 'max>=0' max=2.44s
+
+    http_req_duration{scenario:browse,name:book}
+    ✓ 'p(95)<500' p(95)=129.07ms
+
+    http_req_duration{scenario:browse,name:list}
+    ✓ 'p(95)<500' p(95)=132.17ms
+
+    http_req_duration{scenario:browse,name:search}
+    ✓ 'p(95)<500' p(95)=131.91ms
+
+    http_req_duration{scenario:browse}
+    ✓ 'p(95)<500' p(95)=131.53ms
+
+    http_req_failed{scenario:browse}
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_reqs{scenario:browse}
+    ✓ 'count>0' count=59951
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 74735   995.382504/s
+    checks_succeeded...: 100.00% 74735 out of 74735
+    checks_failed......: 0.00%   0 out of 74735
+
+    ✓ status 200
+
+    HTTP
+    http_req_duration...................: avg=67.05ms med=5.76ms p(90)=196.99ms p(95)=275.44ms p(99)=525.18ms max=3.25s
+      { expected_response:true }........: avg=67.05ms med=5.76ms p(90)=196.99ms p(95)=275.44ms p(99)=525.18ms max=3.25s
+      { scenario:browse,minute:1 }......: avg=34.77ms med=2.89ms p(90)=94.53ms  p(95)=131.53ms p(99)=316.69ms max=2.44s
+      { scenario:browse,name:book }.....: avg=33.74ms med=2.32ms p(90)=93.27ms  p(95)=129.07ms p(99)=316.55ms max=2.44s
+      { scenario:browse,name:list }.....: avg=35.85ms med=3.09ms p(90)=96.51ms  p(95)=132.17ms p(99)=317.68ms max=2.38s
+      { scenario:browse,name:search }...: avg=34.38ms med=3.12ms p(90)=93.9ms   p(95)=131.91ms p(99)=315.67ms max=2.34s
+      { scenario:browse }...............: avg=34.77ms med=2.89ms p(90)=94.53ms  p(95)=131.53ms p(99)=316.69ms max=2.44s
+    http_req_failed.....................: 0.00%  0 out of 74739
+      { scenario:browse }...............: 0.00%  0 out of 59951
+    http_reqs...........................: 74739  995.435779/s
+      { scenario:browse }...............: 59951  798.476972/s
+
+    EXECUTION
+    dropped_iterations..................: 265    3.529489/s
+    iteration_duration..................: avg=67.18ms med=5.87ms p(90)=197.09ms p(95)=275.56ms p(99)=525.85ms max=3.25s
+    iterations..........................: 74735  995.382504/s
+    vus.................................: 10     min=1          max=418
+    vus_max.............................: 469    min=300        max=469
+
+    NETWORK
+    data_received.......................: 1.4 GB 19 MB/s
+    data_sent...........................: 7.4 MB 98 kB/s
+
+
+

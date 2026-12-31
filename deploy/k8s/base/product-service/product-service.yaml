@@ -41,10 +41,13 @@ spec:
             httpGet: { path: /health/live, port: http }
             periodSeconds: 3
             failureThreshold: 40
+          # Patient: a busy copy answers late. Restarting it then makes the overload worse
+          # (docs/reports/load-testing.md, bottleneck 3).
           livenessProbe:
             httpGet: { path: /health/live, port: http }
             periodSeconds: 10
-            timeoutSeconds: 3
+            timeoutSeconds: 5
+            failureThreshold: 6
           readinessProbe:
             httpGet: { path: /health/ready, port: http }
             periodSeconds: 5
