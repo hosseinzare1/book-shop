@@ -128,7 +128,7 @@ go test -race -v ./internal/grpcserver -run TestPaymentRPC
 golangci-lint run
 ```
 
-The integration test starts a disposable PostgreSQL container and a real localhost gRPC server. The coverage script measures all internal packages except generated protobuf code, including sqlc queries called from other packages. CI still gates the core at 70%; Track M acceptance is a **service total ≥ 80%** on `./coverage.sh`. Inspect `coverage/functions.txt` for gaps.
+The integration test starts a disposable PostgreSQL container and a real localhost gRPC server. The coverage script measures all internal packages except generated protobuf code, including sqlc queries called from other packages. CI fails below a **total of 80%**. Inspect `coverage/functions.txt` for gaps.
 
 After editing `internal/store/queries.sql`, run `sqlc generate` (1.31.1). Never edit generated Go files. Regenerate protobuf code from the repository root with `buf generate --template proto/buf.gen.payment.yaml`. To export Huma OpenAPI without a running database, from the service directory run:
 

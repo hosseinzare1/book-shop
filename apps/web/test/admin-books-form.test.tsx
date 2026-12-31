@@ -74,6 +74,63 @@ it('shows a format error for an invalid ISBN', async () => {
   expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
 });
 
+async function fillNewBook() {
+  await screen.findByText('علمی‌تخیلی');
+  await userEvent.type(screen.getByLabelText('عنوان'), 'Dune');
+  await userEvent.type(screen.getByLabelText('نویسندگان'), 'Frank Herbert{Enter}Brian Herbert');
+  await userEvent.type(screen.getByLabelText('شابک'), book.isbn);
+  await userEvent.click(screen.getByLabelText('علمی‌تخیلی'));
+  await userEvent.type(screen.getByLabelText('قیمت'), '450000');
+  await userEvent.click(screen.getByRole('button', { name: 'ثبت کتاب' }));
+}
+
+it('creates a book with the price in rials and returns to the list', async () => {
+  render(<BookForm />, { wrapper: Providers });
+  await fillNewBook();
+  await waitFor(() => expect(push).toHaveBeenCalledWith('/admin/books'));
+  const sent = requests.find((request) => request.method === 'POST')!;
+  expect(new URL(sent.url).pathname).toBe('/bff/api/books');
+  expect(await sent.json()).toMatchObject({
+    title: 'Dune',
+    authors: ['Frank Herbert', 'Brian Herbert'],
+    categories: ['science-fiction'],
+    price: { amountMinor: 4_500_000, currency: 'IRR' }, // 450,000 toman
+    description: null,
+    initialStock: 0,
+  });
+});
+
+it('shows a duplicate ISBN at its field and stays on the form', async () => {
+  vi.stubGlobal('fetch', async (request: Request) =>
+    request.method === 'POST'
+      ? Response.json(
+          { type: 'https://bookshop.example/problems/isbn-taken', title: 'ISBN taken', status: 409 },
+          { status: 409, headers: { 'content-type': 'application/problem+json' } },
+        )
+      : Response.json({ items: categories }),
+  );
+  render(<BookForm />, { wrapper: Providers });
+  await fillNewBook();
+  expect(await screen.findByText('کتابی با این شابک وجود دارد.')).toBeInTheDocument();
+  expect(screen.getByLabelText('شابک')).toBeInvalid();
+  expect(push).not.toHaveBeenCalled();
+});
+
+it('saves changes to a book without sending its stock', async () => {
+  render(<BookForm book={book} />, { wrapper: Providers });
+  await screen.findByText('علمی‌تخیلی');
+  const title = screen.getByLabelText('عنوان');
+  await userEvent.clear(title);
+  await userEvent.type(title, 'Dune Messiah');
+  await userEvent.click(screen.getByRole('button', { name: 'ذخیره تغییرات' }));
+  await waitFor(() => expect(requests.some((request) => request.method === 'PATCH')).toBe(true));
+  const sent = requests.find((request) => request.method === 'PATCH')!;
+  expect(new URL(sent.url).pathname).toBe('/bff/api/books/dune');
+  const body = await sent.json();
+  expect(body).toMatchObject({ title: 'Dune Messiah', price: book.price });
+  expect(body).not.toHaveProperty('initialStock');
+});
+
 it('asks for confirmation before deleting a book', async () => {
   render(<DeleteBookButton book={book} />, { wrapper: Providers });
   await userEvent.click(screen.getByRole('button', { name: 'حذف کتاب' }));
