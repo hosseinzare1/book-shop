@@ -1,101 +1,149 @@
 'use client';
 
-import { ChevronDown, Search, ShoppingCart, User } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, LogOut, Search, ShoppingBag, User } from 'lucide-react';
 import Form from 'next/form';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { Logo } from '@/components/shared/logo';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { LogoutButton } from '@/features/auth/logout-button';
+import { useLogout } from '@/features/auth/logout-button';
 import { withNext } from '@/features/auth/safe-next';
 import { useCartItems } from '@/features/cart/cart-store';
+import { useCategories } from '@/features/catalog/queries';
 import { formatNumber } from '@/lib/format';
 import { fa } from '@/messages/fa';
+import { accountLinks } from './account-links';
+import { MobileMenu } from './mobile-menu';
 
-const accountLinks = [
-  { href: '/orders', label: fa.account.orders.title },
-  { href: '/profile', label: fa.account.profile.title },
-  { href: '/notifications', label: fa.account.notifications.title },
-];
+export type ShopUser = { name: string; isAdmin: boolean } | null;
+const t = fa.shop.header;
 
-type ShopHeaderProps = { user: { name: string; isAdmin: boolean } | null };
-
-export function ShopHeader({ user }: ShopHeaderProps) {
-  const t = fa.shop.header;
+export function ShopHeader({ user }: { user: ShopUser }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const search = searchParams.toString();
   const q = pathname === '/books' ? (searchParams.get('q') ?? '') : '';
-  const copies = (useCartItems() ?? []).reduce((sum, item) => sum + item.quantity, 0);
+  const loginHref = withNext('/login', pathname + (search && `?${search}`));
 
   return (
-    <header className="bg-card sticky top-0 z-10 border-b">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <Link href="/" className="text-primary text-lg font-bold">
-          {fa.common.appName}
+    <header className="bg-background/90 sticky top-0 z-20 backdrop-blur-md">
+      <div className="page-column flex flex-wrap items-center gap-x-2 gap-y-3 py-3 lg:gap-x-4">
+        <MobileMenu user={user} loginHref={loginHref} />
+        <Link href="/" className="focus-visible:ring-ring rounded-md outline-none focus-visible:ring-2">
+          <Logo />
         </Link>
-        <Link href="/books" className="text-sm hover:underline">
-          {t.books}
-        </Link>
-        {/* `key`: show the search of the current page, also after the back button. */}
-        <Form key={q} action="/books" role="search" className="relative order-last w-full sm:order-none sm:max-w-sm sm:flex-1">
-          <Search className="text-muted-foreground absolute start-3 top-1/2 size-4 -translate-y-1/2" aria-hidden />
-          <Input type="search" name="q" defaultValue={q} maxLength={100} aria-label={t.search} placeholder={t.search} className="ps-9" />
-        </Form>
-        <div className="ms-auto flex min-w-0 items-center gap-1 text-sm">
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/cart" aria-label={t.cart(formatNumber(copies))}>
-              <ShoppingCart aria-hidden />
-              {copies > 0 && (
-                <span className="bg-primary text-primary-foreground min-w-5 rounded-full px-1.5 text-center text-xs leading-5">
-                  {formatNumber(copies)}
-                </span>
-              )}
-            </Link>
+        <nav aria-label={t.menu} className="hidden items-center lg:flex">
+          <CategoryMenu />
+          <Button asChild variant="ghost">
+            <Link href="/books">{t.books}</Link>
           </Button>
+        </nav>
+        {/* `key`: show the search of the current page, also after the back button. */}
+        <Form key={q} action="/books" role="search" className="relative order-last w-full sm:order-none sm:w-auto sm:flex-1">
+          <Search className="text-muted-foreground pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2" aria-hidden />
+          <Input
+            type="search"
+            name="q"
+            defaultValue={q}
+            maxLength={100}
+            aria-label={t.search}
+            placeholder={t.search}
+            className="h-12 rounded-full border-transparent ps-11 pe-4"
+          />
+        </Form>
+        <div className="ms-auto flex items-center gap-1 sm:ms-0">
           {user ? (
-            <>
-              {user.isAdmin && (
-                <Button asChild variant="ghost" size="sm">
-                  <Link href="/admin" prefetch={false}>{fa.common.adminPanel}</Link>
-                </Button>
-              )}
-              <AccountMenu userName={user.name} />
-              <LogoutButton />
-            </>
+            <AccountMenu user={user} />
           ) : (
-            <Button asChild variant="outline" size="sm">
-              <Link href={withNext('/login', pathname + (search && `?${search}`))}>{t.login}</Link>
+            <Button asChild variant="ghost" className="px-3">
+              <Link href={loginHref}>{t.login}</Link>
             </Button>
           )}
+          <CartLink />
         </div>
       </div>
     </header>
   );
 }
 
-function AccountMenu({ userName }: { userName: string }) {
+function CartLink() {
+  const copies = (useCartItems() ?? []).reduce((sum, item) => sum + item.quantity, 0);
+  return (
+    <Button asChild size="icon" variant={copies > 0 ? 'default' : 'ghost'} className="relative rounded-full">
+      <Link href="/cart" aria-label={t.cart(formatNumber(copies))}>
+        <ShoppingBag className="size-5" aria-hidden />
+        {copies > 0 && (
+          <span className="bg-highlight text-highlight-foreground ring-background absolute -end-1 -top-1 min-w-5 rounded-full px-1 text-center text-xs leading-5 font-bold ring-2">
+            {formatNumber(copies)}
+          </span>
+        )}
+      </Link>
+    </Button>
+  );
+}
+
+function CategoryMenu() {
+  const categories = useCategories();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label={fa.account.menu}>
-          <User aria-hidden />
-          <bdi className="hidden max-w-32 truncate md:inline">{userName}</bdi>
+        <Button variant="ghost">
+          {fa.shop.home.categories}
           <ChevronDown aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="start" className="grid w-80 grid-cols-2 p-2">
+        {categories.data?.map((category) => (
+          <DropdownMenuItem key={category.slug} asChild className="py-2">
+            <Link href={`/books?category=${category.slug}`}>{category.name}</Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function AccountMenu({ user }: { user: NonNullable<ShopUser> }) {
+  const logout = useLogout();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="px-3" aria-label={fa.account.menu}>
+          <User aria-hidden />
+          <bdi className="hidden max-w-32 truncate lg:inline">{user.name}</bdi>
+          <ChevronDown aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52 p-2">
+        {user.isAdmin && (
+          <>
+            <DropdownMenuItem asChild className="py-2">
+              <Link href="/admin" prefetch={false}>
+                <LayoutDashboard aria-hidden />
+                {fa.common.adminPanel}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         {accountLinks.map(({ href, label }) => (
-          <DropdownMenuItem key={href} asChild>
+          <DropdownMenuItem key={href} asChild className="py-2">
             <Link href={href}>{label}</Link>
           </DropdownMenuItem>
         ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem className="py-2" disabled={logout.isPending} onSelect={() => logout.mutate()}>
+          <LogOut aria-hidden />
+          {fa.common.actions.logout}
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

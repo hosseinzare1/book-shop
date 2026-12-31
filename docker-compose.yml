@@ -406,6 +406,8 @@ services:
     volumes:
       # Only the PUBLIC key: the web app verifies tokens, it never signs them.
       - ./.secrets/jwt/public.pem:/run/secrets/jwt/public.pem:ro
+      # Book covers from Open Library, so an update of the web app does not download them again.
+      - web_cache:/app/apps/web/.next/cache
     depends_on:
       # Not "healthy": the site opens without the APIs and shows an error message.
       kong:
@@ -597,3 +599,4 @@ volumes:
   redis_data:
   rabbitmq_data:
   prometheus_data:
+  web_cache:

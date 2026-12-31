@@ -7,7 +7,7 @@ const { shop } = fa;
 
 test('browse, log in, declined card, good card, confirmation', async ({ page, request }) => {
   // The test must not depend on Open Library being online.
-  await page.route('https://covers.openlibrary.org/**', (route) => route.abort());
+  await page.route('**/covers/*.jpg', (route) => route.abort());
 
   const customer = { email: `${randomUUID()}@example.com`, password: randomUUID(), fullName: 'Playwright Customer' };
   expect((await request.post('/api/auth/register', { data: customer })).status()).toBe(201);

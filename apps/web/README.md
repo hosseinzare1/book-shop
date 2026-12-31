@@ -2,7 +2,7 @@
 
 The BookShop website: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui and TanStack Query. Persian and right-to-left. It contains the shop (catalog, cart, checkout), login and registration, the customer's account pages (orders, profile, messages) and the admin panel (books, orders, users, notifications, payment simulator).
 
-Design decisions: [ADR-0016](../../docs/adr/0016-web-foundation-and-bff.md). Persian and English boundaries: [ADR-0011](../../docs/adr/0011-persian-ui-and-localization-boundaries.md).
+Design decisions: [ADR-0016](../../docs/adr/0016-web-foundation-and-bff.md), look and covers: [ADR-0021](../../docs/adr/0021-website-redesign.md). Persian and English boundaries: [ADR-0011](../../docs/adr/0011-persian-ui-and-localization-boundaries.md).
 
 ## Run it
 
@@ -11,6 +11,7 @@ Design decisions: [ADR-0016](../../docs/adr/0016-web-foundation-and-bff.md). Per
 ```bash
 make up       # from the repo root; the site is on http://localhost:8000
 make verify   # includes the web checks
+make warm-covers   # once: download all book covers, about 2 minutes
 ```
 
 **While you change code (updates in the browser when you save):**
@@ -210,7 +211,7 @@ Use `<ConfirmDialog>`, with `destructive` for delete and cancel. It stays open w
 | Number | `formatNumber(12)` → ۱۲ |
 | Date, date and time | `formatDate(iso)`, `formatDateTime(iso)` (Jalali, Tehran) |
 | Status | `<StatusBadge type="order" status={order.status} />` |
-| Cover | `<BookCover url={book.coverUrl} />` |
+| Cover | `<BookCover url={book.coverUrl} title={book.title} />`, with `size="L"` when it is wider than about 100 px |
 | English text such as a title or email | `<bdi>{book.title}</bdi>`, so it does not mix up the Persian around it |
 
 For spacing use `ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-` and `text-start`, never `ml-`, `left-` or `text-left`. They turn around by themselves in a right-to-left page.

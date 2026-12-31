@@ -77,6 +77,6 @@ function needsLogin(method: string, pathname: string): boolean {
 }
 
 export const config = {
-  // Not for static files and health checks. /bff/auth/* manages the cookies itself.
-  matcher: ['/((?!_next/|bff/auth/|health/|favicon.ico).*)'],
+  // Not for static files, covers and health checks. /bff/auth/* manages the cookies itself.
+  matcher: ['/((?!_next/|covers/|bff/auth/|health/|favicon.ico|icon.svg).*)'],
 };

@@ -43,7 +43,7 @@ export function BooksList() {
     {
       id: 'cover',
       header: t.columns.cover,
-      cell: (book) => <BookCover url={book.coverUrl} />,
+      cell: (book) => <BookCover url={book.coverUrl} title={book.title} />,
     },
     {
       id: 'title',

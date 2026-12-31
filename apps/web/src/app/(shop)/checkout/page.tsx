@@ -11,7 +11,7 @@ export default async function CheckoutPage() {
   if (!session) redirect('/login?next=/checkout');
   return (
     <>
-      <h1 className="text-xl font-bold">{fa.shop.checkout.title}</h1>
+      <h1 className="font-display text-3xl font-extrabold md:text-4xl">{fa.shop.checkout.title}</h1>
       <Checkout userName={session.name} />
     </>
   );

@@ -31,6 +31,8 @@ COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
 # Non-root (uid 1000, the "node" user of the official image).
 USER node
+# Book covers are kept here. The folder must exist, so that a volume on it belongs to this user.
+RUN mkdir -p apps/web/.next/cache
 EXPOSE 3000
 # node is PID 1 and receives SIGTERM directly, so Next.js finishes open requests first.
 CMD ["node", "apps/web/server.js"]

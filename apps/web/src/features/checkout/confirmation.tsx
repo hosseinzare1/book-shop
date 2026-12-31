@@ -22,10 +22,10 @@ export function Confirmation({ orderId }: { orderId: string }) {
   const confirmed = order.status === 'CONFIRMED';
 
   return (
-    <div className="bg-card mx-auto max-w-2xl space-y-6 rounded-xl border p-6">
+    <div className="bg-card mx-auto max-w-2xl space-y-6 rounded-3xl border p-6 md:p-8">
       <header className="space-y-2 text-center">
-        {confirmed && <CircleCheck className="mx-auto size-10 text-emerald-600" aria-hidden />}
-        <h1 className="text-xl font-bold">{confirmed ? t.title : t.otherTitle}</h1>
+        {confirmed && <CircleCheck className="mx-auto size-10 text-success" aria-hidden />}
+        <h1 className="font-display text-3xl font-extrabold md:text-4xl">{confirmed ? t.title : t.otherTitle}</h1>
         {confirmed && (
           <p className="text-muted-foreground text-sm">
             {t.emailSent} <bdi>{order.customerEmail}</bdi>

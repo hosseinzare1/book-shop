@@ -13,7 +13,7 @@ ASYNCAPI   ?= $(DOCKER_RUN) --entrypoint sh asyncapi/cli:6.3.0 -c
 BUF        ?= $(shell command -v buf >/dev/null 2>&1 && echo buf || \
                 echo 'docker run --rm -u "$(shell id -u):$(shell id -g)" -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/.cache -v "$(CURDIR):/work" -w /work bufbuild/buf:1.76.0')
 
-.PHONY: help env keys up down clean ps logs debug-ports debug-ports-off monitoring monitoring-off lint-monitoring verify seed test lint lint-api proto proto-gen \
+.PHONY: help env keys up down clean ps logs debug-ports debug-ports-off monitoring monitoring-off lint-monitoring verify seed warm-covers test lint lint-api proto proto-gen \
         proto-breaking diagrams e2e e2e-web k8s-up k8s-build k8s-deploy k8s-e2e k8s-netpol k8s-hpa k8s-load-test k8s-down load-test docs-pdf
 
 help: ## Show this help
@@ -66,6 +66,9 @@ verify: ## Check container health, database isolation, services, gateway and web
 
 seed: ## Load the book catalog (scripts/seed/*.json) into product_db; safe to repeat, never resets stock
 	$(COMPOSE) run --rm -T product-seed
+
+warm-covers: ## Download all book covers once, so no visitor waits for Open Library (needs a running stack)
+	node scripts/warm-covers.mjs
 
 e2e: ## Run the end-to-end tests through the gateway (needs a running stack: make up)
 	$(COMPOSE) run --rm -T e2e

@@ -200,6 +200,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource-variable/estedad':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource-variable/vazirmatn':
         specifier: 5.3.1
         version: 5.3.1
@@ -1159,6 +1162,9 @@ packages:
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
+
+  '@fontsource-variable/estedad@5.3.1':
+    resolution: {integrity: sha512-ptid7RLa0QOhh4h9rDdtgQB1YDMX1R28kDbQ9dsoXxmmWZMlMMsbtXBbZ45USBWZmXQkIDhGtxzC8K6+eJGOvQ==}
 
   '@fontsource-variable/vazirmatn@5.3.1':
     resolution: {integrity: sha512-xchDk3DMPwF9kN3YiGnj7sVgc6SwHxtsbdYijPyBX9S6O24lw+SNt4EdUZkBABy9RyMPRBPqp5x0CwdUgIbZqg==}
@@ -7335,6 +7341,8 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.13': {}
+
+  '@fontsource-variable/estedad@5.3.1': {}
 
   '@fontsource-variable/vazirmatn@5.3.1': {}
 
