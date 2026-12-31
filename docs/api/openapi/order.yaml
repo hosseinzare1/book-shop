@@ -413,6 +413,50 @@ paths:
       summary: Filter by status, email substring or ID prefix
       tags:
         - admin
+  /admin/orders/stats:
+    get:
+      description: Sales count CONFIRMED, SHIPPED and DELIVERED orders created in the period. A day starts at midnight in Asia/Tehran. `byStatus` covers all orders.
+      operationId: adminGetOrderStats
+      parameters:
+        - name: days
+          required: false
+          in: query
+          description: Tehran days, today included.
+          schema:
+            minimum: 1
+            maximum: 90
+            default: 14
+            type: integer
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsDto"
+        "401":
+          description: "`unauthorized` (or the specific auth problem of this operation)."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDto"
+        "403":
+          description: "`forbidden`: the role is not allowed."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDto"
+        "422":
+          description: "`validation-error` with `errors`, invalid-card or idempotency-key-reuse."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDto"
+      security:
+        - bearer: []
+      summary: Sales per day and orders per status
+      tags:
+        - admin
   /admin/orders/{orderId}/status:
     patch:
       operationId: adminUpdateOrderStatus
@@ -857,6 +901,69 @@ components:
         reason:
           type: string
           maxLength: 200
+    StatusCountDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - PENDING
+            - STOCK_RESERVED
+            - PAYMENT_FAILED
+            - CONFIRMED
+            - SHIPPED
+            - DELIVERED
+            - REJECTED
+            - CANCELLED
+        count:
+          type: integer
+          minimum: 0
+      required:
+        - status
+        - count
+    DailySalesDto:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+          example: 2026-12-31
+          description: Day in Asia/Tehran.
+        sales:
+          $ref: "#/components/schemas/MoneyDto"
+        orderCount:
+          type: integer
+          minimum: 0
+      required:
+        - date
+        - sales
+        - orderCount
+    StatsDto:
+      type: object
+      properties:
+        days:
+          type: integer
+          minimum: 1
+          maximum: 90
+        sales:
+          $ref: "#/components/schemas/MoneyDto"
+        orderCount:
+          type: integer
+          minimum: 0
+        byStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusCountDto"
+        daily:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailySalesDto"
+      required:
+        - days
+        - sales
+        - orderCount
+        - byStatus
+        - daily
     UpdateStatusRequest:
       type: object
       properties:

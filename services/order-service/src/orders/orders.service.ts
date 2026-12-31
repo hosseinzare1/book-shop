@@ -7,7 +7,7 @@ import { PaymentMethod, PaymentStatus } from '../generated/proto/payment/v1/paym
 import { Downstream, trailer } from '../grpc/downstream';
 import { PrismaService, isUniqueViolation, Tx } from '../prisma/prisma.service';
 import { AdminListQuery, CreateOrderRequest, UpdateStatusRequest } from './input';
-import { guard, invalid } from './state';
+import { guard, invalid, statuses } from './state';
 import { transition } from './transition';
 import { detail, money, summary, Tracked, view } from './view';
 
@@ -51,6 +51,32 @@ export class OrdersService {
       this.db.order.count({ where }),
     ]);
     return { items: orders.map(summary), page, limit, total };
+  }
+
+  /** Sales of the last `days` Tehran days (today included) and the status of every order. */
+  async stats(days: number) {
+    const [rows, counts] = await Promise.all([
+      // One row per day, also for days without sales. A day starts at midnight in Tehran.
+      this.db.$queryRaw<{ date: string; sales: bigint; orders: number }[]>`
+        SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
+          COALESCE(SUM(o.total_minor), 0)::bigint AS sales,
+          COUNT(o.id)::int AS orders
+        FROM (SELECT (now() AT TIME ZONE 'Asia/Tehran')::date - n AS day
+              FROM generate_series(0, ${days}::int - 1) AS n) AS d
+        LEFT JOIN orders o ON o.status IN ('CONFIRMED', 'SHIPPED', 'DELIVERED')
+          AND o.created_at >= d.day::timestamp AT TIME ZONE 'Asia/Tehran'
+          AND o.created_at < (d.day + 1)::timestamp AT TIME ZONE 'Asia/Tehran'
+        GROUP BY d.day
+        ORDER BY d.day`,
+      this.db.order.groupBy({ by: ['status'], _count: { _all: true } }),
+    ]);
+    return {
+      days,
+      sales: money(rows.reduce((sum, row) => sum + row.sales, 0n)),
+      orderCount: rows.reduce((sum, row) => sum + row.orders, 0),
+      byStatus: statuses.map((status) => ({ status, count: counts.find((c) => c.status === status)?._count._all ?? 0 })),
+      daily: rows.map((row) => ({ date: row.date, sales: money(row.sales), orderCount: row.orders })),
+    };
   }
 
   async find(id: string, user: AuthUser, ownerOnly = false) {

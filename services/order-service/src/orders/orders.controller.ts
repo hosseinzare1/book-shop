@@ -3,9 +3,9 @@ import { ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiHeader, ApiOkResponse, A
 import type { Request, Response } from 'express';
 import { AuthUser, CurrentUser, Roles } from '../common/auth/auth.decorators';
 import { ApiProblems, UuidParam } from '../common/problem/problem.docs';
-import { AdminListQuery, CancelOrderRequest, CreateOrderRequest, ListOrdersQuery, RetryPaymentRequest, UpdateStatusRequest } from './input';
+import { AdminListQuery, CancelOrderRequest, CreateOrderRequest, ListOrdersQuery, RetryPaymentRequest, StatsQuery, UpdateStatusRequest } from './input';
 import { OrdersService } from './orders.service';
-import { OrderDto, PageDto, view } from './view';
+import { OrderDto, PageDto, StatsDto, view } from './view';
 
 @ApiBearerAuth()
 @ApiTags('orders')
@@ -79,6 +79,15 @@ export class AdminOrdersController {
   @ApiProblems(401, 403, 422)
   list(@Query() query: AdminListQuery) {
     return this.orders.list(query);
+  }
+
+  @Get('stats')
+  @ApiOperation({ operationId: 'adminGetOrderStats', summary: 'Sales per day and orders per status', description:
+    'Sales count CONFIRMED, SHIPPED and DELIVERED orders created in the period. A day starts at midnight in Asia/Tehran. `byStatus` covers all orders.' })
+  @ApiOkResponse({ type: StatsDto })
+  @ApiProblems(401, 403, 422)
+  stats(@Query() query: StatsQuery) {
+    return this.orders.stats(query.days);
   }
 
   @Patch(':orderId/status')

@@ -38,6 +38,8 @@ curl -fsS http://localhost:4003/metrics | grep -E '^circuit_breaker_state|^outbo
 
 Use [Swagger UI](http://localhost:8081) with a User Service access token. Send an `Idempotency-Key` of 8–64 letters, digits, underscores or hyphens on checkout. For a failed payment use the returned `orderId` and send a fresh `payment` object to `POST /orders/{orderId}/pay`. Only the owner can pay. A 503 during cancellation can be retried with the same cancel endpoint.
 
+Admins get sales per day and orders per status with `GET /admin/orders/stats?days=14` (1–90 days, a day starts at midnight in Tehran; [ADR-0022](../../docs/adr/0022-sold-count-and-order-statistics.md)).
+
 - [OrdersService](src/orders/orders.service.ts) reads current prices once. Later payment attempts use the original item and address snapshots.
 - [State guard](src/orders/state.ts) checks allowed transitions. [Transition](src/orders/transition.ts) updates the expected version, adds history and records any event in one transaction.
 - [Downstream](src/grpc/downstream.ts) wraps each client in a separate circuit breaker. [Outbox](src/events/outbox.service.ts) publishes stored envelopes and purges confirmed rows after seven days.

@@ -95,6 +95,12 @@ export class UpdateStatusRequest extends CancelOrderRequest {
   status: 'SHIPPED' | 'DELIVERED';
 }
 
+export class StatsQuery {
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 90, default: 14, description: 'Tehran days, today included.' })
+  @Type(() => Number) @IsInt() @Min(1) @Max(90)
+  days = 14;
+}
+
 export class ListOrdersQuery {
   @ApiPropertyOptional({ enum: [...statuses] })
   @IsOptionalNotNull() @IsIn(statuses)
