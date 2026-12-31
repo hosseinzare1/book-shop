@@ -34,6 +34,10 @@ fi
 
 echo "Checking $site"
 ./scripts/server/smoke.sh "$site"
+
+echo "Downloading the book covers, so no visitor waits for them (a few minutes, only the first time)"
+docker compose run --rm -T -v "$PWD/scripts/warm-covers.mjs:/warm-covers.mjs:ro" e2e \
+  node /warm-covers.mjs http://kong:8000 || echo "Some covers are missing. The shop works without them."
 cat <<TEXT
 
 The shop is public:  $site

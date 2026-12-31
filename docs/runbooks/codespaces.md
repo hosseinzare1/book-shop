@@ -12,9 +12,9 @@ How to put BookShop online for a presentation, for free ([ADR-0023](../adr/0023-
    make codespace
    ```
 
-   The first start builds everything, so do it well before the presentation. The script prints the public address.
+   The first start builds everything (9 minutes when we measured it) and then downloads the book covers, so do it well before the presentation. The script prints the public address.
 
-4. Open the address in a private browser window to see what visitors see.
+4. Open the address in a private browser window to see what visitors see. GitHub first shows a notice ("You are about to access a development port"). Visitors click **Continue** once.
 
 The admin login is `admin@bookshop.local`. Show its password with `grep ^ADMIN_PASSWORD .env`, but not on a shared screen.
 
@@ -22,7 +22,7 @@ From your own computer, with the GitHub CLI (once: `gh auth refresh -h github.co
 
 ```bash
 gh codespace create -R hosseinzare1/book-shop -b main -m standardLinux32gb --idle-timeout 240m
-gh codespace ssh -- 'cd /workspaces/book-shop && make codespace'
+gh codespace ssh -- 'bash -lc "cd /workspaces/book-shop && make codespace"' # -l: a login shell knows the codespace's name
 ```
 
 ## Emails
