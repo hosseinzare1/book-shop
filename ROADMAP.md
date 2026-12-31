@@ -804,10 +804,10 @@ Not graded directly, but it makes the demo video convincing and the system real.
 
 - [x] Step 1: colours, fonts, base components, covers from our own server, header, footer, home page, login.
 - [x] Step 2: best-seller and low-stock sorting (Product), order statistics (Order).
-- [ ] Step 3: catalog, book page and best-seller shelf.
+- [x] Step 3: catalog, book page and best-seller shelf.
 - [x] Step 4: cart drawer, checkout, confirmation, account.
-- [ ] Step 5: admin dashboard and all admin sections.
-- [ ] Step 6: accessibility, phones, speed, screenshots, learning note.
+- [x] Step 5: admin dashboard and all admin sections.
+- [x] Step 6: accessibility, phones, speed, screenshots, learning note.
 
 **DoD:** full purchase journey works in the browser via Kong; admin can manage books and orders (Track P), switch payment to failure mode and see failed orders.
 
@@ -1138,7 +1138,7 @@ Decisions agreed with the lead (2026-12-08); later sessions must respect these u
 
 ## 13. Progress Tracker
 
-**State on 2026-12-27:** the services, gateway, the whole website (shop, account, admin), Kubernetes, CI, monitoring and the load tests work. Both team tracks are finished. Open, in this order:
+**State on 2026-12-31:** the services, gateway, the whole website (shop, account, admin), Kubernetes, CI, monitoring and the load tests work. Both team tracks are finished. Open, in this order:
 
 1. **9b + 10** — the real server. Hossein provides the server, host name and email provider.
 2. **13** report, PDFs, video and submission.
@@ -1161,6 +1161,7 @@ Rows are roughly in execution order.
 | 7 | Gateway, Compose, E2E, Chaos | Hossein | ✅ fresh clone passes `make up`, `make seed`, `make e2e` (19 tests) and `make verify` 85/85; admin login through Kong in the browser; breaker and DLQ chaos scripts, Part 3 report (open: teammate follows the README) | [#32](https://github.com/hosseinzare1/book-shop/pull/32) |
 | 8b | Storefront | Hossein | ✅ registration, catalog, cart and checkout checked in the browser through Kong; declined card, payment outage and good card gave one confirmed order and its emails; 121 web tests, Playwright test, `make e2e` 19/19, `make verify` 85/85 | [#33](https://github.com/hosseinzare1/book-shop/pull/33) |
 | 8c | Account + remaining admin | Hossein | ✅ checked in the browser through Kong: declined order paid again from its email link, still one order; cancel in the timeline; simulator "always fail" → failed order in Admin → back to normal → paid; two failed emails resent; 192 web tests, `make e2e` 19/19, `make verify` 85/85 | [#59](https://github.com/hosseinzare1/book-shop/pull/59) · [#60](https://github.com/hosseinzare1/book-shop/pull/60) |
+| 8d | Website redesign | Hossein | ✅ new look for shop, account and admin, sales dashboard, best sellers, covers from our own server (20 ms instead of 1 to 5 s); no accessibility rule broken on 23 pages, 240 web tests, `make e2e` 19/19 ([before and after](docs/reports/ui-redesign.md)) | in review |
 | 9 | Deployment (9a Minikube, 9b Online server) | Hossein | 🟨 9a done: on Minikube all pods Ready, e2e 19/19 through the Kong ingress, NetworkPolicies 12/12, product-service scaled 2 → 4 → 2 under load, a deleted pod was replaced; also runs on kind in CI. 9b rehearsed on a laptop over HTTPS, backup restored, deploy script rolled back a broken release; open: the real server | [#35](https://github.com/hosseinzare1/book-shop/pull/35) · [#36](https://github.com/hosseinzare1/book-shop/pull/36) · [#37](https://github.com/hosseinzare1/book-shop/pull/37) · [`v0.8.0-k8s`](https://github.com/hosseinzare1/book-shop/tree/v0.8.0-k8s) |
 | 10 | CI/CD | Hossein | 🟨 PR pipeline with kind, Trivy, multi-arch publish; open: deploy and rollback on the real server | [#36](https://github.com/hosseinzare1/book-shop/pull/36) |
 | 11 | Monitoring & Alerts | Hossein | ✅ two dashboards with live data from all 5 services; payment outage fired `ServiceDown` and `CircuitBreakerOpen` with emails in Mailpit; `HighErrorRate`, `HighCPUUsage` and `DLQNotEmpty` fired too; screenshots saved; hanging gRPC reconnect in Order fixed; `make e2e` 19/19, `make verify` 90/90 | [#40](https://github.com/hosseinzare1/book-shop/pull/40) |

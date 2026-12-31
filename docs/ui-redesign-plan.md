@@ -1,6 +1,6 @@
 # UI/UX redesign plan (Phase 8d)
 
-> **Status:** approved, step 1 in review. Decisions: [ADR-0021](adr/0021-website-redesign.md).
+> **Status:** all six steps are built. Results: [reports/ui-redesign.md](reports/ui-redesign.md). Decisions: [ADR-0021](adr/0021-website-redesign.md).
 > **Decided (2026-12-31):** bright colour blocks (the warm editorial version was rejected after a look at it) · light theme only · small API additions allowed · shop and admin redesigned to the same depth.
 > **When:** before Phase 13, so the report screenshots and the demo video show the new UI.
 
