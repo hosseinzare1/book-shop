@@ -564,7 +564,7 @@ services:
   # End-to-end tests against the running stack: `make e2e`. Needs no Node.js on this computer.
   e2e:
     profiles: [e2e]
-    image: node:26.14.0-slim
+    image: node:26.15.1-slim
     restart: "no"
     working_dir: /e2e
     command: ["node", "--test", "--test-concurrency=1", "checkout.test.ts", "gateway.test.ts"]
